@@ -1,4 +1,4 @@
-import { UserProfile, TrainingPlan, Workout, Exercise } from '@/types/training';
+import { UserProfile, TrainingPlan, Workout, Exercise, RunningPBs } from '@/types/training';
 
 const hyroxExercises: Record<string, Exercise[]> = {
   skiErg: [
@@ -31,11 +31,51 @@ const hyroxExercises: Record<string, Exercise[]> = {
   ],
 };
 
+// Running intensity labels when no PBs are provided
+const runIntensityLabels = {
+  easy: 'Easy pace (can hold conversation)',
+  aerobic: 'Aerobic pace (slightly breathless)',
+  tempo: 'Tempo pace (comfortably hard)',
+  threshold: 'Threshold pace (race effort)',
+  anaerobic: 'Anaerobic pace (max effort)',
+};
+
+// Calculate training paces from PBs
+function calculateTrainingPaces(pbs: RunningPBs): Record<string, string> {
+  // Use 5km PB as primary reference, fallback to others
+  let baseSeconds: number | undefined;
+  
+  if (pbs.fiveKm) {
+    baseSeconds = pbs.fiveKm / 5; // per km pace
+  } else if (pbs.tenKm) {
+    baseSeconds = pbs.tenKm / 10;
+  } else if (pbs.oneKm) {
+    baseSeconds = pbs.oneKm * 1.15; // Roughly equivalent 5km pace
+  }
+  
+  if (!baseSeconds) return {};
+  
+  const formatPace = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.round(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}/km`;
+  };
+  
+  return {
+    easy: formatPace(baseSeconds * 1.25), // ~25% slower
+    aerobic: formatPace(baseSeconds * 1.15), // ~15% slower
+    tempo: formatPace(baseSeconds * 1.05), // ~5% slower
+    threshold: formatPace(baseSeconds), // Race pace
+    anaerobic: formatPace(baseSeconds * 0.90), // ~10% faster
+  };
+}
+
 const runWorkouts = {
-  easy: { title: 'Easy Run', description: 'Zone 2 conversational pace', intensity: 'low' as const },
-  tempo: { title: 'Tempo Run', description: 'Sustained effort at threshold pace', intensity: 'high' as const },
-  intervals: { title: 'Track Intervals', description: '800m repeats with equal rest', intensity: 'max' as const },
-  long: { title: 'Long Run', description: 'Build aerobic base with steady pace', intensity: 'moderate' as const },
+  easy: { title: 'Easy Run', description: 'Zone 2 conversational pace', intensity: 'low' as const, paceType: 'easy' },
+  aerobic: { title: 'Aerobic Run', description: 'Steady aerobic effort', intensity: 'moderate' as const, paceType: 'aerobic' },
+  tempo: { title: 'Tempo Run', description: 'Sustained effort at threshold pace', intensity: 'high' as const, paceType: 'tempo' },
+  intervals: { title: 'Track Intervals', description: '800m repeats with equal rest', intensity: 'max' as const, paceType: 'anaerobic' },
+  long: { title: 'Long Run', description: 'Build aerobic base with steady pace', intensity: 'moderate' as const, paceType: 'aerobic' },
 };
 
 const strengthWorkouts = {
@@ -72,22 +112,47 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   const plans: TrainingPlan[] = [];
   const weeksToGenerate = Math.min(profile.weeksUntilRace, 12);
   
-  const intensityMultiplier = {
+  // Calculate fitness multiplier based on various factors
+  let fitnessMultiplier = {
     beginner: 0.7,
     intermediate: 0.85,
     advanced: 1.0,
     elite: 1.15,
-  };
+  }[profile.fitnessLevel];
+  
+  // Adjust based on Hyrox PB if provided (in seconds)
+  if (profile.hyroxPB) {
+    const pbMinutes = profile.hyroxPB / 60;
+    if (pbMinutes < 65) fitnessMultiplier *= 1.15; // Sub 65min = elite
+    else if (pbMinutes < 75) fitnessMultiplier *= 1.05; // Sub 75min = advanced
+    else if (pbMinutes > 100) fitnessMultiplier *= 0.9; // Over 100min = more recovery needed
+  }
+  
+  // Pro category gets slightly higher intensity
+  if (profile.category === 'pro') {
+    fitnessMultiplier *= 1.1;
+  }
 
-  const baseDurations = {
+  const baseDurations: Record<number, { run: number; strength: number; hyrox: number }> = {
     3: { run: 35, strength: 40, hyrox: 50 },
     4: { run: 40, strength: 45, hyrox: 55 },
     5: { run: 45, strength: 50, hyrox: 60 },
     6: { run: 50, strength: 55, hyrox: 65 },
+    7: { run: 45, strength: 45, hyrox: 55 }, // Slightly shorter per session with 7 days
   };
 
   const durations = baseDurations[profile.weeklyAvailability];
-  const multiplier = intensityMultiplier[profile.fitnessLevel];
+  
+  // Calculate training paces from running PBs
+  const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
+  
+  // Helper to get pace guidance
+  const getPaceGuidance = (paceType: string): string => {
+    if (trainingPaces && trainingPaces[paceType]) {
+      return `Target: ${trainingPaces[paceType]}`;
+    }
+    return runIntensityLabels[paceType as keyof typeof runIntensityLabels] || '';
+  };
 
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
@@ -96,7 +161,6 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     const workouts: Workout[] = [];
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     
-    // Generate workouts based on availability
     const activeDays = profile.weeklyAvailability;
     let dayIndex = 0;
 
@@ -106,7 +170,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
       day: days[dayIndex++],
       type: 'hyrox-specific',
       title: 'Hyrox Simulation',
-      duration: Math.round(durations.hyrox * weekMultiplier * multiplier),
+      duration: Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier),
       description: 'Practice race-specific movements with running intervals',
       exercises: [
         hyroxExercises.skiErg[week % 2],
@@ -116,15 +180,17 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
       intensity: isRecoveryWeek ? 'moderate' : 'high',
     });
 
-    // Day 2: Run
+    // Day 2: Run - Tempo or Intervals
+    const runType = week % 2 === 0 ? runWorkouts.tempo : runWorkouts.intervals;
     workouts.push({
       id: `w${week}-2`,
       day: days[dayIndex++],
       type: 'run',
-      title: week % 2 === 0 ? runWorkouts.tempo.title : runWorkouts.intervals.title,
-      duration: Math.round(durations.run * weekMultiplier * multiplier),
-      description: week % 2 === 0 ? runWorkouts.tempo.description : runWorkouts.intervals.description,
-      intensity: isRecoveryWeek ? 'moderate' : (week % 2 === 0 ? 'high' : 'max'),
+      title: runType.title,
+      duration: Math.round(durations.run * weekMultiplier * fitnessMultiplier),
+      description: runType.description,
+      intensity: isRecoveryWeek ? 'moderate' : runType.intensity,
+      paceGuidance: getPaceGuidance(runType.paceType),
     });
 
     // Day 3: Strength or Rest
@@ -134,7 +200,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
         day: days[dayIndex++],
         type: 'strength',
         title: strengthWorkouts.lower.title,
-        duration: Math.round(durations.strength * weekMultiplier * multiplier),
+        duration: Math.round(durations.strength * weekMultiplier * fitnessMultiplier),
         description: 'Build power and endurance for Hyrox stations',
         exercises: strengthWorkouts.lower.exercises,
         intensity: isRecoveryWeek ? 'low' : 'moderate',
@@ -159,7 +225,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
         day: days[dayIndex++],
         type: 'hyrox-specific',
         title: 'Station Practice',
-        duration: Math.round(durations.hyrox * 0.8 * weekMultiplier * multiplier),
+        duration: Math.round(durations.hyrox * 0.8 * weekMultiplier * fitnessMultiplier),
         description: 'Focus on technique and pacing for specific stations',
         exercises: [
           hyroxExercises.sled[(week + 1) % 2],
@@ -177,36 +243,49 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
         day: days[dayIndex++],
         type: 'strength',
         title: strengthWorkouts.upper.title,
-        duration: Math.round(durations.strength * weekMultiplier * multiplier),
+        duration: Math.round(durations.strength * weekMultiplier * fitnessMultiplier),
         description: 'Upper body conditioning for pull and push stations',
         exercises: strengthWorkouts.upper.exercises,
         intensity: isRecoveryWeek ? 'low' : 'moderate',
       });
     }
 
-    // Day 6: Long Run
+    // Day 6: Long Run or Easy Run
     if (activeDays >= 5) {
       workouts.push({
         id: `w${week}-6`,
         day: days[5],
         type: 'run',
         title: runWorkouts.long.title,
-        duration: Math.round(durations.run * 1.5 * weekMultiplier * multiplier),
+        duration: Math.round(durations.run * 1.5 * weekMultiplier * fitnessMultiplier),
         description: runWorkouts.long.description,
         intensity: 'moderate',
+        paceGuidance: getPaceGuidance(runWorkouts.long.paceType),
       });
     }
 
-    // Day 7: Rest
-    workouts.push({
-      id: `w${week}-7`,
-      day: days[6],
-      type: 'rest',
-      title: 'Full Rest Day',
-      duration: 0,
-      description: 'Complete rest for optimal recovery',
-      intensity: 'low',
-    });
+    // Day 7: Recovery or Extra session for 7-day plans
+    if (activeDays === 7) {
+      workouts.push({
+        id: `w${week}-7`,
+        day: days[6],
+        type: 'recovery',
+        title: 'Active Recovery',
+        duration: 45,
+        description: 'Light movement, mobility work, and stretching',
+        intensity: 'low',
+      });
+    } else {
+      workouts.push({
+        id: `w${week}-7`,
+        day: days[6],
+        type: 'rest',
+        title: 'Full Rest Day',
+        duration: 0,
+        description: 'Complete rest for optimal recovery',
+        intensity: 'low',
+      });
+    }
 
     const totalVolume = workouts.reduce((sum, w) => sum + w.duration, 0);
 
@@ -238,7 +317,7 @@ function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile
   }
   
   if (week === 1) {
-    return `Welcome to your personalized Hyrox training plan! Focus on learning the movements this week.`;
+    return `Welcome ${profile.name}! Focus on learning the movements this week.`;
   }
   
   if (week === profile.weeksUntilRace) {

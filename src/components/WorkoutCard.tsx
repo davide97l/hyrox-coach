@@ -54,6 +54,9 @@ export function WorkoutCard({ workout, index }: WorkoutCardProps) {
           <div className="space-y-1">
             <h4 className="font-heading text-lg text-foreground">{workout.title}</h4>
             <p className="text-sm text-muted-foreground">{workout.description}</p>
+            {workout.paceGuidance && (
+              <p className="text-sm font-medium text-primary">{workout.paceGuidance}</p>
+            )}
           </div>
         </div>
 

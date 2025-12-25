@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { TrainingPlan } from '@/types/training';
+import { TrainingPlan, Workout } from '@/types/training';
 import { WorkoutCard } from './WorkoutCard';
 import { Clock, TrendingUp, MessageSquare } from 'lucide-react';
 
@@ -7,9 +7,10 @@ interface WeekPlanProps {
   plan: TrainingPlan;
   isExpanded: boolean;
   onToggle: () => void;
+  onWorkoutClick: (workout: Workout) => void;
 }
 
-export function WeekPlan({ plan, isExpanded, onToggle }: WeekPlanProps) {
+export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPlanProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -84,7 +85,12 @@ export function WeekPlan({ plan, isExpanded, onToggle }: WeekPlanProps) {
           {/* Workouts grid */}
           <div className="grid gap-4 md:grid-cols-2">
             {plan.workouts.map((workout, index) => (
-              <WorkoutCard key={workout.id} workout={workout} index={index} />
+              <WorkoutCard 
+                key={workout.id} 
+                workout={workout} 
+                index={index}
+                onClick={() => onWorkoutClick(workout)}
+              />
             ))}
           </div>
         </div>

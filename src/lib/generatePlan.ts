@@ -1,289 +1,768 @@
-import { UserProfile, TrainingPlan, Workout, Exercise, RunningPBs } from '@/types/training';
+import { UserProfile, TrainingPlan, Workout, WorkoutBlock, WorkoutStep, HyroxStationTimes, RunningPBs } from '@/types/training';
 
-const hyroxExercises: Record<string, Exercise[]> = {
-  skiErg: [
-    { name: 'Ski Erg Intervals', duration: '8x1min', notes: 'Max effort with 1min rest' },
-    { name: 'Ski Erg Steady', duration: '15min', notes: 'Moderate pace, focus on technique' },
-  ],
-  sled: [
-    { name: 'Sled Push', sets: 6, reps: '25m', notes: 'Heavy load, walk back recovery' },
-    { name: 'Sled Pull', sets: 6, reps: '25m', notes: 'Arm over arm technique' },
-  ],
-  burpees: [
-    { name: 'Burpee Broad Jumps', sets: 5, reps: '10', notes: 'Explosive movement' },
-    { name: 'Chest-to-Ground Burpees', sets: 4, reps: '15', notes: 'Race pace' },
-  ],
-  rowing: [
-    { name: 'Row Intervals', duration: '6x500m', notes: 'Sub 1:50/500m pace' },
-    { name: 'Steady State Row', duration: '20min', notes: 'Maintain 2:00/500m' },
-  ],
-  farmers: [
-    { name: 'Farmers Carry', sets: 4, reps: '50m', notes: 'Heavy DBs, quick turnover' },
-    { name: 'Farmers Walk + Lunges', sets: 3, reps: '40m each', notes: 'Superset' },
-  ],
-  lunges: [
-    { name: 'Walking Lunges', sets: 4, reps: '20 each leg', notes: 'Weighted if possible' },
-    { name: 'Reverse Lunges', sets: 3, reps: '15 each leg', notes: 'Focus on balance' },
-  ],
-  wallBalls: [
-    { name: 'Wall Balls', sets: 5, reps: '20', notes: '9kg/6kg ball, 10ft target' },
-    { name: 'Wall Ball Thrusters', sets: 4, reps: '15', notes: 'Continuous movement' },
-  ],
+// ===== PACE CALCULATIONS =====
+
+interface TrainingPaces {
+  easy: string;
+  aerobic: string;
+  tempo: string;
+  threshold: string;
+  anaerobic: string;
+}
+
+interface ErgPaces {
+  skiErgEasy: string;
+  skiErgHard: string;
+  skiErgMax: string;
+  rowEasy: string;
+  rowHard: string;
+  rowMax: string;
+}
+
+const runIntensityLabels: Record<string, string> = {
+  easy: 'Easy (conversational)',
+  aerobic: 'Aerobic (slightly breathless)',
+  tempo: 'Tempo (comfortably hard)',
+  threshold: 'Threshold (race effort)',
+  anaerobic: 'Anaerobic (max effort)',
 };
 
-// Running intensity labels when no PBs are provided
-const runIntensityLabels = {
-  easy: 'Easy pace (can hold conversation)',
-  aerobic: 'Aerobic pace (slightly breathless)',
-  tempo: 'Tempo pace (comfortably hard)',
-  threshold: 'Threshold pace (race effort)',
-  anaerobic: 'Anaerobic pace (max effort)',
-};
+function formatPace(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.round(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
 
-// Calculate training paces from PBs
-function calculateTrainingPaces(pbs: RunningPBs): Record<string, string> {
-  // Use 5km PB as primary reference, fallback to others
+function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
   let baseSeconds: number | undefined;
   
   if (pbs.fiveKm) {
-    baseSeconds = pbs.fiveKm / 5; // per km pace
+    baseSeconds = pbs.fiveKm / 5;
   } else if (pbs.tenKm) {
     baseSeconds = pbs.tenKm / 10;
   } else if (pbs.oneKm) {
-    baseSeconds = pbs.oneKm * 1.15; // Roughly equivalent 5km pace
+    baseSeconds = pbs.oneKm * 1.15;
   }
   
-  if (!baseSeconds) return {};
-  
-  const formatPace = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.round(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}/km`;
-  };
+  if (!baseSeconds) return null;
   
   return {
-    easy: formatPace(baseSeconds * 1.25), // ~25% slower
-    aerobic: formatPace(baseSeconds * 1.15), // ~15% slower
-    tempo: formatPace(baseSeconds * 1.05), // ~5% slower
-    threshold: formatPace(baseSeconds), // Race pace
-    anaerobic: formatPace(baseSeconds * 0.90), // ~10% faster
+    easy: `${formatPace(baseSeconds * 1.25)}/km`,
+    aerobic: `${formatPace(baseSeconds * 1.15)}/km`,
+    tempo: `${formatPace(baseSeconds * 1.05)}/km`,
+    threshold: `${formatPace(baseSeconds)}/km`,
+    anaerobic: `${formatPace(baseSeconds * 0.90)}/km`,
   };
 }
 
-const runWorkouts = {
-  easy: { title: 'Easy Run', description: 'Zone 2 conversational pace', intensity: 'low' as const, paceType: 'easy' },
-  aerobic: { title: 'Aerobic Run', description: 'Steady aerobic effort', intensity: 'moderate' as const, paceType: 'aerobic' },
-  tempo: { title: 'Tempo Run', description: 'Sustained effort at threshold pace', intensity: 'high' as const, paceType: 'tempo' },
-  intervals: { title: 'Track Intervals', description: '800m repeats with equal rest', intensity: 'max' as const, paceType: 'anaerobic' },
-  long: { title: 'Long Run', description: 'Build aerobic base with steady pace', intensity: 'moderate' as const, paceType: 'aerobic' },
-};
+function calculateErgPaces(stationTimes: HyroxStationTimes): ErgPaces | null {
+  const result: Partial<ErgPaces> = {};
+  
+  // Ski Erg: 1000m in race, calculate pace per 500m
+  if (stationTimes.skiErg) {
+    const racePace500 = stationTimes.skiErg / 2; // seconds per 500m
+    result.skiErgEasy = `${formatPace(racePace500 * 1.2)}/500m`;
+    result.skiErgHard = `${formatPace(racePace500 * 1.05)}/500m`;
+    result.skiErgMax = `${formatPace(racePace500)}/500m`;
+  }
+  
+  // Rowing: 1000m in race, calculate pace per 500m
+  if (stationTimes.rowing) {
+    const racePace500 = stationTimes.rowing / 2;
+    result.rowEasy = `${formatPace(racePace500 * 1.2)}/500m`;
+    result.rowHard = `${formatPace(racePace500 * 1.05)}/500m`;
+    result.rowMax = `${formatPace(racePace500)}/500m`;
+  }
+  
+  if (Object.keys(result).length === 0) return null;
+  
+  // Fill defaults if partial
+  return {
+    skiErgEasy: result.skiErgEasy || 'Steady pace',
+    skiErgHard: result.skiErgHard || 'Hard effort',
+    skiErgMax: result.skiErgMax || 'Max effort',
+    rowEasy: result.rowEasy || 'Steady pace',
+    rowHard: result.rowHard || 'Hard effort',
+    rowMax: result.rowMax || 'Max effort',
+  };
+}
 
-const strengthWorkouts = {
-  upper: {
-    title: 'Upper Body Strength',
-    exercises: [
-      { name: 'Pull-ups', sets: 4, reps: '8-12' },
-      { name: 'Dumbbell Rows', sets: 4, reps: '10 each' },
-      { name: 'Push-ups', sets: 3, reps: '15-20' },
-      { name: 'Shoulder Press', sets: 3, reps: '12' },
+// ===== WORKOUT BUILDERS =====
+
+function buildRunWorkout(
+  type: 'easy' | 'aerobic' | 'tempo' | 'intervals' | 'long' | 'fartlek',
+  duration: number,
+  trainingPaces: TrainingPaces | null,
+  fitnessLevel: string
+): { blocks: WorkoutBlock[]; title: string; description: string; intensity: 'low' | 'moderate' | 'high' | 'max'; paceGuidance: string } {
+  
+  const getPace = (zone: keyof TrainingPaces): string => {
+    return trainingPaces ? trainingPaces[zone] : runIntensityLabels[zone];
+  };
+  
+  const warmupDuration = Math.min(10, Math.round(duration * 0.15));
+  const cooldownDuration = Math.min(10, Math.round(duration * 0.1));
+  const mainDuration = duration - warmupDuration - cooldownDuration;
+  
+  const warmupBlock: WorkoutBlock = {
+    name: 'Warm-up',
+    steps: [
+      { name: 'Easy jog', duration: `${warmupDuration} min`, pace: getPace('easy'), intensity: 'easy' },
+      { name: 'Dynamic stretches', duration: '3 min', notes: 'Leg swings, high knees, butt kicks' },
     ],
-  },
-  lower: {
-    title: 'Lower Body Power',
-    exercises: [
-      { name: 'Back Squats', sets: 4, reps: '8' },
-      { name: 'Romanian Deadlifts', sets: 4, reps: '10' },
-      { name: 'Box Jumps', sets: 3, reps: '8' },
-      { name: 'Calf Raises', sets: 3, reps: '15' },
+  };
+  
+  const cooldownBlock: WorkoutBlock = {
+    name: 'Cool-down',
+    steps: [
+      { name: 'Easy jog', duration: `${cooldownDuration} min`, pace: getPace('easy'), intensity: 'easy' },
+      { name: 'Static stretching', duration: '5 min', notes: 'Hold each stretch 30s' },
     ],
-  },
-  full: {
-    title: 'Full Body Circuit',
-    exercises: [
-      { name: 'Deadlifts', sets: 4, reps: '6' },
-      { name: 'Kettlebell Swings', sets: 4, reps: '15' },
-      { name: 'Goblet Squats', sets: 3, reps: '12' },
-      { name: 'Plank', sets: 3, reps: '60s' },
+  };
+  
+  let mainBlock: WorkoutBlock;
+  let title: string;
+  let description: string;
+  let intensity: 'low' | 'moderate' | 'high' | 'max';
+  let paceGuidance: string;
+  
+  switch (type) {
+    case 'easy':
+      title = 'Easy Recovery Run';
+      description = 'Zone 2 aerobic maintenance';
+      intensity = 'low';
+      paceGuidance = getPace('easy');
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Steady easy run', duration: `${mainDuration} min`, pace: getPace('easy'), intensity: 'easy', notes: 'Keep heart rate in Zone 2, should be able to hold a conversation' },
+        ],
+      };
+      break;
+      
+    case 'aerobic':
+      title = 'Aerobic Base Run';
+      description = 'Building aerobic engine';
+      intensity = 'moderate';
+      paceGuidance = getPace('aerobic');
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Aerobic pace run', duration: `${mainDuration} min`, pace: getPace('aerobic'), intensity: 'moderate', notes: 'Slightly faster than easy, controlled breathing' },
+        ],
+      };
+      break;
+      
+    case 'tempo':
+      title = 'Tempo Run';
+      description = 'Lactate threshold training';
+      intensity = 'high';
+      paceGuidance = getPace('tempo');
+      const tempoTime = Math.round(mainDuration * 0.7);
+      const easyTime = Math.round((mainDuration - tempoTime) / 2);
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Build to tempo', duration: `${easyTime} min`, pace: getPace('aerobic'), intensity: 'moderate' },
+          { name: 'Tempo effort', duration: `${tempoTime} min`, pace: getPace('tempo'), intensity: 'hard', notes: 'Comfortably hard - sustainable but challenging' },
+          { name: 'Easy finish', duration: `${easyTime} min`, pace: getPace('easy'), intensity: 'easy' },
+        ],
+      };
+      break;
+      
+    case 'intervals':
+      title = 'Track Intervals';
+      description = 'VO2max development';
+      intensity = 'max';
+      paceGuidance = getPace('anaerobic');
+      const reps = fitnessLevel === 'beginner' ? 4 : fitnessLevel === 'intermediate' ? 6 : 8;
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: '400m repeats', sets: reps, distance: '400m', pace: getPace('anaerobic'), intensity: 'max', rest: '90s jog recovery', notes: 'Each rep should feel hard but controlled' },
+          { name: 'Recovery jog between sets', duration: '2 min', pace: getPace('easy'), intensity: 'easy' },
+          { name: '200m finishers', sets: 2, distance: '200m', pace: getPace('anaerobic'), intensity: 'max', rest: '60s walk' },
+        ],
+      };
+      break;
+      
+    case 'long':
+      title = 'Long Run';
+      description = 'Aerobic endurance builder';
+      intensity = 'moderate';
+      paceGuidance = getPace('aerobic');
+      const progressionTime = Math.round(mainDuration * 0.2);
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Easy start', duration: `${Math.round(mainDuration * 0.3)} min`, pace: getPace('easy'), intensity: 'easy', notes: 'Start conservatively' },
+          { name: 'Aerobic cruise', duration: `${Math.round(mainDuration * 0.5)} min`, pace: getPace('aerobic'), intensity: 'moderate' },
+          { name: 'Progressive finish', duration: `${progressionTime} min`, pace: getPace('tempo'), intensity: 'hard', notes: 'Optional: build to tempo if feeling good' },
+        ],
+      };
+      break;
+      
+    case 'fartlek':
+      title = 'Fartlek Run';
+      description = 'Speed play with varied pace';
+      intensity = 'high';
+      paceGuidance = 'Mixed paces';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Easy running', duration: '3 min', pace: getPace('easy'), intensity: 'easy' },
+          { name: 'Hard surge', duration: '1 min', pace: getPace('threshold'), intensity: 'hard' },
+          { name: 'Recovery', duration: '2 min', pace: getPace('easy'), intensity: 'easy' },
+          { name: 'Tempo effort', duration: '3 min', pace: getPace('tempo'), intensity: 'hard' },
+          { name: 'Recovery', duration: '2 min', pace: getPace('easy'), intensity: 'easy' },
+          { name: 'Sprint', duration: '30s', pace: getPace('anaerobic'), intensity: 'max' },
+          { name: 'Recovery', duration: '90s', pace: getPace('easy'), intensity: 'easy' },
+          { name: 'Repeat cycle', notes: 'Continue alternating until time complete' },
+        ],
+      };
+      break;
+      
+    default:
+      title = 'Run';
+      description = 'Running workout';
+      intensity = 'moderate';
+      paceGuidance = getPace('aerobic');
+      mainBlock = { name: 'Main Set', steps: [] };
+  }
+  
+  return {
+    blocks: [warmupBlock, mainBlock, cooldownBlock],
+    title,
+    description,
+    intensity,
+    paceGuidance,
+  };
+}
+
+function buildHyroxWorkout(
+  type: 'simulation' | 'stations' | 'race-prep',
+  duration: number,
+  ergPaces: ErgPaces | null,
+  trainingPaces: TrainingPaces | null,
+  weekPhase: 'base' | 'build' | 'peak',
+  gender: 'male' | 'female'
+): { blocks: WorkoutBlock[]; title: string; description: string } {
+  
+  const getSkiPace = (level: 'easy' | 'hard' | 'max'): string => {
+    if (!ergPaces) return level === 'easy' ? 'Steady pace' : level === 'hard' ? 'Hard effort' : 'Race pace';
+    return level === 'easy' ? ergPaces.skiErgEasy : level === 'hard' ? ergPaces.skiErgHard : ergPaces.skiErgMax;
+  };
+  
+  const getRowPace = (level: 'easy' | 'hard' | 'max'): string => {
+    if (!ergPaces) return level === 'easy' ? 'Steady pace' : level === 'hard' ? 'Hard effort' : 'Race pace';
+    return level === 'easy' ? ergPaces.rowEasy : level === 'hard' ? ergPaces.rowHard : ergPaces.rowMax;
+  };
+  
+  const getRunPace = (zone: 'easy' | 'tempo'): string => {
+    if (!trainingPaces) return zone === 'easy' ? 'Easy jog' : 'Race pace effort';
+    return zone === 'easy' ? trainingPaces.easy : trainingPaces.tempo;
+  };
+  
+  const sledWeight = gender === 'male' ? '152kg push / 103kg pull' : '102kg push / 78kg pull';
+  const wallBallWeight = gender === 'male' ? '9kg ball' : '6kg ball';
+  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
+  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
+  
+  const warmupBlock: WorkoutBlock = {
+    name: 'Warm-up',
+    steps: [
+      { name: 'Easy jog / bike', duration: '5 min', intensity: 'easy' },
+      { name: 'Dynamic mobility', duration: '5 min', notes: 'Hip circles, arm circles, leg swings, torso twists' },
+      { name: 'Movement prep', duration: '5 min', notes: '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy)' },
     ],
-  },
-};
+  };
+  
+  const cooldownBlock: WorkoutBlock = {
+    name: 'Cool-down',
+    steps: [
+      { name: 'Easy walk/jog', duration: '5 min', intensity: 'easy' },
+      { name: 'Foam rolling', duration: '5 min', notes: 'Quads, hamstrings, calves, back' },
+      { name: 'Static stretching', duration: '5 min', notes: 'Focus on hips and shoulders' },
+    ],
+  };
+  
+  let mainBlock: WorkoutBlock;
+  let title: string;
+  let description: string;
+  
+  switch (type) {
+    case 'simulation':
+      title = 'Hyrox Race Simulation';
+      description = 'Full race-style workout with transitions';
+      mainBlock = {
+        name: 'Main Set - Race Simulation',
+        steps: [
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
+          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('hard'), intensity: 'hard', notes: 'Focus on consistent pulls' },
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
+          { name: 'Sled Push', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
+          { name: 'Sled Pull', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
+          { name: 'Burpee Broad Jumps', reps: '80', notes: 'Pace yourself, maintain rhythm', intensity: 'hard' },
+          { name: 'Transition practice', duration: '2 min', notes: 'Rest and recover, practice quick transitions' },
+        ],
+      };
+      break;
+      
+    case 'stations':
+      title = 'Station Technique & Pacing';
+      description = 'Focus on individual station execution';
+      mainBlock = {
+        name: 'Main Set - Station Circuits',
+        steps: [
+          { name: 'Ski Erg intervals', sets: 4, distance: '500m', pace: getSkiPace('hard'), rest: '60s', intensity: 'hard' },
+          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'easy' },
+          { name: 'Row intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard' },
+          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'easy' },
+          { name: 'Wall Balls', sets: 4, reps: '25', notes: wallBallWeight, rest: '45s', intensity: 'hard' },
+          { name: 'Active recovery', duration: '2 min', notes: 'Shake out arms' },
+          { name: 'Farmers Carry', sets: 3, distance: '100m', notes: farmersWeight, rest: '60s', intensity: 'hard' },
+          { name: 'Lunges', sets: 3, distance: '50m', notes: lungeWeight, rest: '60s', intensity: 'hard' },
+        ],
+      };
+      break;
+      
+    case 'race-prep':
+      title = 'Race Prep Workout';
+      description = 'Sharpen skills and build confidence';
+      mainBlock = {
+        name: 'Main Set - Race Pace Work',
+        steps: [
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Race pace effort' },
+          { name: 'Ski Erg', distance: '500m', pace: getSkiPace('max'), intensity: 'max', notes: 'Race pace' },
+          { name: 'Rest', duration: '2 min' },
+          { name: 'Row', distance: '500m', pace: getRowPace('max'), intensity: 'max', notes: 'Race pace' },
+          { name: 'Rest', duration: '2 min' },
+          { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', notes: 'Race pace' },
+          { name: 'Rest', duration: '2 min' },
+          { name: 'Wall Balls', reps: '50', notes: `${wallBallWeight}, race pace`, intensity: 'hard' },
+        ],
+      };
+      break;
+      
+    default:
+      title = 'Hyrox Training';
+      description = 'Mixed Hyrox workout';
+      mainBlock = { name: 'Main Set', steps: [] };
+  }
+  
+  return { blocks: [warmupBlock, mainBlock, cooldownBlock], title, description };
+}
+
+function buildStrengthWorkout(
+  focus: 'upper' | 'lower' | 'full' | 'power',
+  duration: number,
+  fitnessLevel: string
+): { blocks: WorkoutBlock[]; title: string; description: string } {
+  
+  const sets = fitnessLevel === 'beginner' ? 3 : fitnessLevel === 'intermediate' ? 4 : 5;
+  
+  const warmupBlock: WorkoutBlock = {
+    name: 'Warm-up',
+    steps: [
+      { name: 'Cardio', duration: '5 min', notes: 'Row, bike, or jump rope', intensity: 'easy' },
+      { name: 'Dynamic stretching', duration: '5 min', notes: 'Target muscles for today\'s session' },
+      { name: 'Activation', duration: '5 min', notes: 'Light sets of main movements' },
+    ],
+  };
+  
+  const cooldownBlock: WorkoutBlock = {
+    name: 'Cool-down',
+    steps: [
+      { name: 'Light cardio', duration: '5 min', intensity: 'easy' },
+      { name: 'Static stretching', duration: '5-10 min', notes: 'Hold each stretch 30-60s' },
+    ],
+  };
+  
+  let mainBlock: WorkoutBlock;
+  let title: string;
+  let description: string;
+  
+  switch (focus) {
+    case 'upper':
+      title = 'Upper Body Strength';
+      description = 'Push and pull development';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', notes: 'Full range of motion' },
+          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s' },
+          { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s' },
+          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s' },
+          { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', notes: 'Shoulder health' },
+          { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s' },
+        ],
+      };
+      break;
+      
+    case 'lower':
+      title = 'Lower Body Power';
+      description = 'Leg strength and explosiveness';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', notes: 'Heavy, controlled descent' },
+          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', notes: 'Feel the hamstring stretch' },
+          { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', notes: 'Add weight as able' },
+          { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', notes: 'Step down, explode up' },
+          { name: 'Calf Raises', sets: 4, reps: '15', rest: '45s' },
+          { name: 'Core - Plank', sets: 3, duration: '45-60s', rest: '30s' },
+        ],
+      };
+      break;
+      
+    case 'full':
+      title = 'Full Body Strength';
+      description = 'Complete body conditioning';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', notes: 'Maintain neutral spine' },
+          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s' },
+          { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s' },
+          { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', notes: 'Hip drive' },
+          { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s' },
+          { name: 'Farmers Carry', sets: 3, distance: '40m', rest: '60s' },
+        ],
+      };
+      break;
+      
+    case 'power':
+      title = 'Power & Explosiveness';
+      description = 'Athletic power development';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Power Cleans', sets: 4, reps: '5', rest: '2 min', notes: 'Explosive hip extension' },
+          { name: 'Box Jumps', sets: 4, reps: '6', rest: '90s', notes: 'Maximum height, step down' },
+          { name: 'Medicine Ball Slams', sets: 4, reps: '10', rest: '60s' },
+          { name: 'Broad Jumps', sets: 4, reps: '5', rest: '60s' },
+          { name: 'Plyo Push-ups', sets: 3, reps: '8', rest: '60s' },
+          { name: 'Sled Push (if available)', sets: 4, distance: '25m', rest: '90s' },
+        ],
+      };
+      break;
+      
+    default:
+      title = 'Strength Training';
+      description = 'General strength work';
+      mainBlock = { name: 'Main Set', steps: [] };
+  }
+  
+  return { blocks: [warmupBlock, mainBlock, cooldownBlock], title, description };
+}
+
+function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; description: string } {
+  return {
+    title: 'Active Recovery',
+    description: 'Restore and regenerate',
+    blocks: [
+      {
+        name: 'Movement',
+        steps: [
+          { name: 'Easy walk or bike', duration: '15-20 min', intensity: 'easy', notes: 'Keep heart rate very low' },
+        ],
+      },
+      {
+        name: 'Mobility',
+        steps: [
+          { name: 'Hip openers', duration: '5 min', notes: '90/90 stretch, pigeon pose' },
+          { name: 'Thoracic spine mobility', duration: '5 min', notes: 'Cat-cow, thread the needle' },
+          { name: 'Shoulder mobility', duration: '5 min', notes: 'Wall slides, band pull-aparts' },
+        ],
+      },
+      {
+        name: 'Recovery',
+        steps: [
+          { name: 'Foam rolling', duration: '10 min', notes: 'Target tight areas: quads, IT band, back' },
+          { name: 'Static stretching', duration: '10 min', notes: 'Hold each stretch 60s, breathe deeply' },
+        ],
+      },
+    ],
+  };
+}
+
+// ===== MAIN GENERATOR =====
 
 export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   const plans: TrainingPlan[] = [];
   const weeksToGenerate = Math.min(profile.weeksUntilRace, 12);
   
-  // Calculate fitness multiplier based on various factors
+  // Calculate training paces
+  const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
+  const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
+  
+  // Fitness multiplier for duration
   let fitnessMultiplier = {
-    beginner: 0.7,
-    intermediate: 0.85,
+    beginner: 0.75,
+    intermediate: 0.9,
     advanced: 1.0,
-    elite: 1.15,
+    elite: 1.1,
   }[profile.fitnessLevel];
   
-  // Adjust based on Hyrox PB if provided (in seconds)
   if (profile.hyroxPB) {
     const pbMinutes = profile.hyroxPB / 60;
-    if (pbMinutes < 65) fitnessMultiplier *= 1.15; // Sub 65min = elite
-    else if (pbMinutes < 75) fitnessMultiplier *= 1.05; // Sub 75min = advanced
-    else if (pbMinutes > 100) fitnessMultiplier *= 0.9; // Over 100min = more recovery needed
+    if (pbMinutes < 65) fitnessMultiplier *= 1.1;
+    else if (pbMinutes < 75) fitnessMultiplier *= 1.0;
+    else if (pbMinutes > 100) fitnessMultiplier *= 0.85;
   }
   
-  // Pro category gets slightly higher intensity
   if (profile.category === 'pro') {
-    fitnessMultiplier *= 1.1;
+    fitnessMultiplier *= 1.05;
   }
 
+  // Hard/easy day patterns based on fitness
+  const getIntensityPattern = (fitness: string, days: number): ('hard' | 'easy' | 'moderate' | 'rest')[] => {
+    // Beginners: more recovery, fewer hard days
+    // Advanced: can handle more consecutive work
+    if (days <= 3) {
+      return ['hard', 'rest', 'hard'];
+    }
+    if (days === 4) {
+      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'hard'];
+      return ['hard', 'moderate', 'easy', 'hard'];
+    }
+    if (days === 5) {
+      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'hard'];
+      return ['hard', 'moderate', 'easy', 'hard', 'moderate'];
+    }
+    if (days === 6) {
+      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'easy', 'hard'];
+      if (fitness === 'intermediate') return ['hard', 'moderate', 'easy', 'hard', 'easy', 'moderate'];
+      return ['hard', 'hard', 'easy', 'hard', 'moderate', 'hard'];
+    }
+    // 7 days
+    if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'easy', 'hard', 'rest'];
+    if (fitness === 'intermediate') return ['hard', 'moderate', 'easy', 'hard', 'easy', 'hard', 'rest'];
+    return ['hard', 'hard', 'easy', 'hard', 'moderate', 'hard', 'easy'];
+  };
+
   const baseDurations: Record<number, { run: number; strength: number; hyrox: number }> = {
-    3: { run: 35, strength: 40, hyrox: 50 },
-    4: { run: 40, strength: 45, hyrox: 55 },
+    3: { run: 40, strength: 45, hyrox: 55 },
+    4: { run: 45, strength: 50, hyrox: 60 },
     5: { run: 45, strength: 50, hyrox: 60 },
-    6: { run: 50, strength: 55, hyrox: 65 },
-    7: { run: 45, strength: 45, hyrox: 55 }, // Slightly shorter per session with 7 days
+    6: { run: 50, strength: 50, hyrox: 60 },
+    7: { run: 45, strength: 45, hyrox: 55 },
   };
 
   const durations = baseDurations[profile.weeklyAvailability];
-  
-  // Calculate training paces from running PBs
-  const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
-  
-  // Helper to get pace guidance
-  const getPaceGuidance = (paceType: string): string => {
-    if (trainingPaces && trainingPaces[paceType]) {
-      return `Target: ${trainingPaces[paceType]}`;
-    }
-    return runIntensityLabels[paceType as keyof typeof runIntensityLabels] || '';
-  };
 
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
-    const weekMultiplier = isRecoveryWeek ? 0.7 : 1 + (week * 0.03);
+    const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.025);
+    
+    const weekPhase = week / weeksToGenerate <= 0.3 ? 'base' : week / weeksToGenerate <= 0.8 ? 'build' : 'peak';
     
     const workouts: Workout[] = [];
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const intensityPattern = getIntensityPattern(profile.fitnessLevel, profile.weeklyAvailability);
     
-    const activeDays = profile.weeklyAvailability;
-    let dayIndex = 0;
+    // Workout type rotation
+    const workoutTypes = {
+      hard: ['hyrox-simulation', 'intervals', 'hyrox-stations', 'tempo', 'strength-lower', 'long'],
+      moderate: ['aerobic', 'strength-upper', 'fartlek', 'strength-full'],
+      easy: ['easy-run', 'recovery'],
+      rest: ['rest'],
+    };
+    
+    let hardIndex = 0;
+    let moderateIndex = 0;
+    let easyIndex = 0;
 
-    // Day 1: Hyrox Specific
-    workouts.push({
-      id: `w${week}-1`,
-      day: days[dayIndex++],
-      type: 'hyrox-specific',
-      title: 'Hyrox Simulation',
-      duration: Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier),
-      description: 'Practice race-specific movements with running intervals',
-      exercises: [
-        hyroxExercises.skiErg[week % 2],
-        hyroxExercises.burpees[week % 2],
-        hyroxExercises.wallBalls[week % 2],
-      ],
-      intensity: isRecoveryWeek ? 'moderate' : 'high',
+    intensityPattern.forEach((intensity, dayIndex) => {
+      const day = days[dayIndex];
+      let workout: Workout;
+      
+      if (intensity === 'rest') {
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'rest',
+          title: 'Rest Day',
+          duration: 0,
+          description: 'Complete rest for optimal recovery',
+          intensity: 'low',
+          blocks: [
+            {
+              name: 'Rest & Recovery',
+              steps: [
+                { name: 'Complete rest', notes: 'No structured training. Focus on sleep, nutrition, and hydration.' },
+                { name: 'Optional light walking', duration: '20-30 min', notes: 'Only if you feel restless' },
+              ],
+            },
+          ],
+        };
+      } else if (intensity === 'easy') {
+        const easyTypes = ['easy-run', 'recovery'];
+        const selectedType = easyTypes[easyIndex % easyTypes.length];
+        easyIndex++;
+        
+        if (selectedType === 'recovery') {
+          const recoveryData = buildRecoveryWorkout();
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'recovery',
+            title: recoveryData.title,
+            duration: 45,
+            description: recoveryData.description,
+            intensity: 'low',
+            blocks: recoveryData.blocks,
+          };
+        } else {
+          const runDuration = Math.round(durations.run * 0.7 * weekMultiplier * fitnessMultiplier);
+          const runData = buildRunWorkout('easy', runDuration, trainingPaces, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'run',
+            title: runData.title,
+            duration: runDuration,
+            description: runData.description,
+            intensity: runData.intensity,
+            paceGuidance: runData.paceGuidance,
+            blocks: runData.blocks,
+          };
+        }
+      } else if (intensity === 'moderate') {
+        const modTypes = ['aerobic', 'strength-upper', 'strength-full'];
+        const selectedType = modTypes[moderateIndex % modTypes.length];
+        moderateIndex++;
+        
+        if (selectedType === 'aerobic') {
+          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+          const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'run',
+            title: runData.title,
+            duration: runDuration,
+            description: runData.description,
+            intensity: runData.intensity,
+            paceGuidance: runData.paceGuidance,
+            blocks: runData.blocks,
+          };
+        } else {
+          const focus = selectedType === 'strength-upper' ? 'upper' : 'full';
+          const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
+          const strengthData = buildStrengthWorkout(focus, strengthDuration, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'strength',
+            title: strengthData.title,
+            duration: strengthDuration,
+            description: strengthData.description,
+            intensity: 'moderate',
+            blocks: strengthData.blocks,
+          };
+        }
+      } else {
+        // Hard day
+        const hardTypes = weekPhase === 'base' 
+          ? ['hyrox-stations', 'intervals', 'strength-lower', 'long']
+          : weekPhase === 'build'
+          ? ['hyrox-simulation', 'tempo', 'strength-power', 'intervals']
+          : ['hyrox-simulation', 'race-prep', 'tempo'];
+        
+        const selectedType = hardTypes[hardIndex % hardTypes.length];
+        hardIndex++;
+        
+        if (selectedType.startsWith('hyrox')) {
+          const hyroxType = selectedType === 'hyrox-simulation' ? 'simulation' : selectedType === 'race-prep' ? 'race-prep' : 'stations';
+          const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
+          const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'hyrox-specific',
+            title: hyroxData.title,
+            duration: hyroxDuration,
+            description: hyroxData.description,
+            intensity: 'high',
+            blocks: hyroxData.blocks,
+          };
+        } else if (selectedType === 'intervals') {
+          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+          const runData = buildRunWorkout('intervals', runDuration, trainingPaces, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'run',
+            title: runData.title,
+            duration: runDuration,
+            description: runData.description,
+            intensity: runData.intensity,
+            paceGuidance: runData.paceGuidance,
+            blocks: runData.blocks,
+          };
+        } else if (selectedType === 'tempo') {
+          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+          const runData = buildRunWorkout('tempo', runDuration, trainingPaces, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'run',
+            title: runData.title,
+            duration: runDuration,
+            description: runData.description,
+            intensity: runData.intensity,
+            paceGuidance: runData.paceGuidance,
+            blocks: runData.blocks,
+          };
+        } else if (selectedType === 'long') {
+          const longDuration = Math.round(durations.run * 1.6 * weekMultiplier * fitnessMultiplier);
+          const runData = buildRunWorkout('long', longDuration, trainingPaces, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'run',
+            title: runData.title,
+            duration: longDuration,
+            description: runData.description,
+            intensity: runData.intensity,
+            paceGuidance: runData.paceGuidance,
+            blocks: runData.blocks,
+          };
+        } else {
+          // Strength
+          const focus = selectedType === 'strength-lower' ? 'lower' : 'power';
+          const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
+          const strengthData = buildStrengthWorkout(focus, strengthDuration, profile.fitnessLevel);
+          workout = {
+            id: `w${week}-${dayIndex + 1}`,
+            day,
+            type: 'strength',
+            title: strengthData.title,
+            duration: strengthDuration,
+            description: strengthData.description,
+            intensity: 'high',
+            blocks: strengthData.blocks,
+          };
+        }
+      }
+      
+      workouts.push(workout);
     });
 
-    // Day 2: Run - Tempo or Intervals
-    const runType = week % 2 === 0 ? runWorkouts.tempo : runWorkouts.intervals;
-    workouts.push({
-      id: `w${week}-2`,
-      day: days[dayIndex++],
-      type: 'run',
-      title: runType.title,
-      duration: Math.round(durations.run * weekMultiplier * fitnessMultiplier),
-      description: runType.description,
-      intensity: isRecoveryWeek ? 'moderate' : runType.intensity,
-      paceGuidance: getPaceGuidance(runType.paceType),
-    });
-
-    // Day 3: Strength or Rest
-    if (activeDays >= 4) {
+    // Fill remaining days as rest
+    while (workouts.length < 7) {
       workouts.push({
-        id: `w${week}-3`,
-        day: days[dayIndex++],
-        type: 'strength',
-        title: strengthWorkouts.lower.title,
-        duration: Math.round(durations.strength * weekMultiplier * fitnessMultiplier),
-        description: 'Build power and endurance for Hyrox stations',
-        exercises: strengthWorkouts.lower.exercises,
-        intensity: isRecoveryWeek ? 'low' : 'moderate',
-      });
-    } else {
-      workouts.push({
-        id: `w${week}-3`,
-        day: days[dayIndex++],
+        id: `w${week}-${workouts.length + 1}`,
+        day: days[workouts.length],
         type: 'rest',
-        title: 'Active Recovery',
-        duration: 30,
-        description: 'Light stretching, foam rolling, or easy walk',
-        intensity: 'low',
-      });
-    }
-
-    // Day 4: Hyrox Stations
-    if (activeDays >= 4) {
-      dayIndex++; // Skip a day for recovery
-      workouts.push({
-        id: `w${week}-4`,
-        day: days[dayIndex++],
-        type: 'hyrox-specific',
-        title: 'Station Practice',
-        duration: Math.round(durations.hyrox * 0.8 * weekMultiplier * fitnessMultiplier),
-        description: 'Focus on technique and pacing for specific stations',
-        exercises: [
-          hyroxExercises.sled[(week + 1) % 2],
-          hyroxExercises.rowing[week % 2],
-          hyroxExercises.farmers[week % 2],
-        ],
-        intensity: 'moderate',
-      });
-    }
-
-    // Day 5: Strength
-    if (activeDays >= 5) {
-      workouts.push({
-        id: `w${week}-5`,
-        day: days[dayIndex++],
-        type: 'strength',
-        title: strengthWorkouts.upper.title,
-        duration: Math.round(durations.strength * weekMultiplier * fitnessMultiplier),
-        description: 'Upper body conditioning for pull and push stations',
-        exercises: strengthWorkouts.upper.exercises,
-        intensity: isRecoveryWeek ? 'low' : 'moderate',
-      });
-    }
-
-    // Day 6: Long Run or Easy Run
-    if (activeDays >= 5) {
-      workouts.push({
-        id: `w${week}-6`,
-        day: days[5],
-        type: 'run',
-        title: runWorkouts.long.title,
-        duration: Math.round(durations.run * 1.5 * weekMultiplier * fitnessMultiplier),
-        description: runWorkouts.long.description,
-        intensity: 'moderate',
-        paceGuidance: getPaceGuidance(runWorkouts.long.paceType),
-      });
-    }
-
-    // Day 7: Recovery or Extra session for 7-day plans
-    if (activeDays === 7) {
-      workouts.push({
-        id: `w${week}-7`,
-        day: days[6],
-        type: 'recovery',
-        title: 'Active Recovery',
-        duration: 45,
-        description: 'Light movement, mobility work, and stretching',
-        intensity: 'low',
-      });
-    } else {
-      workouts.push({
-        id: `w${week}-7`,
-        day: days[6],
-        type: 'rest',
-        title: 'Full Rest Day',
+        title: 'Rest Day',
         duration: 0,
-        description: 'Complete rest for optimal recovery',
+        description: 'Complete rest',
         intensity: 'low',
+        blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
       });
     }
 
@@ -317,7 +796,7 @@ function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile
   }
   
   if (week === 1) {
-    return `Welcome ${profile.name}! Focus on learning the movements this week.`;
+    return `Welcome ${profile.name}! Focus on learning the movements and establishing good habits this week.`;
   }
   
   if (week === profile.weeksUntilRace) {

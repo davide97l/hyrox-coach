@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { Workout } from '@/types/training';
-import { Timer, Flame, Dumbbell, Heart, Moon, Activity } from 'lucide-react';
+import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface WorkoutCardProps {
   workout: Workout;
   index: number;
+  onClick?: () => void;
 }
 
 const typeConfig = {
@@ -23,20 +24,23 @@ const intensityConfig = {
   max: { label: 'Max', color: 'bg-red-500' },
 };
 
-export function WorkoutCard({ workout, index }: WorkoutCardProps) {
+export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
   const config = typeConfig[workout.type];
   const intensityStyle = intensityConfig[workout.intensity];
   const Icon = config.icon;
+  const hasDetails = workout.blocks && workout.blocks.length > 0;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
+      onClick={onClick}
       className={cn(
         'group relative rounded-xl border p-5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg',
         config.bg,
-        config.border
+        config.border,
+        onClick && 'cursor-pointer'
       )}
     >
       {/* Day badge */}
@@ -53,7 +57,7 @@ export function WorkoutCard({ workout, index }: WorkoutCardProps) {
           </div>
           <div className="space-y-1">
             <h4 className="font-heading text-lg text-foreground">{workout.title}</h4>
-            <p className="text-sm text-muted-foreground">{workout.description}</p>
+            <p className="text-sm text-muted-foreground line-clamp-2">{workout.description}</p>
             {workout.paceGuidance && (
               <p className="text-sm font-medium text-primary">{workout.paceGuidance}</p>
             )}
@@ -74,20 +78,13 @@ export function WorkoutCard({ workout, index }: WorkoutCardProps) {
         </div>
       </div>
 
-      {workout.exercises && workout.exercises.length > 0 && (
-        <div className="mt-4 pt-4 border-t border-border/50">
-          <ul className="space-y-2">
-            {workout.exercises.map((exercise, i) => (
-              <li key={i} className="flex items-center justify-between text-sm">
-                <span className="text-foreground/80">{exercise.name}</span>
-                <span className="text-muted-foreground">
-                  {exercise.sets && exercise.reps
-                    ? `${exercise.sets} × ${exercise.reps}`
-                    : exercise.duration}
-                </span>
-              </li>
-            ))}
-          </ul>
+      {/* View details indicator */}
+      {hasDetails && onClick && (
+        <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">
+            {workout.blocks!.length} sections • Tap for full workout
+          </span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
         </div>
       )}
     </motion.div>

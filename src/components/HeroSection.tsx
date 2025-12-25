@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion';
 import { Flame, Zap, Target } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function HeroSection() {
+  const { t } = useLanguage();
+  
   const features = [
-    { icon: Flame, text: 'Race-Specific Training' },
-    { icon: Zap, text: 'Personalized Intensity' },
-    { icon: Target, text: 'Goal-Oriented Plans' },
+    { icon: Flame, text: t('hero.feature1') },
+    { icon: Zap, text: t('hero.feature2') },
+    { icon: Target, text: t('hero.feature3') },
   ];
 
   return (
@@ -18,18 +21,17 @@ export function HeroSection() {
       >
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/30">
           <Flame className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium text-primary uppercase tracking-wider">Hyrox Training</span>
+          <span className="text-sm font-medium text-primary uppercase tracking-wider">{t('hero.badge')}</span>
         </div>
         
         <h1 className="font-heading text-5xl md:text-7xl lg:text-8xl leading-none">
-          <span className="text-foreground">Train</span>
+          <span className="text-foreground">{t('hero.title1')}</span>
           <br />
-          <span className="text-gradient">Like a Pro</span>
+          <span className="text-gradient">{t('hero.title2')}</span>
         </h1>
         
         <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-          Generate personalized training plans tailored to your fitness level, 
-          available time, and race goals. Prepare to crush your next Hyrox.
+          {t('hero.description')}
         </p>
       </motion.div>
 

@@ -5,18 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { UserProfile, FitnessLevel, HyroxGoal, WeeklyAvailability, Gender, HyroxCategory, RunningPBs, HyroxStationTimes } from '@/types/training';
-import { Dumbbell, Target, Calendar, Zap, User, Trophy, Timer, ChevronDown } from 'lucide-react';
+import { UserProfile, WeeklyAvailability, Gender, HyroxCategory, RunningPBs, HyroxStationTimes } from '@/types/training';
+import { User, Trophy, Timer, ChevronDown, Calendar } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface UserProfileFormProps {
   onSubmit: (profile: UserProfile) => void;
-}
-
-function formatTimeInput(seconds: number | undefined): string {
-  if (!seconds) return '';
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 function parseTimeInput(value: string): number | undefined {
@@ -33,13 +27,11 @@ function parseTimeInput(value: string): number | undefined {
 }
 
 export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
-  const [name, setName] = useState('');
+  const { t } = useLanguage();
+  
   const [gender, setGender] = useState<Gender>('male');
   const [category, setCategory] = useState<HyroxCategory>('open');
-  const [fitnessLevel, setFitnessLevel] = useState<FitnessLevel>('intermediate');
-  const [hyroxExperience, setHyroxExperience] = useState(0);
   const [weeklyAvailability, setWeeklyAvailability] = useState<WeeklyAvailability>(4);
-  const [goal, setGoal] = useState<HyroxGoal>('compete');
   const [weeksUntilRace, setWeeksUntilRace] = useState(12);
   
   // Running PBs
@@ -82,13 +74,9 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
     if (wallBalls) stationTimes.wallBalls = parseTimeInput(wallBalls);
     
     onSubmit({
-      name,
       gender,
       category,
-      fitnessLevel,
-      hyroxExperience,
       weeklyAvailability,
-      goal,
       weeksUntilRace,
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
       hyroxPB: parseTimeInput(hyroxPB),
@@ -119,35 +107,20 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
       animate="visible"
       className="space-y-6"
     >
-      {/* Name */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label htmlFor="name" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-          Your Name
-        </Label>
-        <Input
-          id="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Enter your name"
-          required
-          className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50 focus:border-primary focus:ring-primary"
-        />
-      </motion.div>
-
       {/* Gender & Category */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3">
           <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
             <User className="w-4 h-4 text-primary" />
-            Gender
+            {t('form.gender')}
           </Label>
           <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
             <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="female">Female</SelectItem>
+              <SelectItem value="male">{t('form.gender.male')}</SelectItem>
+              <SelectItem value="female">{t('form.gender.female')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -155,128 +128,71 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
         <div className="space-y-3">
           <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
             <Trophy className="w-4 h-4 text-primary" />
-            Category
+            {t('form.category')}
           </Label>
           <Select value={category} onValueChange={(v) => setCategory(v as HyroxCategory)}>
             <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="open">Open</SelectItem>
-              <SelectItem value="pro">Pro / Elite</SelectItem>
+              <SelectItem value="open">{t('form.category.open')}</SelectItem>
+              <SelectItem value="pro">{t('form.category.pro')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </motion.div>
 
-      {/* Fitness Level & Hyrox Experience */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Dumbbell className="w-4 h-4 text-primary" />
-            Fitness Level
-          </Label>
-          <Select value={fitnessLevel} onValueChange={(v) => setFitnessLevel(v as FitnessLevel)}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="beginner">Beginner (New to fitness)</SelectItem>
-              <SelectItem value="intermediate">Intermediate (Regular training)</SelectItem>
-              <SelectItem value="advanced">Advanced (Competitive athlete)</SelectItem>
-              <SelectItem value="elite">Elite (Pro-level)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Zap className="w-4 h-4 text-primary" />
-            Hyrox Races Completed
-          </Label>
-          <Select value={String(hyroxExperience)} onValueChange={(v) => setHyroxExperience(Number(v))}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="0">First Hyrox</SelectItem>
-              <SelectItem value="1">1 race</SelectItem>
-              <SelectItem value="2">2-3 races</SelectItem>
-              <SelectItem value="5">4+ races</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </motion.div>
-
-      {/* Training Days & Goal */}
+      {/* Training Days & Weeks Until Race */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3">
           <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
             <Calendar className="w-4 h-4 text-primary" />
-            Training Days / Week
+            {t('form.trainingDays')}
           </Label>
           <Select value={String(weeklyAvailability)} onValueChange={(v) => setWeeklyAvailability(Number(v) as WeeklyAvailability)}>
             <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="3">3 days</SelectItem>
-              <SelectItem value="4">4 days</SelectItem>
-              <SelectItem value="5">5 days</SelectItem>
-              <SelectItem value="6">6 days</SelectItem>
-              <SelectItem value="7">7 days</SelectItem>
+              <SelectItem value="3">{t('form.trainingDays.option').replace('{n}', '3')}</SelectItem>
+              <SelectItem value="4">{t('form.trainingDays.option').replace('{n}', '4')}</SelectItem>
+              <SelectItem value="5">{t('form.trainingDays.option').replace('{n}', '5')}</SelectItem>
+              <SelectItem value="6">{t('form.trainingDays.option').replace('{n}', '6')}</SelectItem>
+              <SelectItem value="7">{t('form.trainingDays.option').replace('{n}', '7')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Target className="w-4 h-4 text-primary" />
-            Your Goal
+          <Label htmlFor="weeks" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+            {t('form.weeksUntilRace')}
           </Label>
-          <Select value={goal} onValueChange={(v) => setGoal(v as HyroxGoal)}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="finish">Finish Strong</SelectItem>
-              <SelectItem value="compete">Compete & PR</SelectItem>
-              <SelectItem value="podium">Podium Finish</SelectItem>
-            </SelectContent>
-          </Select>
+          <Input
+            id="weeks"
+            type="number"
+            min={4}
+            max={24}
+            value={weeksUntilRace}
+            onChange={(e) => setWeeksUntilRace(Number(e.target.value))}
+            className="h-14 bg-secondary/50 border-border/50 text-lg"
+          />
         </div>
-      </motion.div>
-
-      {/* Weeks Until Race */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label htmlFor="weeks" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-          Weeks Until Race
-        </Label>
-        <Input
-          id="weeks"
-          type="number"
-          min={4}
-          max={24}
-          value={weeksUntilRace}
-          onChange={(e) => setWeeksUntilRace(Number(e.target.value))}
-          className="h-14 bg-secondary/50 border-border/50 text-lg"
-        />
       </motion.div>
 
       {/* Hyrox PB (Optional) */}
       <motion.div variants={itemVariants} className="space-y-3">
         <Label htmlFor="hyroxPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
           <Timer className="w-4 h-4 text-primary" />
-          Hyrox PB (Optional)
+          {t('form.hyroxPB')}
         </Label>
         <Input
           id="hyroxPB"
           value={hyroxPB}
           onChange={(e) => setHyroxPB(e.target.value)}
-          placeholder="e.g. 75:30 (mm:ss)"
+          placeholder={t('form.hyroxPB.placeholder')}
           className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
         />
-        <p className="text-xs text-muted-foreground">Your best Hyrox race time helps personalize workout intensity</p>
+        <p className="text-xs text-muted-foreground">{t('form.hyroxPB.help')}</p>
       </motion.div>
 
       {/* Running PBs (Collapsible) */}
@@ -284,17 +200,17 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
         <Collapsible open={showRunningPBs} onOpenChange={setShowRunningPBs}>
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
             <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              Running PBs (Optional)
+              {t('form.runningPBs')}
             </span>
             <ChevronDown className={`w-5 h-5 text-primary transition-transform ${showRunningPBs ? 'rotate-180' : ''}`} />
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-4 space-y-4">
             <p className="text-xs text-muted-foreground mb-4">
-              Add your running PBs to get personalized pace targets. If not provided, workouts will show intensity levels instead.
+              {t('form.runningPBs.help')}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="1km" className="text-sm text-muted-foreground">1km PB</Label>
+                <Label htmlFor="1km" className="text-sm text-muted-foreground">{t('form.runningPBs.1km')}</Label>
                 <Input
                   id="1km"
                   value={oneKmPB}
@@ -304,7 +220,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="5km" className="text-sm text-muted-foreground">5km PB</Label>
+                <Label htmlFor="5km" className="text-sm text-muted-foreground">{t('form.runningPBs.5km')}</Label>
                 <Input
                   id="5km"
                   value={fiveKmPB}
@@ -314,7 +230,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="10km" className="text-sm text-muted-foreground">10km PB</Label>
+                <Label htmlFor="10km" className="text-sm text-muted-foreground">{t('form.runningPBs.10km')}</Label>
                 <Input
                   id="10km"
                   value={tenKmPB}
@@ -333,17 +249,17 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
         <Collapsible open={showStationTimes} onOpenChange={setShowStationTimes}>
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
             <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              Hyrox Station Times (Optional)
+              {t('form.stationTimes')}
             </span>
             <ChevronDown className={`w-5 h-5 text-primary transition-transform ${showStationTimes ? 'rotate-180' : ''}`} />
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-4 space-y-4">
             <p className="text-xs text-muted-foreground mb-4">
-              Add your best station times to get targeted workout intensities for each exercise.
+              {t('form.stationTimes.help')}
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Ski Erg</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.skiErg')}</Label>
                 <Input
                   value={skiErg}
                   onChange={(e) => setSkiErg(e.target.value)}
@@ -352,7 +268,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Sled Push</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.sledPush')}</Label>
                 <Input
                   value={sledPush}
                   onChange={(e) => setSledPush(e.target.value)}
@@ -361,7 +277,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Sled Pull</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.sledPull')}</Label>
                 <Input
                   value={sledPull}
                   onChange={(e) => setSledPull(e.target.value)}
@@ -370,7 +286,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Burpee Broad Jump</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.burpeeBroadJump')}</Label>
                 <Input
                   value={burpeeBroadJump}
                   onChange={(e) => setBurpeeBroadJump(e.target.value)}
@@ -379,7 +295,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Rowing</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.rowing')}</Label>
                 <Input
                   value={rowing}
                   onChange={(e) => setRowing(e.target.value)}
@@ -388,7 +304,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Farmers Carry</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.farmersCarry')}</Label>
                 <Input
                   value={farmersCarry}
                   onChange={(e) => setFarmersCarry(e.target.value)}
@@ -397,7 +313,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Lunges</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.lunges')}</Label>
                 <Input
                   value={lunges}
                   onChange={(e) => setLunges(e.target.value)}
@@ -406,11 +322,11 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Wall Balls</Label>
+                <Label className="text-sm text-muted-foreground">{t('form.station.wallBalls')}</Label>
                 <Input
                   value={wallBalls}
                   onChange={(e) => setWallBalls(e.target.value)}
-                  placeholder="e.g. 5:30"
+                  placeholder="e.g. 4:00"
                   className="h-12 bg-secondary/50 border-border/50"
                 />
               </div>
@@ -419,9 +335,9 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
         </Collapsible>
       </motion.div>
 
-      <motion.div variants={itemVariants} className="pt-4">
-        <Button type="submit" variant="hero" size="lg" className="w-full">
-          Generate My Training Plan
+      <motion.div variants={itemVariants}>
+        <Button type="submit" variant="hero" size="lg" className="w-full h-14 text-lg font-heading">
+          {t('form.submit')}
         </Button>
       </motion.div>
     </motion.form>

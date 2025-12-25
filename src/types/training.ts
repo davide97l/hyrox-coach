@@ -36,6 +36,23 @@ export interface UserProfile {
   stationTimes?: HyroxStationTimes;
 }
 
+export interface WorkoutStep {
+  name: string;
+  duration?: string;
+  sets?: number;
+  reps?: string;
+  distance?: string;
+  pace?: string;
+  intensity?: 'easy' | 'moderate' | 'hard' | 'max';
+  notes?: string;
+  rest?: string;
+}
+
+export interface WorkoutBlock {
+  name: string; // e.g., "Warm-up", "Main Set", "Cool-down"
+  steps: WorkoutStep[];
+}
+
 export interface Workout {
   id: string;
   day: string;
@@ -43,7 +60,8 @@ export interface Workout {
   title: string;
   duration: number;
   description: string;
-  exercises?: Exercise[];
+  exercises?: Exercise[]; // Legacy - keep for backward compat
+  blocks?: WorkoutBlock[]; // New detailed structure
   intensity: 'low' | 'moderate' | 'high' | 'max';
   paceGuidance?: string; // For runs: either pace or intensity label
 }

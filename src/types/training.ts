@@ -1,5 +1,3 @@
-export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite';
-export type HyroxGoal = 'finish' | 'compete' | 'podium';
 export type WeeklyAvailability = 3 | 4 | 5 | 6 | 7;
 export type Gender = 'male' | 'female';
 export type HyroxCategory = 'open' | 'pro';
@@ -22,14 +20,9 @@ export interface HyroxStationTimes {
 }
 
 export interface UserProfile {
-  name: string;
   gender: Gender;
   category: HyroxCategory;
-  fitnessLevel: FitnessLevel;
-  hyroxExperience: number;
   weeklyAvailability: WeeklyAvailability;
-  goal: HyroxGoal;
-  targetTime?: number;
   weeksUntilRace: number;
   runningPBs?: RunningPBs;
   hyroxPB?: number; // in seconds (total race time)

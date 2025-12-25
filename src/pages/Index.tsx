@@ -3,11 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { HeroSection } from '@/components/HeroSection';
 import { UserProfileForm } from '@/components/UserProfileForm';
 import { TrainingPlanView } from '@/components/TrainingPlanView';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { generateTrainingPlan } from '@/lib/generatePlan';
 import { UserProfile, TrainingPlan } from '@/types/training';
 import { Flame } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Index = () => {
+  const { t } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [plans, setPlans] = useState<TrainingPlan[]>([]);
 
@@ -37,8 +40,9 @@ const Index = () => {
             <div className="w-10 h-10 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
               <Flame className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="font-heading text-xl text-foreground">HyroxPlan</span>
+            <span className="font-heading text-xl text-foreground">{t('app.name')}</span>
           </div>
+          <LanguageToggle />
         </div>
       </header>
 
@@ -63,7 +67,7 @@ const Index = () => {
                 className="gradient-card rounded-2xl border border-border/50 p-8 md:p-10 shadow-card"
               >
                 <h2 className="font-heading text-2xl text-foreground mb-6 text-center">
-                  Tell Us About You
+                  {t('form.title')}
                 </h2>
                 <UserProfileForm onSubmit={handleProfileSubmit} />
               </motion.div>
@@ -86,7 +90,7 @@ const Index = () => {
       {/* Footer */}
       <footer className="relative z-10 border-t border-border/50 py-8 mt-20">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>Built for Hyrox athletes who train with purpose.</p>
+          <p>{t('footer.message')}</p>
         </div>
       </footer>
     </div>

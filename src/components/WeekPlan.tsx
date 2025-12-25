@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { TrainingPlan, Workout } from '@/types/training';
 import { WorkoutCard } from './WorkoutCard';
 import { Clock, TrendingUp, MessageSquare } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WeekPlanProps {
   plan: TrainingPlan;
@@ -11,6 +12,8 @@ interface WeekPlanProps {
 }
 
 export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPlanProps) {
+  const { t, language } = useLanguage();
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -24,19 +27,23 @@ export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPla
       >
         <div className="flex items-center gap-6">
           <div className="flex flex-col items-center justify-center w-16 h-16 rounded-xl gradient-hero">
-            <span className="text-xs font-medium text-primary-foreground/80 uppercase">Week</span>
-            <span className="text-2xl font-heading text-primary-foreground">{plan.weekNumber}</span>
+            <span className="text-xs font-medium text-primary-foreground/80 uppercase">
+              {language === 'zh' ? t('week.label') : 'Week'}
+            </span>
+            <span className="text-2xl font-heading text-primary-foreground">
+              {language === 'zh' ? `${plan.weekNumber}周` : plan.weekNumber}
+            </span>
           </div>
           <div className="text-left">
             <h3 className="font-heading text-xl text-foreground">{plan.focus}</h3>
             <div className="flex items-center gap-4 mt-1">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="w-4 h-4" />
-                <span className="text-sm">{plan.totalVolume} min total</span>
+                <span className="text-sm">{plan.totalVolume} {t('week.total')}</span>
               </div>
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <TrendingUp className="w-4 h-4" />
-                <span className="text-sm">{plan.workouts.filter(w => w.type !== 'rest').length} workouts</span>
+                <span className="text-sm">{plan.workouts.filter(w => w.type !== 'rest').length} {t('week.workoutsCount')}</span>
               </div>
             </div>
           </div>

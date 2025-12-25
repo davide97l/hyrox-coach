@@ -4,7 +4,8 @@ import { TrainingPlan, UserProfile, Workout } from '@/types/training';
 import { WeekPlan } from './WeekPlan';
 import { WorkoutDetailView } from './WorkoutDetailView';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Target, Calendar, Dumbbell, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Calendar, Dumbbell, TrendingUp } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface TrainingPlanViewProps {
   plans: TrainingPlan[];
@@ -13,6 +14,7 @@ interface TrainingPlanViewProps {
 }
 
 export function TrainingPlanView({ plans, profile, onBack }: TrainingPlanViewProps) {
+  const { t } = useLanguage();
   const [expandedWeek, setExpandedWeek] = useState<number | null>(1);
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
 
@@ -20,10 +22,9 @@ export function TrainingPlanView({ plans, profile, onBack }: TrainingPlanViewPro
   const totalWorkouts = plans.reduce((sum, p) => sum + p.workouts.filter(w => w.type !== 'rest').length, 0);
 
   const stats = [
-    { icon: Calendar, label: 'Duration', value: `${plans.length} Weeks` },
-    { icon: TrendingUp, label: 'Total Volume', value: `${Math.round(totalVolume / 60)}h` },
-    { icon: Dumbbell, label: 'Workouts', value: totalWorkouts.toString() },
-    { icon: Target, label: 'Goal', value: profile.goal.charAt(0).toUpperCase() + profile.goal.slice(1) },
+    { icon: Calendar, label: t('plan.duration'), value: t('plan.weeks').replace('{n}', String(plans.length)) },
+    { icon: TrendingUp, label: t('plan.totalVolume'), value: `${Math.round(totalVolume / 60)}h` },
+    { icon: Dumbbell, label: t('plan.workouts'), value: totalWorkouts.toString() },
   ];
 
   const handleWorkoutClick = (workout: Workout) => {
@@ -63,7 +64,7 @@ export function TrainingPlanView({ plans, profile, onBack }: TrainingPlanViewPro
           >
             <Button variant="ghost" onClick={onBack} className="gap-2">
               <ArrowLeft className="w-4 h-4" />
-              Back
+              {t('plan.back')}
             </Button>
           </motion.div>
 
@@ -75,10 +76,10 @@ export function TrainingPlanView({ plans, profile, onBack }: TrainingPlanViewPro
             className="text-center space-y-2"
           >
             <h2 className="font-heading text-3xl md:text-4xl text-foreground">
-              {profile.name}'s Training Plan
+              {t('plan.title')}
             </h2>
             <p className="text-muted-foreground">
-              Personalized {profile.fitnessLevel} level program for Hyrox success
+              {t('plan.personalized')}
             </p>
           </motion.div>
 
@@ -87,9 +88,9 @@ export function TrainingPlanView({ plans, profile, onBack }: TrainingPlanViewPro
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-4"
+            className="grid grid-cols-3 gap-4"
           >
-            {stats.map((stat, index) => (
+            {stats.map((stat) => (
               <div
                 key={stat.label}
                 className="gradient-card rounded-xl border border-border/50 p-4 text-center shadow-card"

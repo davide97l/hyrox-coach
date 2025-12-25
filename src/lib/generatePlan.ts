@@ -498,49 +498,36 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
   
+  // Determine fitness level from Hyrox PB or default to intermediate
+  let fitnessLevel = 'intermediate';
+  if (profile.hyroxPB) {
+    const pbMinutes = profile.hyroxPB / 60;
+    if (pbMinutes < 65) fitnessLevel = 'elite';
+    else if (pbMinutes < 75) fitnessLevel = 'advanced';
+    else if (pbMinutes > 100) fitnessLevel = 'beginner';
+  }
+  
   // Fitness multiplier for duration
   let fitnessMultiplier = {
     beginner: 0.75,
     intermediate: 0.9,
     advanced: 1.0,
     elite: 1.1,
-  }[profile.fitnessLevel];
-  
-  if (profile.hyroxPB) {
-    const pbMinutes = profile.hyroxPB / 60;
-    if (pbMinutes < 65) fitnessMultiplier *= 1.1;
-    else if (pbMinutes < 75) fitnessMultiplier *= 1.0;
-    else if (pbMinutes > 100) fitnessMultiplier *= 0.85;
-  }
+  }[fitnessLevel] || 0.9;
   
   if (profile.category === 'pro') {
     fitnessMultiplier *= 1.05;
   }
 
-  // Hard/easy day patterns based on fitness
-  const getIntensityPattern = (fitness: string, days: number): ('hard' | 'easy' | 'moderate' | 'rest')[] => {
-    // Beginners: more recovery, fewer hard days
-    // Advanced: can handle more consecutive work
-    if (days <= 3) {
-      return ['hard', 'rest', 'hard'];
-    }
-    if (days === 4) {
-      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'hard'];
-      return ['hard', 'moderate', 'easy', 'hard'];
-    }
-    if (days === 5) {
-      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'hard'];
-      return ['hard', 'moderate', 'easy', 'hard', 'moderate'];
-    }
-    if (days === 6) {
-      if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'easy', 'hard'];
-      if (fitness === 'intermediate') return ['hard', 'moderate', 'easy', 'hard', 'easy', 'moderate'];
-      return ['hard', 'hard', 'easy', 'hard', 'moderate', 'hard'];
-    }
-    // 7 days
-    if (fitness === 'beginner') return ['hard', 'easy', 'rest', 'moderate', 'easy', 'hard', 'rest'];
-    if (fitness === 'intermediate') return ['hard', 'moderate', 'easy', 'hard', 'easy', 'hard', 'rest'];
-    return ['hard', 'hard', 'easy', 'hard', 'moderate', 'hard', 'easy'];
+  // Hard/easy day patterns - ALTERNATING rest with workouts (no consecutive rest)
+  const getIntensityPattern = (days: number): ('hard' | 'easy' | 'moderate' | 'rest')[] => {
+    // Pattern ensures rest days alternate with workout days
+    if (days === 3) return ['hard', 'rest', 'moderate', 'rest', 'hard', 'rest', 'rest'];
+    if (days === 4) return ['hard', 'rest', 'moderate', 'rest', 'hard', 'rest', 'easy'];
+    if (days === 5) return ['hard', 'rest', 'moderate', 'hard', 'rest', 'easy', 'moderate'];
+    if (days === 6) return ['hard', 'easy', 'moderate', 'rest', 'hard', 'moderate', 'hard'];
+    // 7 days - all workout days
+    return ['hard', 'moderate', 'easy', 'hard', 'moderate', 'hard', 'easy'];
   };
 
   const baseDurations: Record<number, { run: number; strength: number; hyrox: number }> = {
@@ -561,7 +548,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     
     const workouts: Workout[] = [];
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const intensityPattern = getIntensityPattern(profile.fitnessLevel, profile.weeklyAvailability);
+    const intensityPattern = getIntensityPattern(profile.weeklyAvailability);
     
     // Workout type rotation
     const workoutTypes = {
@@ -617,7 +604,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
           };
         } else {
           const runDuration = Math.round(durations.run * 0.7 * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('easy', runDuration, trainingPaces, profile.fitnessLevel);
+          const runData = buildRunWorkout('easy', runDuration, trainingPaces, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -637,7 +624,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
         
         if (selectedType === 'aerobic') {
           const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, profile.fitnessLevel);
+          const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -652,7 +639,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
         } else {
           const focus = selectedType === 'strength-upper' ? 'upper' : 'full';
           const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
-          const strengthData = buildStrengthWorkout(focus, strengthDuration, profile.fitnessLevel);
+          const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -691,7 +678,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
           };
         } else if (selectedType === 'intervals') {
           const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('intervals', runDuration, trainingPaces, profile.fitnessLevel);
+          const runData = buildRunWorkout('intervals', runDuration, trainingPaces, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -705,7 +692,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
           };
         } else if (selectedType === 'tempo') {
           const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('tempo', runDuration, trainingPaces, profile.fitnessLevel);
+          const runData = buildRunWorkout('tempo', runDuration, trainingPaces, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -719,7 +706,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
           };
         } else if (selectedType === 'long') {
           const longDuration = Math.round(durations.run * 1.6 * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('long', longDuration, trainingPaces, profile.fitnessLevel);
+          const runData = buildRunWorkout('long', longDuration, trainingPaces, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -735,7 +722,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
           // Strength
           const focus = selectedType === 'strength-lower' ? 'lower' : 'power';
           const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
-          const strengthData = buildStrengthWorkout(focus, strengthDuration, profile.fitnessLevel);
+          const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel);
           workout = {
             id: `w${week}-${dayIndex + 1}`,
             day,
@@ -771,7 +758,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     plans.push({
       id: `plan-week-${week}`,
       weekNumber: week,
-      focus: getFocusForWeek(week, weeksToGenerate, profile.goal),
+      focus: getFocusForWeek(week, weeksToGenerate),
       workouts: workouts.sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day)),
       totalVolume,
       notes: getNotesForWeek(week, isRecoveryWeek, profile),
@@ -781,7 +768,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   return plans;
 }
 
-function getFocusForWeek(week: number, totalWeeks: number, goal: string): string {
+function getFocusForWeek(week: number, totalWeeks: number): string {
   const phase = week / totalWeeks;
   
   if (phase <= 0.3) return 'Base Building';
@@ -796,7 +783,7 @@ function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile
   }
   
   if (week === 1) {
-    return `Welcome ${profile.name}! Focus on learning the movements and establishing good habits this week.`;
+    return 'Focus on learning the movements and establishing good habits this week.';
   }
   
   if (week === profile.weeksUntilRace) {

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Workout } from '@/types/training';
 import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -17,18 +18,27 @@ const typeConfig = {
   rest: { icon: Moon, color: 'text-muted-foreground', bg: 'bg-muted/50', border: 'border-muted' },
 };
 
-const intensityConfig = {
-  low: { label: 'Low', color: 'bg-green-500' },
-  moderate: { label: 'Moderate', color: 'bg-yellow-500' },
-  high: { label: 'High', color: 'bg-orange-500' },
-  max: { label: 'Max', color: 'bg-red-500' },
-};
-
 export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
+  const { t } = useLanguage();
   const config = typeConfig[workout.type];
-  const intensityStyle = intensityConfig[workout.intensity];
   const Icon = config.icon;
   const hasDetails = workout.blocks && workout.blocks.length > 0;
+
+  const intensityLabels: Record<string, string> = {
+    low: t('intensity.low'),
+    moderate: t('intensity.moderate'),
+    high: t('intensity.high'),
+    max: t('intensity.max'),
+  };
+
+  const intensityConfig = {
+    low: { color: 'bg-green-500' },
+    moderate: { color: 'bg-yellow-500' },
+    high: { color: 'bg-orange-500' },
+    max: { color: 'bg-red-500' },
+  };
+
+  const intensityStyle = intensityConfig[workout.intensity];
 
   return (
     <motion.div
@@ -68,12 +78,12 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
           {workout.duration > 0 && (
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <Timer className="w-4 h-4" />
-              <span className="text-sm font-medium">{workout.duration}min</span>
+              <span className="text-sm font-medium">{workout.duration}{t('workout.min')}</span>
             </div>
           )}
           <div className="flex items-center gap-1.5">
             <div className={cn('w-2 h-2 rounded-full', intensityStyle.color)} />
-            <span className="text-xs text-muted-foreground">{intensityStyle.label}</span>
+            <span className="text-xs text-muted-foreground">{intensityLabels[workout.intensity]}</span>
           </div>
         </div>
       </div>
@@ -82,7 +92,7 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
       {hasDetails && onClick && (
         <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
           <span className="text-xs text-muted-foreground">
-            {workout.blocks!.length} sections • Tap for full workout
+            {t('workout.sections').replace('{n}', String(workout.blocks!.length))} • {t('workout.tapForDetails')}
           </span>
           <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
         </div>

@@ -3,6 +3,7 @@ import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
 import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -132,8 +133,16 @@ function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: 
 }
 
 export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
+  const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
+  
+  const intensityLabels: Record<string, string> = {
+    low: t('intensity.low'),
+    moderate: t('intensity.moderate'),
+    high: t('intensity.high'),
+    max: t('intensity.max'),
+  };
   
   // Fallback to exercises if no blocks (legacy workouts)
   const hasBlocks = workout.blocks && workout.blocks.length > 0;
@@ -170,7 +179,7 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
         {workout.duration > 0 && (
           <div className="flex items-center gap-2 px-4 py-2 bg-secondary/50 rounded-lg">
             <Timer className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{workout.duration} min</span>
+            <span className="text-sm font-medium">{workout.duration} {t('workout.min')}</span>
           </div>
         )}
         
@@ -180,7 +189,7 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
           workout.intensity === 'high' ? intensityColors.hard :
           intensityColors.max
         )}>
-          <span className="text-sm font-medium capitalize">{workout.intensity} Intensity</span>
+          <span className="text-sm font-medium">{intensityLabels[workout.intensity]} {t('workout.intensity')}</span>
         </div>
         
         {workout.paceGuidance && (
@@ -205,7 +214,7 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
         </div>
       ) : workout.exercises && workout.exercises.length > 0 ? (
         <div className="space-y-4 pt-4">
-          <h3 className="font-heading text-xl text-foreground">Exercises</h3>
+          <h3 className="font-heading text-xl text-foreground">{t('workout.exercises')}</h3>
           <div className="space-y-3">
             {workout.exercises.map((exercise, i) => (
               <div key={i} className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg border border-border/50">
@@ -222,7 +231,7 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
       ) : (
         <div className="py-8 text-center text-muted-foreground">
           <Moon className="w-12 h-12 mx-auto mb-4 opacity-50" />
-          <p>Enjoy your rest day! Focus on recovery, hydration, and sleep.</p>
+          <p>{t('workout.restDayMessage')}</p>
         </div>
       )}
       
@@ -230,7 +239,7 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
       <div className="pt-8">
         <Button variant="outline" onClick={onBack} className="w-full md:w-auto">
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Week Plan
+          {t('workout.back')}
         </Button>
       </div>
     </div>

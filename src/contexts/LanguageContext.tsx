@@ -68,6 +68,27 @@ const translations: Record<Language, Record<string, string>> = {
     'week.total': 'min total',
     'week.workoutsCount': 'workouts',
     
+    // Week Focus
+    'focus.base': 'Base Building',
+    'focus.strength': 'Strength & Endurance',
+    'focus.race': 'Race Specific',
+    'focus.taper': 'Taper & Peak',
+    
+    // Week Notes
+    'notes.recovery': 'Recovery week - reduce intensity and focus on technique. Listen to your body.',
+    'notes.week1': 'Focus on learning the movements and establishing good habits this week.',
+    'notes.raceWeek': 'Race week! Stay fresh, trust your training, and execute your race plan.',
+    'notes.default': 'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.',
+    
+    // Days
+    'day.monday': 'Monday',
+    'day.tuesday': 'Tuesday',
+    'day.wednesday': 'Wednesday',
+    'day.thursday': 'Thursday',
+    'day.friday': 'Friday',
+    'day.saturday': 'Saturday',
+    'day.sunday': 'Sunday',
+    
     // Workout Card
     'workout.sections': '{n} sections',
     'workout.tapForDetails': 'Tap for full workout',
@@ -86,6 +107,90 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.moderate': 'Moderate',
     'intensity.high': 'High',
     'intensity.max': 'Max',
+    
+    // Run Intensity Labels
+    'run.easy': 'Easy (conversational)',
+    'run.aerobic': 'Aerobic (slightly breathless)',
+    'run.tempo': 'Tempo (comfortably hard)',
+    'run.threshold': 'Threshold (race effort)',
+    'run.anaerobic': 'Anaerobic (max effort)',
+    
+    // Workout Titles
+    'workout.easyRun': 'Easy Recovery Run',
+    'workout.aerobicRun': 'Aerobic Base Run',
+    'workout.tempoRun': 'Tempo Run',
+    'workout.intervals': 'Track Intervals',
+    'workout.longRun': 'Long Run',
+    'workout.fartlek': 'Fartlek Run',
+    'workout.hyroxSim': 'Hyrox Race Simulation',
+    'workout.hyroxStations': 'Station Technique & Pacing',
+    'workout.hyroxRacePrep': 'Race Prep Workout',
+    'workout.hyroxCircuit': 'Hyrox Circuit Training',
+    'workout.hyroxEndurance': 'Hyrox Endurance Mix',
+    'workout.upperStrength': 'Upper Body Strength',
+    'workout.lowerStrength': 'Lower Body Power',
+    'workout.fullStrength': 'Full Body Strength',
+    'workout.powerExplosive': 'Power & Explosiveness',
+    'workout.hyroxStrength': 'Hyrox Functional Strength',
+    'workout.activeRecovery': 'Active Recovery',
+    'workout.restDay': 'Rest Day',
+    
+    // Workout Descriptions
+    'desc.zone2': 'Zone 2 aerobic maintenance',
+    'desc.aerobicEngine': 'Building aerobic engine',
+    'desc.lactate': 'Lactate threshold training',
+    'desc.vo2max': 'VO2max development',
+    'desc.endurance': 'Aerobic endurance builder',
+    'desc.speedPlay': 'Speed play with varied pace',
+    'desc.raceSim': 'Full race-style workout with transitions',
+    'desc.stationFocus': 'Focus on individual station execution',
+    'desc.sharpen': 'Sharpen skills and build confidence',
+    'desc.circuitTraining': 'High-intensity circuit for race conditioning',
+    'desc.enduranceMix': 'Mixed endurance with running and stations',
+    'desc.pushPull': 'Push and pull development',
+    'desc.legPower': 'Leg strength and explosiveness',
+    'desc.fullBody': 'Complete body conditioning',
+    'desc.athleticPower': 'Athletic power development',
+    'desc.functionalStrength': 'Race-specific functional movements',
+    'desc.restore': 'Restore and regenerate',
+    'desc.completeRest': 'Complete rest for optimal recovery',
+    
+    // Block Names
+    'block.warmup': 'Warm-up',
+    'block.mainSet': 'Main Set',
+    'block.cooldown': 'Cool-down',
+    'block.movement': 'Movement',
+    'block.mobility': 'Mobility',
+    'block.recovery': 'Recovery',
+    'block.restRecovery': 'Rest & Recovery',
+    'block.raceSim': 'Main Set - Race Simulation',
+    'block.stationCircuits': 'Main Set - Station Circuits',
+    'block.racePace': 'Main Set - Race Pace Work',
+    'block.circuit': 'Main Set - Circuit',
+    'block.enduranceMix': 'Main Set - Endurance Mix',
+    
+    // Common Exercise Terms
+    'exercise.easyJog': 'Easy jog',
+    'exercise.dynamicStretches': 'Dynamic stretches',
+    'exercise.staticStretching': 'Static stretching',
+    'exercise.run': 'Run',
+    'exercise.skiErg': 'Ski Erg',
+    'exercise.row': 'Row',
+    'exercise.sledPush': 'Sled Push',
+    'exercise.sledPull': 'Sled Pull',
+    'exercise.burpeeBroadJump': 'Burpee Broad Jumps',
+    'exercise.wallBalls': 'Wall Balls',
+    'exercise.farmersCarry': 'Farmers Carry',
+    'exercise.lunges': 'Lunges',
+    'exercise.rest': 'Rest',
+    
+    // Erg Paces
+    'pace.steady': 'Steady pace',
+    'pace.hard': 'Hard effort',
+    'pace.race': 'Race pace',
+    'pace.easyJog': 'Easy jog',
+    'pace.racePace': 'Race pace effort',
+    'pace.mixed': 'Mixed paces',
     
     // Footer
     'footer.message': 'Built for Hyrox athletes who train with purpose.',
@@ -154,6 +259,27 @@ const translations: Record<Language, Record<string, string>> = {
     'week.total': '分钟 总计',
     'week.workoutsCount': '次训练',
     
+    // Week Focus
+    'focus.base': '基础建设',
+    'focus.strength': '力量与耐力',
+    'focus.race': '比赛专项',
+    'focus.taper': '减量与巅峰',
+    
+    // Week Notes
+    'notes.recovery': '恢复周 - 降低强度，注重技术。倾听身体的声音。',
+    'notes.week1': '本周专注于学习动作并建立良好习惯。',
+    'notes.raceWeek': '比赛周！保持状态，相信训练，执行比赛计划。',
+    'notes.default': '努力训练但优先恢复。营养和睡眠对适应至关重要。',
+    
+    // Days
+    'day.monday': '周一',
+    'day.tuesday': '周二',
+    'day.wednesday': '周三',
+    'day.thursday': '周四',
+    'day.friday': '周五',
+    'day.saturday': '周六',
+    'day.sunday': '周日',
+    
     // Workout Card
     'workout.sections': '{n} 个部分',
     'workout.tapForDetails': '点击查看完整训练',
@@ -172,6 +298,90 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.moderate': '中等',
     'intensity.high': '高',
     'intensity.max': '最大',
+    
+    // Run Intensity Labels
+    'run.easy': '轻松（可对话）',
+    'run.aerobic': '有氧（略喘）',
+    'run.tempo': '节奏（舒适但吃力）',
+    'run.threshold': '阈值（比赛强度）',
+    'run.anaerobic': '无氧（最大强度）',
+    
+    // Workout Titles
+    'workout.easyRun': '轻松恢复跑',
+    'workout.aerobicRun': '有氧基础跑',
+    'workout.tempoRun': '节奏跑',
+    'workout.intervals': '间歇训练',
+    'workout.longRun': '长距离跑',
+    'workout.fartlek': '变速跑',
+    'workout.hyroxSim': 'Hyrox 比赛模拟',
+    'workout.hyroxStations': '站点技术与配速',
+    'workout.hyroxRacePrep': '比赛准备训练',
+    'workout.hyroxCircuit': 'Hyrox 循环训练',
+    'workout.hyroxEndurance': 'Hyrox 耐力混合',
+    'workout.upperStrength': '上肢力量',
+    'workout.lowerStrength': '下肢爆发力',
+    'workout.fullStrength': '全身力量',
+    'workout.powerExplosive': '爆发力训练',
+    'workout.hyroxStrength': 'Hyrox 功能性力量',
+    'workout.activeRecovery': '积极恢复',
+    'workout.restDay': '休息日',
+    
+    // Workout Descriptions
+    'desc.zone2': '区域2有氧维持',
+    'desc.aerobicEngine': '构建有氧引擎',
+    'desc.lactate': '乳酸阈值训练',
+    'desc.vo2max': '最大摄氧量发展',
+    'desc.endurance': '有氧耐力建设',
+    'desc.speedPlay': '变速配速训练',
+    'desc.raceSim': '完整比赛风格训练与转换',
+    'desc.stationFocus': '专注单个站点执行',
+    'desc.sharpen': '磨练技能，建立信心',
+    'desc.circuitTraining': '高强度循环训练',
+    'desc.enduranceMix': '跑步与站点混合耐力训练',
+    'desc.pushPull': '推拉动作发展',
+    'desc.legPower': '腿部力量与爆发力',
+    'desc.fullBody': '全身调节',
+    'desc.athleticPower': '运动爆发力发展',
+    'desc.functionalStrength': '比赛专项功能性动作',
+    'desc.restore': '恢复与再生',
+    'desc.completeRest': '完全休息以达到最佳恢复',
+    
+    // Block Names
+    'block.warmup': '热身',
+    'block.mainSet': '主训练',
+    'block.cooldown': '放松',
+    'block.movement': '活动',
+    'block.mobility': '灵活性',
+    'block.recovery': '恢复',
+    'block.restRecovery': '休息与恢复',
+    'block.raceSim': '主训练 - 比赛模拟',
+    'block.stationCircuits': '主训练 - 站点循环',
+    'block.racePace': '主训练 - 比赛配速',
+    'block.circuit': '主训练 - 循环',
+    'block.enduranceMix': '主训练 - 耐力混合',
+    
+    // Common Exercise Terms
+    'exercise.easyJog': '轻松慢跑',
+    'exercise.dynamicStretches': '动态拉伸',
+    'exercise.staticStretching': '静态拉伸',
+    'exercise.run': '跑步',
+    'exercise.skiErg': '滑雪机',
+    'exercise.row': '划船机',
+    'exercise.sledPush': '雪橇推',
+    'exercise.sledPull': '雪橇拉',
+    'exercise.burpeeBroadJump': '波比跳远',
+    'exercise.wallBalls': '药球上墙',
+    'exercise.farmersCarry': '农夫走',
+    'exercise.lunges': '弓步',
+    'exercise.rest': '休息',
+    
+    // Erg Paces
+    'pace.steady': '稳定配速',
+    'pace.hard': '高强度',
+    'pace.race': '比赛配速',
+    'pace.easyJog': '轻松慢跑',
+    'pace.racePace': '比赛配速强度',
+    'pace.mixed': '混合配速',
     
     // Footer
     'footer.message': '专为有目标的 Hyrox 运动员打造。',
@@ -205,4 +415,9 @@ export function useLanguage() {
     throw new Error('useLanguage must be used within a LanguageProvider');
   }
   return context;
+}
+
+// Export translations for use in non-component contexts
+export function getTranslation(language: Language, key: string): string {
+  return translations[language][key] || key;
 }

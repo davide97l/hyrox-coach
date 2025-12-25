@@ -58,15 +58,13 @@ function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
 function calculateErgPaces(stationTimes: HyroxStationTimes): ErgPaces | null {
   const result: Partial<ErgPaces> = {};
   
-  // Ski Erg: 1000m in race, calculate pace per 500m
   if (stationTimes.skiErg) {
-    const racePace500 = stationTimes.skiErg / 2; // seconds per 500m
+    const racePace500 = stationTimes.skiErg / 2;
     result.skiErgEasy = `${formatPace(racePace500 * 1.2)}/500m`;
     result.skiErgHard = `${formatPace(racePace500 * 1.05)}/500m`;
     result.skiErgMax = `${formatPace(racePace500)}/500m`;
   }
   
-  // Rowing: 1000m in race, calculate pace per 500m
   if (stationTimes.rowing) {
     const racePace500 = stationTimes.rowing / 2;
     result.rowEasy = `${formatPace(racePace500 * 1.2)}/500m`;
@@ -76,7 +74,6 @@ function calculateErgPaces(stationTimes: HyroxStationTimes): ErgPaces | null {
   
   if (Object.keys(result).length === 0) return null;
   
-  // Fill defaults if partial
   return {
     skiErgEasy: result.skiErgEasy || 'Steady pace',
     skiErgHard: result.skiErgHard || 'Hard effort',
@@ -240,7 +237,7 @@ function buildRunWorkout(
 }
 
 function buildHyroxWorkout(
-  type: 'simulation' | 'stations' | 'race-prep',
+  type: 'simulation' | 'stations' | 'race-prep' | 'circuit' | 'endurance-mix',
   duration: number,
   ergPaces: ErgPaces | null,
   trainingPaces: TrainingPaces | null,
@@ -346,6 +343,41 @@ function buildHyroxWorkout(
       };
       break;
       
+    case 'circuit':
+      title = 'Hyrox Circuit Training';
+      description = 'High-intensity circuit for race conditioning';
+      mainBlock = {
+        name: 'Main Set - Circuit',
+        steps: [
+          { name: 'AMRAP 20 min', notes: 'Complete as many rounds as possible' },
+          { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard' },
+          { name: 'Wall Balls', reps: '15', notes: wallBallWeight, intensity: 'hard' },
+          { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard' },
+          { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard' },
+          { name: 'Farmers Carry', distance: '50m', notes: farmersWeight, intensity: 'hard' },
+          { name: 'Lunges', reps: '20', notes: lungeWeight, intensity: 'hard' },
+          { name: 'Rest between rounds', duration: '60s', notes: 'Catch breath, stay focused' },
+        ],
+      };
+      break;
+      
+    case 'endurance-mix':
+      title = 'Hyrox Endurance Mix';
+      description = 'Mixed endurance with running and stations';
+      mainBlock = {
+        name: 'Main Set - Endurance Mix',
+        steps: [
+          { name: 'Run', distance: '2km', pace: getRunPace('easy'), intensity: 'moderate', notes: 'Steady aerobic effort' },
+          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('easy'), intensity: 'moderate' },
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
+          { name: 'Row', distance: '1000m', pace: getRowPace('easy'), intensity: 'moderate' },
+          { name: 'Run', distance: '1km', pace: getRunPace('easy'), intensity: 'moderate' },
+          { name: 'Wall Balls', sets: 2, reps: '30', notes: wallBallWeight, rest: '60s', intensity: 'hard' },
+          { name: 'Farmers Carry', distance: '200m', notes: `${farmersWeight}, unbroken if possible`, intensity: 'hard' },
+        ],
+      };
+      break;
+      
     default:
       title = 'Hyrox Training';
       description = 'Mixed Hyrox workout';
@@ -356,12 +388,16 @@ function buildHyroxWorkout(
 }
 
 function buildStrengthWorkout(
-  focus: 'upper' | 'lower' | 'full' | 'power',
+  focus: 'upper' | 'lower' | 'full' | 'power' | 'hyrox-functional',
   duration: number,
-  fitnessLevel: string
+  fitnessLevel: string,
+  gender: 'male' | 'female'
 ): { blocks: WorkoutBlock[]; title: string; description: string } {
   
   const sets = fitnessLevel === 'beginner' ? 3 : fitnessLevel === 'intermediate' ? 4 : 5;
+  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
+  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
+  const wallBallWeight = gender === 'male' ? '9kg' : '6kg';
   
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
@@ -449,6 +485,22 @@ function buildStrengthWorkout(
       };
       break;
       
+    case 'hyrox-functional':
+      title = 'Hyrox Functional Strength';
+      description = 'Race-specific functional movements';
+      mainBlock = {
+        name: 'Main Set',
+        steps: [
+          { name: 'Farmers Carry', sets: 4, distance: '100m', notes: farmersWeight, rest: '90s', intensity: 'hard' },
+          { name: 'Wall Balls', sets: 4, reps: '20', notes: `${wallBallWeight} ball`, rest: '60s', intensity: 'hard' },
+          { name: 'Weighted Lunges', sets: 4, distance: '25m', notes: lungeWeight, rest: '60s', intensity: 'hard' },
+          { name: 'Sled Push technique', sets: 3, distance: '25m', rest: '90s', notes: 'Focus on form and drive' },
+          { name: 'Burpee Broad Jump practice', sets: 3, reps: '15', rest: '60s', notes: 'Maintain rhythm' },
+          { name: 'Core circuit', sets: 2, notes: '30s plank, 30s side plank each side, 20 hollow rocks', rest: '60s' },
+        ],
+      };
+      break;
+      
     default:
       title = 'Strength Training';
       description = 'General strength work';
@@ -494,11 +546,9 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   const plans: TrainingPlan[] = [];
   const weeksToGenerate = Math.min(profile.weeksUntilRace, 12);
   
-  // Calculate training paces
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
   
-  // Determine fitness level from Hyrox PB or default to intermediate
   let fitnessLevel = 'intermediate';
   if (profile.hyroxPB) {
     const pbMinutes = profile.hyroxPB / 60;
@@ -507,7 +557,6 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     else if (pbMinutes > 100) fitnessLevel = 'beginner';
   }
   
-  // Fitness multiplier for duration
   let fitnessMultiplier = {
     beginner: 0.75,
     intermediate: 0.9,
@@ -519,15 +568,54 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     fitnessMultiplier *= 1.05;
   }
 
-  // Hard/easy day patterns - ALTERNATING rest with workouts (no consecutive rest)
-  const getIntensityPattern = (days: number): ('hard' | 'easy' | 'moderate' | 'rest')[] => {
-    // Pattern ensures rest days alternate with workout days
-    if (days === 3) return ['hard', 'rest', 'moderate', 'rest', 'hard', 'rest', 'rest'];
-    if (days === 4) return ['hard', 'rest', 'moderate', 'rest', 'hard', 'rest', 'easy'];
-    if (days === 5) return ['hard', 'rest', 'moderate', 'hard', 'rest', 'easy', 'moderate'];
-    if (days === 6) return ['hard', 'easy', 'moderate', 'rest', 'hard', 'moderate', 'hard'];
-    // 7 days - all workout days
-    return ['hard', 'moderate', 'easy', 'hard', 'moderate', 'hard', 'easy'];
+  // IMPROVED: Better workout distribution with more variety
+  const getWeeklyWorkoutSchedule = (days: number, weekPhase: 'base' | 'build' | 'peak', weekNum: number): string[] => {
+    // Rotate workouts based on week number to ensure variety
+    const rotation = weekNum % 3;
+    
+    if (days === 3) {
+      const schedules = [
+        ['hyrox-stations', 'rest', 'strength-lower', 'rest', 'aerobic', 'rest', 'rest'],
+        ['strength-full', 'rest', 'hyrox-circuit', 'rest', 'long', 'rest', 'rest'],
+        ['hyrox-endurance', 'rest', 'strength-functional', 'rest', 'tempo', 'rest', 'rest'],
+      ];
+      return schedules[rotation];
+    }
+    
+    if (days === 4) {
+      const schedules = [
+        ['hyrox-stations', 'rest', 'strength-lower', 'rest', 'aerobic', 'rest', 'hyrox-circuit'],
+        ['strength-full', 'rest', 'hyrox-endurance', 'rest', 'tempo', 'rest', 'strength-functional'],
+        ['hyrox-circuit', 'rest', 'strength-upper', 'rest', 'long', 'rest', 'hyrox-stations'],
+      ];
+      return schedules[rotation];
+    }
+    
+    if (days === 5) {
+      const schedules = [
+        ['hyrox-stations', 'rest', 'strength-lower', 'aerobic', 'rest', 'hyrox-circuit', 'easy'],
+        ['strength-full', 'rest', 'hyrox-endurance', 'strength-upper', 'rest', 'tempo', 'recovery'],
+        ['hyrox-circuit', 'rest', 'strength-functional', 'fartlek', 'rest', 'hyrox-stations', 'easy'],
+      ];
+      return schedules[rotation];
+    }
+    
+    if (days === 6) {
+      const schedules = [
+        ['hyrox-stations', 'strength-lower', 'easy', 'rest', 'hyrox-circuit', 'strength-upper', 'aerobic'],
+        ['strength-full', 'hyrox-endurance', 'recovery', 'rest', 'tempo', 'strength-functional', 'hyrox-stations'],
+        ['hyrox-circuit', 'strength-lower', 'easy', 'rest', 'hyrox-endurance', 'strength-power', 'long'],
+      ];
+      return schedules[rotation];
+    }
+    
+    // 7 days
+    const schedules = [
+      ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-circuit', 'strength-upper', 'aerobic', 'recovery'],
+      ['strength-full', 'hyrox-endurance', 'recovery', 'strength-functional', 'tempo', 'hyrox-stations', 'easy'],
+      ['hyrox-circuit', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-power', 'fartlek', 'recovery'],
+    ];
+    return schedules[rotation];
   };
 
   const baseDurations: Record<number, { run: number; strength: number; hyrox: number }> = {
@@ -539,34 +627,22 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
   };
 
   const durations = baseDurations[profile.weeklyAvailability];
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
-    const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.025);
+    const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.02);
     
     const weekPhase = week / weeksToGenerate <= 0.3 ? 'base' : week / weeksToGenerate <= 0.8 ? 'build' : 'peak';
     
     const workouts: Workout[] = [];
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const intensityPattern = getIntensityPattern(profile.weeklyAvailability);
-    
-    // Workout type rotation
-    const workoutTypes = {
-      hard: ['hyrox-simulation', 'intervals', 'hyrox-stations', 'tempo', 'strength-lower', 'long'],
-      moderate: ['aerobic', 'strength-upper', 'fartlek', 'strength-full'],
-      easy: ['easy-run', 'recovery'],
-      rest: ['rest'],
-    };
-    
-    let hardIndex = 0;
-    let moderateIndex = 0;
-    let easyIndex = 0;
+    const weekSchedule = getWeeklyWorkoutSchedule(profile.weeklyAvailability, weekPhase, week);
 
-    intensityPattern.forEach((intensity, dayIndex) => {
+    weekSchedule.forEach((workoutType, dayIndex) => {
       const day = days[dayIndex];
       let workout: Workout;
       
-      if (intensity === 'rest') {
+      if (workoutType === 'rest') {
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
@@ -585,173 +661,139 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
             },
           ],
         };
-      } else if (intensity === 'easy') {
-        const easyTypes = ['easy-run', 'recovery'];
-        const selectedType = easyTypes[easyIndex % easyTypes.length];
-        easyIndex++;
-        
-        if (selectedType === 'recovery') {
-          const recoveryData = buildRecoveryWorkout();
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'recovery',
-            title: recoveryData.title,
-            duration: 45,
-            description: recoveryData.description,
-            intensity: 'low',
-            blocks: recoveryData.blocks,
-          };
-        } else {
-          const runDuration = Math.round(durations.run * 0.7 * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('easy', runDuration, trainingPaces, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'run',
-            title: runData.title,
-            duration: runDuration,
-            description: runData.description,
-            intensity: runData.intensity,
-            paceGuidance: runData.paceGuidance,
-            blocks: runData.blocks,
-          };
-        }
-      } else if (intensity === 'moderate') {
-        const modTypes = ['aerobic', 'strength-upper', 'strength-full'];
-        const selectedType = modTypes[moderateIndex % modTypes.length];
-        moderateIndex++;
-        
-        if (selectedType === 'aerobic') {
-          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'run',
-            title: runData.title,
-            duration: runDuration,
-            description: runData.description,
-            intensity: runData.intensity,
-            paceGuidance: runData.paceGuidance,
-            blocks: runData.blocks,
-          };
-        } else {
-          const focus = selectedType === 'strength-upper' ? 'upper' : 'full';
-          const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
-          const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'strength',
-            title: strengthData.title,
-            duration: strengthDuration,
-            description: strengthData.description,
-            intensity: 'moderate',
-            blocks: strengthData.blocks,
-          };
-        }
+      } else if (workoutType === 'recovery') {
+        const recoveryData = buildRecoveryWorkout();
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'recovery',
+          title: recoveryData.title,
+          duration: 45,
+          description: recoveryData.description,
+          intensity: 'low',
+          blocks: recoveryData.blocks,
+        };
+      } else if (workoutType === 'easy') {
+        const runDuration = Math.round(durations.run * 0.7 * weekMultiplier * fitnessMultiplier);
+        const runData = buildRunWorkout('easy', runDuration, trainingPaces, fitnessLevel);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'run',
+          title: runData.title,
+          duration: runDuration,
+          description: runData.description,
+          intensity: runData.intensity,
+          paceGuidance: runData.paceGuidance,
+          blocks: runData.blocks,
+        };
+      } else if (workoutType === 'aerobic') {
+        const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+        const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, fitnessLevel);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'run',
+          title: runData.title,
+          duration: runDuration,
+          description: runData.description,
+          intensity: runData.intensity,
+          paceGuidance: runData.paceGuidance,
+          blocks: runData.blocks,
+        };
+      } else if (workoutType === 'tempo') {
+        const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+        const runData = buildRunWorkout('tempo', runDuration, trainingPaces, fitnessLevel);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'run',
+          title: runData.title,
+          duration: runDuration,
+          description: runData.description,
+          intensity: runData.intensity,
+          paceGuidance: runData.paceGuidance,
+          blocks: runData.blocks,
+        };
+      } else if (workoutType === 'long') {
+        const longDuration = Math.round(durations.run * 1.6 * weekMultiplier * fitnessMultiplier);
+        const runData = buildRunWorkout('long', longDuration, trainingPaces, fitnessLevel);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'run',
+          title: runData.title,
+          duration: longDuration,
+          description: runData.description,
+          intensity: runData.intensity,
+          paceGuidance: runData.paceGuidance,
+          blocks: runData.blocks,
+        };
+      } else if (workoutType === 'fartlek') {
+        const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
+        const runData = buildRunWorkout('fartlek', runDuration, trainingPaces, fitnessLevel);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'run',
+          title: runData.title,
+          duration: runDuration,
+          description: runData.description,
+          intensity: runData.intensity,
+          paceGuidance: runData.paceGuidance,
+          blocks: runData.blocks,
+        };
+      } else if (workoutType.startsWith('hyrox')) {
+        const hyroxType = workoutType === 'hyrox-stations' ? 'stations' 
+          : workoutType === 'hyrox-circuit' ? 'circuit'
+          : workoutType === 'hyrox-endurance' ? 'endurance-mix'
+          : weekPhase === 'peak' ? 'race-prep' : 'stations';
+        const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
+        const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'hyrox-specific',
+          title: hyroxData.title,
+          duration: hyroxDuration,
+          description: hyroxData.description,
+          intensity: 'high',
+          blocks: hyroxData.blocks,
+        };
+      } else if (workoutType.startsWith('strength')) {
+        const focus = workoutType === 'strength-lower' ? 'lower'
+          : workoutType === 'strength-upper' ? 'upper'
+          : workoutType === 'strength-power' ? 'power'
+          : workoutType === 'strength-functional' ? 'hyrox-functional'
+          : 'full';
+        const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
+        const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel, profile.gender);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'strength',
+          title: strengthData.title,
+          duration: strengthDuration,
+          description: strengthData.description,
+          intensity: focus === 'power' ? 'high' : 'moderate',
+          blocks: strengthData.blocks,
+        };
       } else {
-        // Hard day
-        const hardTypes = weekPhase === 'base' 
-          ? ['hyrox-stations', 'intervals', 'strength-lower', 'long']
-          : weekPhase === 'build'
-          ? ['hyrox-simulation', 'tempo', 'strength-power', 'intervals']
-          : ['hyrox-simulation', 'race-prep', 'tempo'];
-        
-        const selectedType = hardTypes[hardIndex % hardTypes.length];
-        hardIndex++;
-        
-        if (selectedType.startsWith('hyrox')) {
-          const hyroxType = selectedType === 'hyrox-simulation' ? 'simulation' : selectedType === 'race-prep' ? 'race-prep' : 'stations';
-          const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
-          const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'hyrox-specific',
-            title: hyroxData.title,
-            duration: hyroxDuration,
-            description: hyroxData.description,
-            intensity: 'high',
-            blocks: hyroxData.blocks,
-          };
-        } else if (selectedType === 'intervals') {
-          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('intervals', runDuration, trainingPaces, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'run',
-            title: runData.title,
-            duration: runDuration,
-            description: runData.description,
-            intensity: runData.intensity,
-            paceGuidance: runData.paceGuidance,
-            blocks: runData.blocks,
-          };
-        } else if (selectedType === 'tempo') {
-          const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('tempo', runDuration, trainingPaces, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'run',
-            title: runData.title,
-            duration: runDuration,
-            description: runData.description,
-            intensity: runData.intensity,
-            paceGuidance: runData.paceGuidance,
-            blocks: runData.blocks,
-          };
-        } else if (selectedType === 'long') {
-          const longDuration = Math.round(durations.run * 1.6 * weekMultiplier * fitnessMultiplier);
-          const runData = buildRunWorkout('long', longDuration, trainingPaces, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'run',
-            title: runData.title,
-            duration: longDuration,
-            description: runData.description,
-            intensity: runData.intensity,
-            paceGuidance: runData.paceGuidance,
-            blocks: runData.blocks,
-          };
-        } else {
-          // Strength
-          const focus = selectedType === 'strength-lower' ? 'lower' : 'power';
-          const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
-          const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel);
-          workout = {
-            id: `w${week}-${dayIndex + 1}`,
-            day,
-            type: 'strength',
-            title: strengthData.title,
-            duration: strengthDuration,
-            description: strengthData.description,
-            intensity: 'high',
-            blocks: strengthData.blocks,
-          };
-        }
+        // Default to rest
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          type: 'rest',
+          title: 'Rest Day',
+          duration: 0,
+          description: 'Complete rest',
+          intensity: 'low',
+          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
+        };
       }
       
       workouts.push(workout);
     });
-
-    // Fill remaining days as rest
-    while (workouts.length < 7) {
-      workouts.push({
-        id: `w${week}-${workouts.length + 1}`,
-        day: days[workouts.length],
-        type: 'rest',
-        title: 'Rest Day',
-        duration: 0,
-        description: 'Complete rest',
-        intensity: 'low',
-        blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
-      });
-    }
 
     const totalVolume = workouts.reduce((sum, w) => sum + w.duration, 0);
 

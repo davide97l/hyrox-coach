@@ -1,0 +1,94 @@
+import { motion } from 'framer-motion';
+import { TrainingPlan } from '@/types/training';
+import { WorkoutCard } from './WorkoutCard';
+import { Clock, TrendingUp, MessageSquare } from 'lucide-react';
+
+interface WeekPlanProps {
+  plan: TrainingPlan;
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+export function WeekPlan({ plan, isExpanded, onToggle }: WeekPlanProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="gradient-card rounded-2xl border border-border/50 overflow-hidden shadow-card"
+    >
+      {/* Header */}
+      <button
+        onClick={onToggle}
+        className="w-full p-6 flex items-center justify-between hover:bg-foreground/5 transition-colors"
+      >
+        <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center justify-center w-16 h-16 rounded-xl gradient-hero">
+            <span className="text-xs font-medium text-primary-foreground/80 uppercase">Week</span>
+            <span className="text-2xl font-heading text-primary-foreground">{plan.weekNumber}</span>
+          </div>
+          <div className="text-left">
+            <h3 className="font-heading text-xl text-foreground">{plan.focus}</h3>
+            <div className="flex items-center gap-4 mt-1">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Clock className="w-4 h-4" />
+                <span className="text-sm">{plan.totalVolume} min total</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <TrendingUp className="w-4 h-4" />
+                <span className="text-sm">{plan.workouts.filter(w => w.type !== 'rest').length} workouts</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <motion.div
+          animate={{ rotate: isExpanded ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+        >
+          <svg
+            width="12"
+            height="8"
+            viewBox="0 0 12 8"
+            fill="none"
+            className="text-muted-foreground"
+          >
+            <path
+              d="M1 1.5L6 6.5L11 1.5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </motion.div>
+      </button>
+
+      {/* Expanded content */}
+      <motion.div
+        initial={false}
+        animate={{
+          height: isExpanded ? 'auto' : 0,
+          opacity: isExpanded ? 1 : 0,
+        }}
+        transition={{ duration: 0.3, ease: 'easeInOut' }}
+        className="overflow-hidden"
+      >
+        <div className="px-6 pb-6 space-y-4">
+          {/* Notes */}
+          <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
+            <MessageSquare className="w-5 h-5 text-primary mt-0.5" />
+            <p className="text-sm text-foreground/80">{plan.notes}</p>
+          </div>
+
+          {/* Workouts grid */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {plan.workouts.map((workout, index) => (
+              <WorkoutCard key={workout.id} workout={workout} index={index} />
+            ))}
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}

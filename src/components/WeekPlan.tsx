@@ -10,9 +10,35 @@ interface WeekPlanProps {
   onSelectWorkout: (workout: Workout) => void;
 }
 
+// Map week focus to translation keys
+const focusMap: Record<string, string> = {
+  'Base Building': 'focus.base',
+  'Strength & Endurance': 'focus.strength',
+  'Race Specific': 'focus.race',
+  'Taper & Peak': 'focus.taper',
+};
+
+// Map week notes to translation keys
+const notesMap: Record<string, string> = {
+  'Recovery week - reduce intensity and focus on technique. Listen to your body.': 'notes.recovery',
+  'Focus on learning the movements and establishing good habits this week.': 'notes.week1',
+  'Race week! Stay fresh, trust your training, and execute your race plan.': 'notes.raceWeek',
+  'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.': 'notes.default',
+};
+
 export function WeekPlan({ week, onSelectWorkout }: WeekPlanProps) {
   const { t, language } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const translateFocus = (focus: string): string => {
+    const key = focusMap[focus];
+    return key ? t(key) : focus;
+  };
+
+  const translateNotes = (notes: string): string => {
+    const key = notesMap[notes];
+    return key ? t(key) : notes;
+  };
   
   return (
     <motion.div
@@ -35,7 +61,7 @@ export function WeekPlan({ week, onSelectWorkout }: WeekPlanProps) {
             </span>
           </div>
           <div className="text-left">
-            <h3 className="font-heading text-xl text-foreground">{week.focus}</h3>
+            <h3 className="font-heading text-xl text-foreground">{translateFocus(week.focus)}</h3>
             <div className="flex items-center gap-4 mt-1">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="w-4 h-4" />
@@ -86,7 +112,7 @@ export function WeekPlan({ week, onSelectWorkout }: WeekPlanProps) {
           {/* Notes */}
           <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
             <MessageSquare className="w-5 h-5 text-primary mt-0.5" />
-            <p className="text-sm text-foreground/80">{week.notes}</p>
+            <p className="text-sm text-foreground/80">{translateNotes(week.notes)}</p>
           </div>
 
           {/* Workouts grid */}

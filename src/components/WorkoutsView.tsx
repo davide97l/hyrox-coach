@@ -1,11 +1,62 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, isSameDay, addDays, startOfDay, isToday } from 'date-fns';
+import { zhCN, enUS } from 'date-fns/locale';
 import { SavedTrainingPlan, Workout } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { ChevronLeft, ChevronRight, Moon, Dumbbell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+
+// Map workout titles to translation keys
+const titleMap: Record<string, string> = {
+  'Easy Recovery Run': 'workout.easyRun',
+  'Aerobic Base Run': 'workout.aerobicRun',
+  'Tempo Run': 'workout.tempoRun',
+  'Track Intervals': 'workout.intervals',
+  'Long Run': 'workout.longRun',
+  'Fartlek Run': 'workout.fartlek',
+  'Hyrox Race Simulation': 'workout.hyroxSim',
+  'Station Technique & Pacing': 'workout.hyroxStations',
+  'Race Prep Workout': 'workout.hyroxRacePrep',
+  'Hyrox Circuit Training': 'workout.hyroxCircuit',
+  'Hyrox Endurance Mix': 'workout.hyroxEndurance',
+  'Upper Body Strength': 'workout.upperStrength',
+  'Lower Body Power': 'workout.lowerStrength',
+  'Full Body Strength': 'workout.fullStrength',
+  'Power & Explosiveness': 'workout.powerExplosive',
+  'Hyrox Functional Strength': 'workout.hyroxStrength',
+  'Active Recovery': 'workout.activeRecovery',
+  'Rest Day': 'workout.restDay',
+  'Run': 'workout.run',
+  'Strength Training': 'workout.strengthTraining',
+  'Hyrox Training': 'workout.hyroxTraining',
+};
+
+// Map descriptions to translation keys
+const descriptionMap: Record<string, string> = {
+  'Zone 2 aerobic maintenance': 'desc.zone2',
+  'Building aerobic engine': 'desc.aerobicEngine',
+  'Lactate threshold training': 'desc.lactate',
+  'VO2max development': 'desc.vo2max',
+  'Aerobic endurance builder': 'desc.endurance',
+  'Speed play with varied pace': 'desc.speedPlay',
+  'Full race-style workout with transitions': 'desc.raceSim',
+  'Focus on individual station execution': 'desc.stationFocus',
+  'Sharpen skills and build confidence': 'desc.sharpen',
+  'High-intensity circuit for race conditioning': 'desc.circuitTraining',
+  'Mixed endurance with running and stations': 'desc.enduranceMix',
+  'Push and pull development': 'desc.pushPull',
+  'Leg strength and explosiveness': 'desc.legPower',
+  'Complete body conditioning': 'desc.fullBody',
+  'Athletic power development': 'desc.athleticPower',
+  'Race-specific functional movements': 'desc.functionalStrength',
+  'Restore and regenerate': 'desc.restore',
+  'Complete rest for optimal recovery': 'desc.completeRest',
+  'Running workout': 'desc.running',
+  'General strength work': 'desc.generalStrength',
+  'Mixed Hyrox workout': 'desc.mixedHyrox',
+};
 
 interface WorkoutsViewProps {
   activePlan: SavedTrainingPlan | null;
@@ -167,7 +218,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
       {/* Selected Date Info */}
       <div className="text-center">
         <p className="text-sm text-muted-foreground">
-          {format(selectedDate, 'EEEE, MMMM d, yyyy')}
+          {format(selectedDate, 'EEEE, MMMM d, yyyy', { locale: language === 'zh' ? zhCN : enUS })}
         </p>
       </div>
 
@@ -209,7 +260,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
                       {t(`workoutType.${currentWorkout.type}`)}
                     </span>
                     <h3 className="font-heading text-lg text-foreground leading-tight">
-                      {currentWorkout.title}
+                      {titleMap[currentWorkout.title] ? t(titleMap[currentWorkout.title]) : currentWorkout.title}
                     </h3>
                   </div>
                   <span className="text-xl font-bold text-primary shrink-0">
@@ -218,7 +269,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
                 </div>
                 
                 <p className="text-sm text-muted-foreground mb-4">
-                  {currentWorkout.description}
+                  {descriptionMap[currentWorkout.description] ? t(descriptionMap[currentWorkout.description]) : currentWorkout.description}
                 </p>
 
                 <div className="flex items-center justify-between">

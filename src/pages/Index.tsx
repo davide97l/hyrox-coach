@@ -91,7 +91,10 @@ const Index = () => {
     const raceDate = (() => {
       if (config.raceDate) {
         const selected = startOfDay(config.raceDate);
-        return selected.getDay() === 0 ? addDays(selected, -1) : selected; // Sunday -> Saturday
+        const day = selected.getDay();
+        if (day === 0) return addDays(selected, -1); // Sunday -> Saturday
+        if (day === 6) return selected; // Saturday
+        return defaultRaceSaturday; // enforce weekend-only
       }
       return defaultRaceSaturday;
     })();

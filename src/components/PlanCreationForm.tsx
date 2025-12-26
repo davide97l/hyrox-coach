@@ -22,7 +22,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   
   const [category, setCategory] = useState<HyroxCategory>('open');
   const [weeklyAvailability, setWeeklyAvailability] = useState<WeeklyAvailability>(4);
-  const [weeksUntilRace, setWeeksUntilRace] = useState<string>('');
+  const [weeksUntilRace, setWeeksUntilRace] = useState<string>('6');
   const [raceDate, setRaceDate] = useState<Date | undefined>();
   const [raceLocation, setRaceLocation] = useState<string>('');
   const [inputMode, setInputMode] = useState<'weeks' | 'date'>('weeks');
@@ -168,18 +168,24 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         </div>
 
         {inputMode === 'weeks' ? (
-          <Select value={weeksUntilRace} onValueChange={setWeeksUntilRace}>
-            <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
-              <SelectValue placeholder={t('form.selectWeeks')} />
-            </SelectTrigger>
-            <SelectContent>
+          <div className="h-32 overflow-y-auto rounded-lg border border-border/50 bg-secondary/50">
+            <div className="flex flex-col">
               {Array.from({ length: 14 }, (_, i) => i + 3).map((weeks) => (
-                <SelectItem key={weeks} value={String(weeks)}>
-                  {t('plan.weeks').replace('{n}', String(weeks))}
-                </SelectItem>
+                <button
+                  key={weeks}
+                  type="button"
+                  onClick={() => setWeeksUntilRace(String(weeks))}
+                  className={`py-3 text-center text-lg font-medium transition-colors ${
+                    weeksUntilRace === String(weeks)
+                      ? 'bg-primary text-primary-foreground'
+                      : 'hover:bg-secondary'
+                  }`}
+                >
+                  {weeks}
+                </button>
               ))}
-            </SelectContent>
-          </Select>
+            </div>
+          </div>
         ) : (
           <Popover>
             <PopoverTrigger asChild>
@@ -213,9 +219,9 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       </motion.div>
 
       {/* Race Location (Optional) */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <MapPin className="w-3.5 h-3.5 text-primary" />
           {t('form.raceLocation')}
         </Label>
         <Input
@@ -223,7 +229,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
           value={raceLocation}
           onChange={(e) => setRaceLocation(e.target.value)}
           placeholder={t('form.raceLocation.placeholder')}
-          className="h-14 bg-secondary/50 border-border/50"
+          className="h-12 bg-secondary/50 border-border/50"
         />
       </motion.div>
 

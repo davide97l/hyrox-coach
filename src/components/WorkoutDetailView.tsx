@@ -8,6 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 interface WorkoutDetailViewProps {
   workout: Workout;
   onBack: () => void;
+  showBackButton?: boolean;
 }
 
 const typeConfig = {
@@ -364,7 +365,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
   );
 }
 
-export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
+export function WorkoutDetailView({ workout, onBack, showBackButton = true }: WorkoutDetailViewProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
@@ -398,14 +399,16 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onBack}
-          className="shrink-0 h-9 w-9"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
+        {showBackButton && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="shrink-0 h-9 w-9"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+        )}
         
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground uppercase tracking-wider">
@@ -482,13 +485,15 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
         </div>
       )}
       
-      {/* Back button at bottom */}
-      <div className="pt-6">
-        <Button variant="outline" onClick={onBack} className="w-full">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {t('workout.back')}
-        </Button>
-      </div>
+      {/* Back button at bottom - only show if showBackButton is true */}
+      {showBackButton && (
+        <div className="pt-6">
+          <Button variant="outline" onClick={onBack} className="w-full">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            {t('workout.back')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

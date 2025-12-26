@@ -541,12 +541,139 @@ function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; descri
   };
 }
 
+function buildRaceDayWorkout(
+  gender: 'male' | 'female',
+  trainingPaces: TrainingPaces | null,
+  ergPaces: ErgPaces | null
+): { blocks: WorkoutBlock[]; title: string; description: string } {
+  const getRunPace = (zone: 'easy' | 'tempo'): string => {
+    if (!trainingPaces) return zone === 'easy' ? 'Easy jog' : 'Race pace effort';
+    return zone === 'easy' ? trainingPaces.easy : trainingPaces.tempo;
+  };
+
+  const getSkiPace = (): string => {
+    if (!ergPaces) return 'Race pace';
+    return ergPaces.skiErgMax;
+  };
+
+  const sledWeight = gender === 'male' ? '152kg push / 103kg pull' : '102kg push / 78kg pull';
+  const wallBallWeight = gender === 'male' ? '9kg ball' : '6kg ball';
+  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
+  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
+
+  return {
+    title: 'Race Day',
+    description: 'Give it your all - this is what you trained for!',
+    blocks: [
+      {
+        name: 'Pre-Race Warm-up',
+        steps: [
+          { name: 'Light jog', duration: '10 min', pace: getRunPace('easy'), intensity: 'easy', notes: 'Get blood flowing, stay relaxed' },
+          { name: 'Dynamic stretching', duration: '5 min', notes: 'Leg swings, arm circles, hip rotations' },
+          { name: 'Movement activation', duration: '5 min', notes: '10 air squats, 5 lunges each leg, 5 push-ups' },
+          { name: 'Short accelerations', duration: '3 min', notes: '3x20m build-ups to race pace, full recovery between' },
+          { name: 'Mental focus', duration: '2 min', notes: 'Deep breathing, visualize your race plan and pacing' },
+        ],
+      },
+      {
+        name: 'Race',
+        steps: [
+          { name: 'Run 1', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Start controlled, find your rhythm' },
+          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace(), intensity: 'hard', notes: 'Consistent pulls, drive with hips' },
+          { name: 'Run 2', distance: '1km', intensity: 'hard' },
+          { name: 'Sled Push', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Run 3', distance: '1km', intensity: 'hard' },
+          { name: 'Sled Pull', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Run 4', distance: '1km', intensity: 'hard' },
+          { name: 'Burpee Broad Jumps', reps: '80m', intensity: 'hard', notes: 'Steady rhythm, control your breathing' },
+          { name: 'Run 5', distance: '1km', intensity: 'hard' },
+          { name: 'Rowing', distance: '1000m', intensity: 'hard', notes: 'Power through the legs, stay efficient' },
+          { name: 'Run 6', distance: '1km', intensity: 'hard' },
+          { name: 'Farmers Carry', distance: '200m', notes: farmersWeight, intensity: 'hard' },
+          { name: 'Run 7', distance: '1km', intensity: 'hard' },
+          { name: 'Sandbag Lunges', distance: '100m', notes: lungeWeight, intensity: 'hard' },
+          { name: 'Run 8 - Final Push', distance: '1km', intensity: 'max', notes: 'Leave it all on the course!' },
+          { name: 'Wall Balls', reps: '100', notes: wallBallWeight, intensity: 'max', rest: 'Finish strong!' },
+        ],
+      },
+      {
+        name: 'Post-Race Cool-down',
+        steps: [
+          { name: 'Walk', duration: '10 min', intensity: 'easy', notes: 'Keep moving, let heart rate settle' },
+          { name: 'Hydrate & refuel', notes: 'Drink water/electrolytes, eat carbs + protein within 30 min' },
+          { name: 'Light stretching', duration: '10 min', notes: 'Gentle stretches for legs, back, shoulders' },
+        ],
+      },
+      {
+        name: 'Race Strategy Tips',
+        steps: [
+          { name: 'Pacing', notes: 'Start conservative - you have 8 runs! Save energy for second half.' },
+          { name: 'Transitions', notes: 'Practice quick transitions. Have a plan for each station.' },
+          { name: 'Mental game', notes: 'Break race into segments. Focus only on current station.' },
+          { name: 'Nutrition', notes: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.' },
+          { name: 'Equipment', notes: 'Wear tested shoes and clothes. Bring extra socks if needed.' },
+        ],
+      },
+    ],
+  };
+}
+
+function buildTaperWorkout(
+  type: 'easy-taper' | 'rest-before-race',
+  trainingPaces: TrainingPaces | null
+): { blocks: WorkoutBlock[]; title: string; description: string } {
+  const getRunPace = (): string => {
+    if (!trainingPaces) return 'Very easy pace';
+    return trainingPaces.easy;
+  };
+
+  if (type === 'rest-before-race') {
+    return {
+      title: 'Pre-Race Rest',
+      description: 'Complete rest - save energy for race day',
+      blocks: [
+        {
+          name: 'Rest Day',
+          steps: [
+            { name: 'Complete rest', notes: 'No training today. Focus on mental preparation.' },
+            { name: 'Light walking only', duration: '15-20 min', notes: 'If you feel restless, a gentle walk is fine' },
+            { name: 'Race prep', notes: 'Prepare race gear, review race plan, visualize success' },
+            { name: 'Early sleep', notes: 'Get to bed early, aim for 8+ hours of sleep' },
+          ],
+        },
+      ],
+    };
+  }
+
+  return {
+    title: 'Easy Taper Run',
+    description: 'Light movement to stay fresh for race day',
+    blocks: [
+      {
+        name: 'Easy Session',
+        steps: [
+          { name: 'Very easy jog', duration: '20-25 min', pace: getRunPace(), intensity: 'easy', notes: 'Keep effort very light' },
+          { name: 'Dynamic stretches', duration: '5 min', notes: 'Light leg swings, easy mobility' },
+          { name: 'Strides', sets: 3, distance: '80m', notes: 'Relaxed accelerations at 80% effort', rest: 'Full recovery walk back' },
+          { name: 'Cool-down walk', duration: '5 min' },
+        ],
+      },
+    ],
+  };
+}
+
 // ===== MAIN GENERATOR =====
+
 
 export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanConfig): TrainingPlan[] {
   const plans: TrainingPlan[] = [];
   const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
   const startDate = startOfDay(new Date());
+  
+  // Calculate race date
+  const raceDate = config.raceDate ? startOfDay(config.raceDate) : addDays(startDate, weeksToGenerate * 7 - 1);
+  const dayBeforeRace = addDays(raceDate, -1);
+  const twoDaysBeforeRace = addDays(raceDate, -2);
   
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
@@ -632,7 +759,14 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   };
 
   const durations = baseDurations[config.weeklyAvailability];
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  // Helper to check if a date matches race-related days
+  const isSameDate = (d1: Date, d2: Date): boolean => {
+    return d1.getFullYear() === d2.getFullYear() && 
+           d1.getMonth() === d2.getMonth() && 
+           d1.getDate() === d2.getDate();
+  };
 
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
@@ -645,12 +779,59 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
     const weekStartDate = addDays(startDate, (week - 1) * 7);
 
     weekSchedule.forEach((workoutType, dayIndex) => {
-      const day = days[dayIndex];
-      let workout: Workout;
-      
       const workoutDate = addDays(weekStartDate, dayIndex);
-      
-      if (workoutType === 'rest') {
+      // Get actual day name from the date
+      const day = dayNames[workoutDate.getDay()];
+      let workout: Workout;
+
+      // Check if this is race day or taper days
+      const isRaceDay = isSameDate(workoutDate, raceDate);
+      const isDayBeforeRace = isSameDate(workoutDate, dayBeforeRace);
+      const isTwoDaysBeforeRace = isSameDate(workoutDate, twoDaysBeforeRace);
+
+      if (isRaceDay) {
+        // Race day workout
+        const raceData = buildRaceDayWorkout(profile.gender, trainingPaces, ergPaces);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          date: workoutDate,
+          type: 'hyrox-specific',
+          title: raceData.title,
+          duration: 90,
+          description: raceData.description,
+          intensity: 'max',
+          blocks: raceData.blocks,
+        };
+      } else if (isDayBeforeRace) {
+        // Rest day before race
+        const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          date: workoutDate,
+          type: 'rest',
+          title: taperData.title,
+          duration: 0,
+          description: taperData.description,
+          intensity: 'low',
+          blocks: taperData.blocks,
+        };
+      } else if (isTwoDaysBeforeRace) {
+        // Easy taper run 2 days before race
+        const taperData = buildTaperWorkout('easy-taper', trainingPaces);
+        workout = {
+          id: `w${week}-${dayIndex + 1}`,
+          day,
+          date: workoutDate,
+          type: 'run',
+          title: taperData.title,
+          duration: 30,
+          description: taperData.description,
+          intensity: 'low',
+          blocks: taperData.blocks,
+        };
+      } else if (workoutType === 'rest') {
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
@@ -819,7 +1000,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       id: `plan-week-${week}`,
       weekNumber: week,
       focus: getFocusForWeek(week, weeksToGenerate),
-      workouts: workouts.sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day)),
+      workouts: workouts.sort((a, b) => dayNames.indexOf(a.day) - dayNames.indexOf(b.day)),
       totalVolume,
       notes: getNotesForWeek(week, isRecoveryWeek),
       startDate: weekStartDate,

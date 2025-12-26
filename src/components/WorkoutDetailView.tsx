@@ -114,6 +114,12 @@ const blockNameMap: Record<string, string> = {
   'Main Set - Race Pace Work': 'block.racePace',
   'Main Set - Circuit': 'block.circuit',
   'Main Set - Endurance Mix': 'block.enduranceMix',
+  'Pre-Race Warm-up': 'block.preRaceWarmup',
+  'Race': 'block.race',
+  'Post-Race Cool-down': 'block.postRaceCooldown',
+  'Race Strategy Tips': 'block.raceStrategy',
+  'Rest Day': 'block.restDay',
+  'Easy Session': 'block.easySession',
 };
 
 // Map notes to translation keys

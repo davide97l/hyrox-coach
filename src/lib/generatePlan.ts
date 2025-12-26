@@ -670,10 +670,10 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
   const startDate = startOfDay(new Date());
   
-  // Calculate race date
+  // Calculate race date - race is always on Saturday
   const raceDate = config.raceDate ? startOfDay(config.raceDate) : addDays(startDate, weeksToGenerate * 7 - 1);
-  const dayBeforeRace = addDays(raceDate, -1);
-  const twoDaysBeforeRace = addDays(raceDate, -2);
+  const dayBeforeRace = addDays(raceDate, -1); // Friday - easy taper day
+  const twoDaysBeforeRace = addDays(raceDate, -2); // Thursday - rest day
   
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
@@ -826,21 +826,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           blocks: raceData.blocks,
         };
       } else if (isDayBeforeRace) {
-        // Rest day before race
-        const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
-        workout = {
-          id: `w${week}-${dayOffset + 1}`,
-          day,
-          date: workoutDate,
-          type: 'rest',
-          title: taperData.title,
-          duration: 0,
-          description: taperData.description,
-          intensity: 'low',
-          blocks: taperData.blocks,
-        };
-      } else if (isTwoDaysBeforeRace) {
-        // Easy taper run 2 days before race
+        // Friday - Easy taper day before race
         const taperData = buildTaperWorkout('easy-taper', trainingPaces);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
@@ -849,6 +835,20 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           type: 'run',
           title: taperData.title,
           duration: 30,
+          description: taperData.description,
+          intensity: 'low',
+          blocks: taperData.blocks,
+        };
+      } else if (isTwoDaysBeforeRace) {
+        // Thursday - Rest day two days before race
+        const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
+        workout = {
+          id: `w${week}-${dayOffset + 1}`,
+          day,
+          date: workoutDate,
+          type: 'rest',
+          title: taperData.title,
+          duration: 0,
           description: taperData.description,
           intensity: 'low',
           blocks: taperData.blocks,

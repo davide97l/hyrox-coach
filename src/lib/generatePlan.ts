@@ -683,7 +683,8 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       const selected = startOfDay(config.raceDate);
       const day = selected.getDay();
       if (day === 0) return addDays(selected, -1); // Sunday -> Saturday
-      return selected; // Saturday (or whatever was provided)
+      if (day === 6) return selected; // Saturday
+      return defaultRaceSaturday; // enforce weekend-only
     }
     return defaultRaceSaturday;
   })();

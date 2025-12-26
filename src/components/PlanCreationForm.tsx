@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { format, addWeeks, differenceInWeeks, startOfDay, isWeekend, getDay } from 'date-fns';
+import { format, addWeeks, differenceInDays, startOfDay, getDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -32,13 +32,15 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
     
     let finalWeeks: number | undefined;
     let finalRaceDate: Date | undefined;
-    
+
     if (inputMode === 'weeks' && weeksUntilRace) {
       finalWeeks = parseInt(weeksUntilRace, 10);
-      finalRaceDate = addWeeks(new Date(), finalWeeks);
+      // In weeks mode we let the generator place the race on the final weekend (Saturday)
+      finalRaceDate = undefined;
     } else if (inputMode === 'date' && raceDate) {
       finalRaceDate = raceDate;
-      finalWeeks = differenceInWeeks(raceDate, new Date());
+      const diffDays = differenceInDays(startOfDay(raceDate), startOfDay(new Date()));
+      finalWeeks = Math.ceil(diffDays / 7);
     }
     
     if (!finalWeeks || finalWeeks < 3 || finalWeeks > 16) {
@@ -60,7 +62,8 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       return !isNaN(weeks) && weeks >= 3 && weeks <= 16;
     } else {
       if (!raceDate) return false;
-      const weeks = differenceInWeeks(raceDate, new Date());
+      const diffDays = differenceInDays(startOfDay(raceDate), startOfDay(new Date()));
+      const weeks = Math.ceil(diffDays / 7);
       return weeks >= 3 && weeks <= 16;
     }
   };

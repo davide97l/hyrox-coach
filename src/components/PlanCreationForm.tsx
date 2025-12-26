@@ -168,14 +168,14 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         </div>
 
         {inputMode === 'weeks' ? (
-          <div className="h-32 overflow-y-auto rounded-lg border border-border/50 bg-secondary/50">
-            <div className="flex flex-col">
+          <div className="overflow-x-auto rounded-lg border border-border/50 bg-secondary/50 py-2">
+            <div className="flex gap-1 px-2 min-w-max">
               {Array.from({ length: 14 }, (_, i) => i + 3).map((weeks) => (
                 <button
                   key={weeks}
                   type="button"
                   onClick={() => setWeeksUntilRace(String(weeks))}
-                  className={`py-3 text-center text-lg font-medium transition-colors ${
+                  className={`w-12 h-12 flex-shrink-0 rounded-lg text-lg font-medium transition-colors ${
                     weeksUntilRace === String(weeks)
                       ? 'bg-primary text-primary-foreground'
                       : 'hover:bg-secondary'
@@ -233,21 +233,21 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         />
       </motion.div>
 
-      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-2 pt-2">
-        {onCancel && (
-          <Button type="button" variant="outline" size="lg" className="h-12 text-sm" onClick={onCancel}>
-            {t('form.cancel')}
-          </Button>
-        )}
+      <motion.div variants={itemVariants} className="flex flex-col gap-2 pt-2">
         <Button 
           type="submit" 
           variant="hero" 
           size="lg" 
-          className={cn("h-12 text-sm font-heading", !onCancel && "col-span-2")}
+          className="h-12 text-sm font-heading w-full"
           disabled={!isValid()}
         >
           {t('form.generatePlan')}
         </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" size="lg" className="h-12 text-sm w-full" onClick={onCancel}>
+            {t('form.cancel')}
+          </Button>
+        )}
       </motion.div>
     </motion.form>
   );

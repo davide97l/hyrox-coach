@@ -175,7 +175,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
                   key={weeks}
                   type="button"
                   onClick={() => setWeeksUntilRace(String(weeks))}
-                  className={`w-12 h-12 flex-shrink-0 rounded-lg text-lg font-medium transition-colors ${
+                  className={`w-10 h-10 flex-shrink-0 rounded-lg text-sm font-medium transition-colors ${
                     weeksUntilRace === String(weeks)
                       ? 'bg-primary text-primary-foreground'
                       : 'hover:bg-secondary'

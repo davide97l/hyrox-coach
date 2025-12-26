@@ -19,14 +19,21 @@ export interface HyroxStationTimes {
   wallBalls?: number;
 }
 
+// User profile data (collected during onboarding)
 export interface UserProfile {
   gender: Gender;
+  hyroxOpenPB?: number; // in seconds (total race time for Open)
+  hyroxProPB?: number; // in seconds (total race time for Pro)
+  runningPBs?: RunningPBs;
+  stationTimes?: HyroxStationTimes;
+}
+
+// Training plan configuration (collected when creating a plan)
+export interface TrainingPlanConfig {
   category: HyroxCategory;
   weeklyAvailability: WeeklyAvailability;
-  weeksUntilRace: number;
-  runningPBs?: RunningPBs;
-  hyroxPB?: number; // in seconds (total race time)
-  stationTimes?: HyroxStationTimes;
+  weeksUntilRace?: number;
+  raceDate?: Date;
 }
 
 export interface WorkoutStep {
@@ -49,6 +56,7 @@ export interface WorkoutBlock {
 export interface Workout {
   id: string;
   day: string;
+  date?: Date; // Actual date of the workout
   type: 'run' | 'strength' | 'hyrox-specific' | 'recovery' | 'rest';
   title: string;
   duration: number;
@@ -74,4 +82,16 @@ export interface TrainingPlan {
   workouts: Workout[];
   totalVolume: number;
   notes: string;
+  startDate?: Date; // Start date of this week
+}
+
+// Saved training plan with metadata
+export interface SavedTrainingPlan {
+  id: string;
+  name: string;
+  createdAt: Date;
+  config: TrainingPlanConfig;
+  weeks: TrainingPlan[];
+  startDate: Date;
+  raceDate: Date;
 }

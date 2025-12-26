@@ -1,39 +1,155 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { addWeeks } from 'date-fns';
 import { HeroSection } from '@/components/HeroSection';
-import { UserProfileForm } from '@/components/UserProfileForm';
-import { TrainingPlanView } from '@/components/TrainingPlanView';
+import { OnboardingForm } from '@/components/OnboardingForm';
+import { BottomNav, TabType } from '@/components/BottomNav';
+import { ProfileView } from '@/components/ProfileView';
+import { PlansView } from '@/components/PlansView';
+import { WorkoutsView } from '@/components/WorkoutsView';
+import { CalendarView } from '@/components/CalendarView';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { generateTrainingPlan } from '@/lib/generatePlan';
-import { UserProfile, TrainingPlan } from '@/types/training';
+import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types/training';
 import { Flame } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const Index = () => {
   const { t } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [plans, setPlans] = useState<TrainingPlan[]>([]);
+  const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>([]);
+  const [activePlanId, setActivePlanId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('plans');
+  const [isOnboarding, setIsOnboarding] = useState(true);
 
-  const handleProfileSubmit = (userProfile: UserProfile) => {
-    const generatedPlans = generateTrainingPlan(userProfile);
+  // Load from localStorage on mount
+  useEffect(() => {
+    const savedProfile = localStorage.getItem('hyrox-profile');
+    const savedPlansData = localStorage.getItem('hyrox-plans');
+    const savedActivePlan = localStorage.getItem('hyrox-active-plan');
+    
+    if (savedProfile) {
+      setProfile(JSON.parse(savedProfile));
+      setIsOnboarding(false);
+    }
+    if (savedPlansData) {
+      const plans = JSON.parse(savedPlansData);
+      setSavedPlans(plans.map((p: any) => ({
+        ...p,
+        createdAt: new Date(p.createdAt),
+        startDate: new Date(p.startDate),
+        raceDate: new Date(p.raceDate),
+        weeks: p.weeks.map((w: any) => ({
+          ...w,
+          workouts: w.workouts.map((wo: any) => ({
+            ...wo,
+            date: wo.date ? new Date(wo.date) : undefined
+          }))
+        }))
+      })));
+    }
+    if (savedActivePlan) {
+      setActivePlanId(savedActivePlan);
+    }
+  }, []);
+
+  // Save to localStorage
+  useEffect(() => {
+    if (profile) {
+      localStorage.setItem('hyrox-profile', JSON.stringify(profile));
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    localStorage.setItem('hyrox-plans', JSON.stringify(savedPlans));
+  }, [savedPlans]);
+
+  useEffect(() => {
+    if (activePlanId) {
+      localStorage.setItem('hyrox-active-plan', activePlanId);
+    }
+  }, [activePlanId]);
+
+  const handleOnboardingComplete = (userProfile: UserProfile) => {
     setProfile(userProfile);
-    setPlans(generatedPlans);
+    setIsOnboarding(false);
+    setActiveTab('plans');
   };
 
-  const handleBack = () => {
-    setProfile(null);
-    setPlans([]);
+  const handleCreatePlan = (config: TrainingPlanConfig) => {
+    if (!profile) return;
+    
+    const weeks = generateTrainingPlan(profile, config);
+    const startDate = new Date();
+    const raceDate = config.raceDate || addWeeks(startDate, config.weeksUntilRace || 12);
+    
+    const newPlan: SavedTrainingPlan = {
+      id: `plan-${Date.now()}`,
+      name: `${config.category.toUpperCase()} - ${config.weeksUntilRace}w`,
+      createdAt: new Date(),
+      config,
+      weeks,
+      startDate,
+      raceDate,
+    };
+    
+    setSavedPlans(prev => [...prev, newPlan]);
+    setActivePlanId(newPlan.id);
+    setActiveTab('workouts');
   };
+
+  const handleDeletePlan = (planId: string) => {
+    setSavedPlans(prev => prev.filter(p => p.id !== planId));
+    if (activePlanId === planId) {
+      setActivePlanId(savedPlans.length > 1 ? savedPlans.find(p => p.id !== planId)?.id || null : null);
+    }
+  };
+
+  const activePlan = savedPlans.find(p => p.id === activePlanId) || null;
+
+  if (isOnboarding) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="fixed inset-0 pointer-events-none">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
+        </div>
+
+        <header className="relative z-10 border-b border-border/50">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
+                <Flame className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <span className="font-heading text-xl text-foreground">{t('app.name')}</span>
+            </div>
+            <LanguageToggle />
+          </div>
+        </header>
+
+        <main className="relative z-10 container mx-auto px-4 py-12 max-w-2xl">
+          <HeroSection />
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="gradient-card rounded-2xl border border-border/50 p-8 shadow-card mt-12"
+          >
+            <h2 className="font-heading text-2xl text-foreground mb-6 text-center">
+              {t('form.title')}
+            </h2>
+            <OnboardingForm onSubmit={handleOnboardingComplete} />
+          </motion.div>
+        </main>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Background gradient */}
+    <div className="min-h-screen bg-background pb-20">
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-primary/3 blur-[100px] rounded-full" />
       </div>
 
-      {/* Header */}
       <header className="relative z-10 border-b border-border/50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -46,53 +162,39 @@ const Index = () => {
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="relative z-10 container mx-auto px-4 py-12 md:py-20">
+      <main className="relative z-10 container mx-auto px-4 py-6 max-w-4xl">
         <AnimatePresence mode="wait">
-          {!profile ? (
-            <motion.div
-              key="form"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-              className="max-w-2xl mx-auto space-y-12"
-            >
-              <HeroSection />
-              
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                className="gradient-card rounded-2xl border border-border/50 p-8 md:p-10 shadow-card"
-              >
-                <h2 className="font-heading text-2xl text-foreground mb-6 text-center">
-                  {t('form.title')}
-                </h2>
-                <UserProfileForm onSubmit={handleProfileSubmit} />
-              </motion.div>
+          {activeTab === 'profile' && profile && (
+            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <ProfileView profile={profile} onUpdate={setProfile} />
             </motion.div>
-          ) : (
-            <motion.div
-              key="plan"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="max-w-4xl mx-auto"
-            >
-              <TrainingPlanView plans={plans} profile={profile} onBack={handleBack} />
+          )}
+          {activeTab === 'plans' && profile && (
+            <motion.div key="plans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <PlansView
+                profile={profile}
+                savedPlans={savedPlans}
+                activePlanId={activePlanId}
+                onCreatePlan={handleCreatePlan}
+                onSelectPlan={setActivePlanId}
+                onDeletePlan={handleDeletePlan}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'workouts' && (
+            <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <WorkoutsView activePlan={activePlan} />
+            </motion.div>
+          )}
+          {activeTab === 'calendar' && (
+            <motion.div key="calendar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <CalendarView activePlan={activePlan} />
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-border/50 py-8 mt-20">
-        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>{t('footer.message')}</p>
-        </div>
-      </footer>
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   );
 };

@@ -1,4 +1,5 @@
-import { UserProfile, TrainingPlan, Workout, WorkoutBlock, WorkoutStep, HyroxStationTimes, RunningPBs } from '@/types/training';
+import { UserProfile, TrainingPlan, Workout, WorkoutBlock, WorkoutStep, HyroxStationTimes, RunningPBs, TrainingPlanConfig } from '@/types/training';
+import { addDays, startOfDay } from 'date-fns';
 
 // ===== PACE CALCULATIONS =====
 
@@ -542,16 +543,20 @@ function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; descri
 
 // ===== MAIN GENERATOR =====
 
-export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
+export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanConfig): TrainingPlan[] {
   const plans: TrainingPlan[] = [];
-  const weeksToGenerate = Math.min(profile.weeksUntilRace, 12);
+  const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
+  const startDate = startOfDay(new Date());
   
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
   
+  // Use the appropriate PB based on category
+  const hyroxPB = config.category === 'pro' ? profile.hyroxProPB : profile.hyroxOpenPB;
+  
   let fitnessLevel = 'intermediate';
-  if (profile.hyroxPB) {
-    const pbMinutes = profile.hyroxPB / 60;
+  if (hyroxPB) {
+    const pbMinutes = hyroxPB / 60;
     if (pbMinutes < 65) fitnessLevel = 'elite';
     else if (pbMinutes < 75) fitnessLevel = 'advanced';
     else if (pbMinutes > 100) fitnessLevel = 'beginner';
@@ -564,7 +569,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     elite: 1.1,
   }[fitnessLevel] || 0.9;
   
-  if (profile.category === 'pro') {
+  if (config.category === 'pro') {
     fitnessMultiplier *= 1.05;
   }
 
@@ -626,7 +631,7 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     7: { run: 45, strength: 45, hyrox: 55 },
   };
 
-  const durations = baseDurations[profile.weeklyAvailability];
+  const durations = baseDurations[config.weeklyAvailability];
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   for (let week = 1; week <= weeksToGenerate; week++) {
@@ -636,7 +641,8 @@ export function generateTrainingPlan(profile: UserProfile): TrainingPlan[] {
     const weekPhase = week / weeksToGenerate <= 0.3 ? 'base' : week / weeksToGenerate <= 0.8 ? 'build' : 'peak';
     
     const workouts: Workout[] = [];
-    const weekSchedule = getWeeklyWorkoutSchedule(profile.weeklyAvailability, weekPhase, week);
+    const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, weekPhase, week);
+    const weekStartDate = addDays(startDate, (week - 1) * 7);
 
     weekSchedule.forEach((workoutType, dayIndex) => {
       const day = days[dayIndex];
@@ -828,9 +834,7 @@ function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile
     return 'Focus on learning the movements and establishing good habits this week.';
   }
   
-  if (week === profile.weeksUntilRace) {
-    return 'Race week! Stay fresh, trust your training, and execute your race plan.';
-  }
+  // Race week check removed - handled by caller
   
   return 'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.';
 }

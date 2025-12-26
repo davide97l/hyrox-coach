@@ -22,6 +22,33 @@ const translations: Record<Language, Record<string, string>> = {
     'hero.feature2': 'Personalized Intensity',
     'hero.feature3': 'Goal-Oriented Plans',
     
+    // Navigation
+    'nav.profile': 'Profile',
+    'nav.plans': 'Plans',
+    'nav.workouts': 'Workouts',
+    'nav.calendar': 'Calendar',
+    
+    // Profile
+    'profile.title': 'Your Profile',
+    
+    // Plans
+    'plans.title': 'Training Plans',
+    'plans.new': 'New Plan',
+    'plans.createNew': 'Create New Plan',
+    'plans.empty': 'No training plans yet. Create one to get started!',
+    'plans.active': 'Active',
+    'plans.weeksLabel': 'weeks',
+    
+    // Workouts
+    'workouts.title': "Today's Workout",
+    'workouts.noPlan': 'No active training plan',
+    'workouts.createPlanFirst': 'Create a plan in the Plans tab first',
+    'workouts.noWorkout': 'No workout scheduled for this day',
+    
+    // Calendar
+    'calendar.noPlan': 'No active training plan',
+    'calendar.createPlanFirst': 'Create a plan in the Plans tab first',
+    
     // Form
     'form.title': 'Tell Us About You',
     'form.gender': 'Gender',
@@ -33,7 +60,17 @@ const translations: Record<Language, Record<string, string>> = {
     'form.trainingDays': 'Training Days / Week',
     'form.trainingDays.option': '{n} days',
     'form.weeksUntilRace': 'Weeks Until Race',
-    'form.hyroxPB': 'Hyrox PB (Optional)',
+    'form.continue': 'Continue',
+    'form.cancel': 'Cancel',
+    'form.generatePlan': 'Generate My Plan',
+    'form.raceDate': 'Race Date',
+    'form.weeksMode': 'Weeks Until Race',
+    'form.dateMode': 'Select Date',
+    'form.selectWeeks': 'Select weeks',
+    'form.selectRaceDate': 'Pick race date',
+    'form.weeksRange': 'Between 3 and 16 weeks',
+    'form.hyroxOpenPB': 'Hyrox Open PB (Optional)',
+    'form.hyroxProPB': 'Hyrox Pro PB (Optional)',
     'form.hyroxPB.placeholder': 'e.g. 75:30 (mm:ss)',
     'form.hyroxPB.help': 'Your best Hyrox race time helps personalize workout intensity',
     'form.runningPBs': 'Running PBs (Optional)',
@@ -213,6 +250,33 @@ const translations: Record<Language, Record<string, string>> = {
     'hero.feature2': '个性化强度',
     'hero.feature3': '目标导向计划',
     
+    // Navigation
+    'nav.profile': '个人资料',
+    'nav.plans': '计划',
+    'nav.workouts': '训练',
+    'nav.calendar': '日历',
+    
+    // Profile
+    'profile.title': '您的资料',
+    
+    // Plans
+    'plans.title': '训练计划',
+    'plans.new': '新计划',
+    'plans.createNew': '创建新计划',
+    'plans.empty': '还没有训练计划。创建一个开始吧！',
+    'plans.active': '当前',
+    'plans.weeksLabel': '周',
+    
+    // Workouts
+    'workouts.title': '今日训练',
+    'workouts.noPlan': '没有活跃的训练计划',
+    'workouts.createPlanFirst': '请先在计划页面创建一个计划',
+    'workouts.noWorkout': '今天没有安排训练',
+    
+    // Calendar
+    'calendar.noPlan': '没有活跃的训练计划',
+    'calendar.createPlanFirst': '请先在计划页面创建一个计划',
+    
     // Form
     'form.title': '告诉我们您的情况',
     'form.gender': '性别',
@@ -224,7 +288,17 @@ const translations: Record<Language, Record<string, string>> = {
     'form.trainingDays': '每周训练天数',
     'form.trainingDays.option': '{n} 天',
     'form.weeksUntilRace': '距离比赛周数',
-    'form.hyroxPB': 'Hyrox 个人最佳成绩 (可选)',
+    'form.continue': '继续',
+    'form.cancel': '取消',
+    'form.generatePlan': '生成我的计划',
+    'form.raceDate': '比赛日期',
+    'form.weeksMode': '距离比赛周数',
+    'form.dateMode': '选择日期',
+    'form.selectWeeks': '选择周数',
+    'form.selectRaceDate': '选择比赛日期',
+    'form.weeksRange': '3到16周之间',
+    'form.hyroxOpenPB': 'Hyrox Open 个人最佳 (可选)',
+    'form.hyroxProPB': 'Hyrox Pro 个人最佳 (可选)',
     'form.hyroxPB.placeholder': '例如 75:30 (分:秒)',
     'form.hyroxPB.help': '您的 Hyrox 最佳成绩有助于个性化训练强度',
     'form.runningPBs': '跑步个人最佳成绩 (可选)',
@@ -417,7 +491,6 @@ export function useLanguage() {
   return context;
 }
 
-// Export translations for use in non-component contexts
 export function getTranslation(language: Language, key: string): string {
   return translations[language][key] || key;
 }

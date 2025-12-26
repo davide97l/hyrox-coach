@@ -648,10 +648,13 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       const day = days[dayIndex];
       let workout: Workout;
       
+      const workoutDate = addDays(weekStartDate, dayIndex);
+      
       if (workoutType === 'rest') {
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'rest',
           title: 'Rest Day',
           duration: 0,
@@ -672,6 +675,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'recovery',
           title: recoveryData.title,
           duration: 45,
@@ -685,6 +689,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'run',
           title: runData.title,
           duration: runDuration,
@@ -699,6 +704,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'run',
           title: runData.title,
           duration: runDuration,
@@ -713,6 +719,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'run',
           title: runData.title,
           duration: runDuration,
@@ -727,6 +734,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'run',
           title: runData.title,
           duration: longDuration,
@@ -741,6 +749,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'run',
           title: runData.title,
           duration: runDuration,
@@ -759,6 +768,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'hyrox-specific',
           title: hyroxData.title,
           duration: hyroxDuration,
@@ -777,6 +787,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'strength',
           title: strengthData.title,
           duration: strengthDuration,
@@ -789,6 +800,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         workout = {
           id: `w${week}-${dayIndex + 1}`,
           day,
+          date: workoutDate,
           type: 'rest',
           title: 'Rest Day',
           duration: 0,
@@ -809,7 +821,8 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       focus: getFocusForWeek(week, weeksToGenerate),
       workouts: workouts.sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day)),
       totalVolume,
-      notes: getNotesForWeek(week, isRecoveryWeek, profile),
+      notes: getNotesForWeek(week, isRecoveryWeek),
+      startDate: weekStartDate,
     });
   }
 
@@ -825,7 +838,7 @@ function getFocusForWeek(week: number, totalWeeks: number): string {
   return 'Taper & Peak';
 }
 
-function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile): string {
+function getNotesForWeek(week: number, isRecovery: boolean): string {
   if (isRecovery) {
     return 'Recovery week - reduce intensity and focus on technique. Listen to your body.';
   }
@@ -833,8 +846,6 @@ function getNotesForWeek(week: number, isRecovery: boolean, profile: UserProfile
   if (week === 1) {
     return 'Focus on learning the movements and establishing good habits this week.';
   }
-  
-  // Race week check removed - handled by caller
   
   return 'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.';
 }

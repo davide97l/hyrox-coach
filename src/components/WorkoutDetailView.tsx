@@ -399,16 +399,14 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true }: Wo
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        {showBackButton && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onBack}
-            className="shrink-0 h-9 w-9"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onBack}
+          className="shrink-0 h-9 w-9"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
         
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground uppercase tracking-wider">

@@ -42,6 +42,8 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.daysLeft': '{n} days left',
     'plans.completed': 'Completed',
     'plans.raceDay': 'Race Day!',
+    'plans.archive': 'Archive',
+    'plans.archiveEmpty': 'No completed plans yet',
     
     // Workouts
     'workouts.title': "Today's Workout",
@@ -419,6 +421,8 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.daysLeft': '还剩 {n} 天',
     'plans.completed': '已完成',
     'plans.raceDay': '比赛日!',
+    'plans.archive': '历史计划',
+    'plans.archiveEmpty': '暂无已完成的计划',
     
     // Workouts
     'workouts.title': '今日训练',

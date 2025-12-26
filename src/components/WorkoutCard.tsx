@@ -85,6 +85,15 @@ const dayMap: Record<string, string> = {
   'Sunday': 'day.sunday',
 };
 
+// Map pace guidance to translation keys
+const paceMap: Record<string, string> = {
+  'Easy (conversational)': 'run.easy',
+  'Aerobic (slightly breathless)': 'run.aerobic',
+  'Tempo (comfortably hard)': 'run.tempo',
+  'Threshold (race effort)': 'run.threshold',
+  'Anaerobic (max effort)': 'run.anaerobic',
+};
+
 export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
@@ -165,7 +174,7 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
               </div>
             </div>
             {workout.paceGuidance && (
-              <p className="text-xs font-medium text-primary">{workout.paceGuidance}</p>
+              <p className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</p>
             )}
           </div>
         </div>

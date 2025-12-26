@@ -669,11 +669,27 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   const plans: TrainingPlan[] = [];
   const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
   const startDate = startOfDay(new Date());
-  
-  // Calculate race date - race is always on Saturday
-  const raceDate = config.raceDate ? startOfDay(config.raceDate) : addDays(startDate, weeksToGenerate * 7 - 1);
-  const dayBeforeRace = addDays(raceDate, -1); // Friday - easy taper day
-  const twoDaysBeforeRace = addDays(raceDate, -2); // Thursday - rest day
+
+  // Week structure: week 1 starts today and ends Sunday; week 2+ runs Monday-Sunday
+  const startDayOfWeek = startDate.getDay(); // 0 = Sunday, 1 = Monday, ... 6 = Saturday
+  const daysInWeek1 = startDayOfWeek === 0 ? 1 : 7 - startDayOfWeek + 1; // days until and including Sunday
+
+  // Race day: Saturday of the final week (if user picked Sunday, use that weekend's Saturday)
+  const lastWeekSunday = addDays(startDate, (daysInWeek1 - 1) + (weeksToGenerate - 1) * 7);
+  const defaultRaceSaturday = addDays(lastWeekSunday, -1);
+
+  const raceDate = (() => {
+    if (config.raceDate) {
+      const selected = startOfDay(config.raceDate);
+      const day = selected.getDay();
+      if (day === 0) return addDays(selected, -1); // Sunday -> Saturday
+      return selected; // Saturday (or whatever was provided)
+    }
+    return defaultRaceSaturday;
+  })();
+
+  const dayBeforeRace = addDays(raceDate, -1); // Friday
+  const dayAfterRace = addDays(raceDate, 1); // Sunday
   
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
@@ -768,10 +784,6 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
            d1.getDate() === d2.getDate();
   };
 
-  // Calculate days in week 1 (from start date to Sunday)
-  const startDayOfWeek = startDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
-  const daysInWeek1 = startDayOfWeek === 0 ? 1 : 7 - startDayOfWeek + 1; // Days until and including Sunday
-
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
     const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.02);
@@ -806,10 +818,10 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       const day = dayNames[workoutDate.getDay()];
       let workout: Workout;
 
-      // Check if this is race day or taper days
+      // Race-week overrides (final weekend: Fri rest, Sat race, Sun rest)
       const isRaceDay = isSameDate(workoutDate, raceDate);
-      const isDayBeforeRace = isSameDate(workoutDate, dayBeforeRace);
-      const isTwoDaysBeforeRace = isSameDate(workoutDate, twoDaysBeforeRace);
+      const isDayBeforeRace = isSameDate(workoutDate, dayBeforeRace); // Friday
+      const isDayAfterRace = isSameDate(workoutDate, dayAfterRace); // Sunday
 
       if (isRaceDay) {
         // Race day workout
@@ -826,21 +838,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           blocks: raceData.blocks,
         };
       } else if (isDayBeforeRace) {
-        // Friday - Easy taper day before race
-        const taperData = buildTaperWorkout('easy-taper', trainingPaces);
-        workout = {
-          id: `w${week}-${dayOffset + 1}`,
-          day,
-          date: workoutDate,
-          type: 'run',
-          title: taperData.title,
-          duration: 30,
-          description: taperData.description,
-          intensity: 'low',
-          blocks: taperData.blocks,
-        };
-      } else if (isTwoDaysBeforeRace) {
-        // Thursday - Rest day two days before race
+        // Friday - Rest day before race
         const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
@@ -852,6 +850,27 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           description: taperData.description,
           intensity: 'low',
           blocks: taperData.blocks,
+        };
+      } else if (isDayAfterRace) {
+        // Sunday - Rest day after race
+        workout = {
+          id: `w${week}-${dayOffset + 1}`,
+          day,
+          date: workoutDate,
+          type: 'rest',
+          title: 'Rest Day',
+          duration: 0,
+          description: 'Complete rest for optimal recovery',
+          intensity: 'low',
+          blocks: [
+            {
+              name: 'Rest & Recovery',
+              steps: [
+                { name: 'Complete rest', notes: 'No structured training. Focus on sleep, nutrition, and hydration.' },
+                { name: 'Optional light walking', duration: '20-30 min', notes: 'Only if you feel restless' },
+              ],
+            },
+          ],
         };
       } else if (workoutType === 'rest') {
         workout = {

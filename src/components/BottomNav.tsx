@@ -12,10 +12,10 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const { t } = useLanguage();
 
   const tabs: { id: TabType; icon: React.ReactNode; label: string }[] = [
-    { id: 'profile', icon: <User className="w-5 h-5" />, label: t('nav.profile') },
-    { id: 'plans', icon: <ClipboardList className="w-5 h-5" />, label: t('nav.plans') },
     { id: 'workouts', icon: <Dumbbell className="w-5 h-5" />, label: t('nav.workouts') },
     { id: 'calendar', icon: <Calendar className="w-5 h-5" />, label: t('nav.calendar') },
+    { id: 'plans', icon: <ClipboardList className="w-5 h-5" />, label: t('nav.plans') },
+    { id: 'profile', icon: <User className="w-5 h-5" />, label: t('nav.profile') },
   ];
 
   return (

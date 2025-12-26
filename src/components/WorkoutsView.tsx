@@ -198,27 +198,27 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
                 className="cursor-pointer"
                 onClick={() => setSelectedWorkout(currentWorkout)}
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div>
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex-1 min-w-0">
                     <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium mb-2 ${
                       currentWorkout.type === 'run' ? 'bg-blue-500/20 text-blue-400' :
                       currentWorkout.type === 'strength' ? 'bg-orange-500/20 text-orange-400' :
                       currentWorkout.type === 'hyrox-specific' ? 'bg-primary/20 text-primary' :
                       'bg-green-500/20 text-green-400'
                     }`}>
-                      {currentWorkout.type.replace('-', ' ')}
+                      {t(`workoutType.${currentWorkout.type}`)}
                     </span>
-                    <h3 className="font-heading text-xl text-foreground">
-                      {t(`workout.${currentWorkout.title.toLowerCase().replace(/ /g, '')}`) || currentWorkout.title}
+                    <h3 className="font-heading text-lg text-foreground leading-tight">
+                      {currentWorkout.title}
                     </h3>
                   </div>
-                  <span className="text-2xl font-bold text-primary">
-                    {currentWorkout.duration}<span className="text-sm font-normal ml-1">{t('workout.min')}</span>
+                  <span className="text-xl font-bold text-primary shrink-0">
+                    {currentWorkout.duration}<span className="text-sm font-normal ml-0.5">{t('workout.min')}</span>
                   </span>
                 </div>
                 
-                <p className="text-muted-foreground mb-4">
-                  {t(`desc.${currentWorkout.description.toLowerCase().replace(/ /g, '')}`) || currentWorkout.description}
+                <p className="text-sm text-muted-foreground mb-4">
+                  {currentWorkout.description}
                 </p>
 
                 <div className="flex items-center justify-between">

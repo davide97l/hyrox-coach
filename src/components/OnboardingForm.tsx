@@ -110,13 +110,13 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       className="space-y-6"
     >
       {/* Gender */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <User className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <User className="w-3.5 h-3.5 text-primary" />
           {t('form.gender')}
         </Label>
         <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
-          <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
+          <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -127,10 +127,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       </motion.div>
 
       {/* Hyrox PBs */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-3">
-          <Label htmlFor="hyroxOpenPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Timer className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="grid grid-cols-1 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="hyroxOpenPB" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Timer className="w-3.5 h-3.5 text-primary" />
             {t('form.hyroxOpenPB')}
           </Label>
           <Input
@@ -138,12 +138,12 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             value={hyroxOpenPB}
             onChange={(e) => setHyroxOpenPB(e.target.value)}
             placeholder={t('form.hyroxPB.placeholder')}
-            className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
+            className="h-12 bg-secondary/50 border-border/50 text-base placeholder:text-muted-foreground/50"
           />
         </div>
-        <div className="space-y-3">
-          <Label htmlFor="hyroxProPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Timer className="w-4 h-4 text-primary" />
+        <div className="space-y-2">
+          <Label htmlFor="hyroxProPB" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Timer className="w-3.5 h-3.5 text-primary" />
             {t('form.hyroxProPB')}
           </Label>
           <Input
@@ -151,7 +151,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             value={hyroxProPB}
             onChange={(e) => setHyroxProPB(e.target.value)}
             placeholder={t('form.hyroxPB.placeholder')}
-            className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
+            className="h-12 bg-secondary/50 border-border/50 text-base placeholder:text-muted-foreground/50"
           />
         </div>
       </motion.div>
@@ -159,45 +159,45 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       {/* Running PBs (Collapsible) */}
       <motion.div variants={itemVariants}>
         <Collapsible open={showRunningPBs} onOpenChange={setShowRunningPBs}>
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
-            <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               {t('form.runningPBs')}
             </span>
-            <ChevronDown className={`w-5 h-5 text-primary transition-transform ${showRunningPBs ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-primary transition-transform ${showRunningPBs ? 'rotate-180' : ''}`} />
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-4 space-y-4">
-            <p className="text-xs text-muted-foreground mb-4">
+          <CollapsibleContent className="pt-3 space-y-3">
+            <p className="text-xs text-muted-foreground">
               {t('form.runningPBs.help')}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="1km" className="text-sm text-muted-foreground">{t('form.runningPBs.1km')}</Label>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="1km" className="text-xs text-muted-foreground">{t('form.runningPBs.1km')}</Label>
                 <Input
                   id="1km"
                   value={oneKmPB}
                   onChange={(e) => setOneKmPB(e.target.value)}
-                  placeholder="e.g. 3:45"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="3:45"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="5km" className="text-sm text-muted-foreground">{t('form.runningPBs.5km')}</Label>
+              <div className="space-y-1">
+                <Label htmlFor="5km" className="text-xs text-muted-foreground">{t('form.runningPBs.5km')}</Label>
                 <Input
                   id="5km"
                   value={fiveKmPB}
                   onChange={(e) => setFiveKmPB(e.target.value)}
-                  placeholder="e.g. 22:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="22:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="10km" className="text-sm text-muted-foreground">{t('form.runningPBs.10km')}</Label>
+              <div className="space-y-1">
+                <Label htmlFor="10km" className="text-xs text-muted-foreground">{t('form.runningPBs.10km')}</Label>
                 <Input
                   id="10km"
                   value={tenKmPB}
                   onChange={(e) => setTenKmPB(e.target.value)}
-                  placeholder="e.g. 46:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="46:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
             </div>
@@ -208,87 +208,87 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       {/* Station Times (Collapsible) */}
       <motion.div variants={itemVariants}>
         <Collapsible open={showStationTimes} onOpenChange={setShowStationTimes}>
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
-            <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               {t('form.stationTimes')}
             </span>
-            <ChevronDown className={`w-5 h-5 text-primary transition-transform ${showStationTimes ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-primary transition-transform ${showStationTimes ? 'rotate-180' : ''}`} />
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-4 space-y-4">
-            <p className="text-xs text-muted-foreground mb-4">
+          <CollapsibleContent className="pt-3 space-y-3">
+            <p className="text-xs text-muted-foreground">
               {t('form.stationTimes.help')}
             </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.skiErg')}</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.skiErg')}</Label>
                 <Input
                   value={skiErg}
                   onChange={(e) => setSkiErg(e.target.value)}
-                  placeholder="e.g. 4:30"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="4:30"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.sledPush')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.sledPush')}</Label>
                 <Input
                   value={sledPush}
                   onChange={(e) => setSledPush(e.target.value)}
-                  placeholder="e.g. 2:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="2:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.sledPull')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.sledPull')}</Label>
                 <Input
                   value={sledPull}
                   onChange={(e) => setSledPull(e.target.value)}
-                  placeholder="e.g. 2:15"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="2:15"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.burpeeBroadJump')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.burpeeBroadJump')}</Label>
                 <Input
                   value={burpeeBroadJump}
                   onChange={(e) => setBurpeeBroadJump(e.target.value)}
-                  placeholder="e.g. 5:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="5:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.rowing')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.rowing')}</Label>
                 <Input
                   value={rowing}
                   onChange={(e) => setRowing(e.target.value)}
-                  placeholder="e.g. 4:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="4:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.farmersCarry')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.farmersCarry')}</Label>
                 <Input
                   value={farmersCarry}
                   onChange={(e) => setFarmersCarry(e.target.value)}
-                  placeholder="e.g. 2:30"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="2:30"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.lunges')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.lunges')}</Label>
                 <Input
                   value={lunges}
                   onChange={(e) => setLunges(e.target.value)}
-                  placeholder="e.g. 6:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="6:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">{t('form.station.wallBalls')}</Label>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{t('form.station.wallBalls')}</Label>
                 <Input
                   value={wallBalls}
                   onChange={(e) => setWallBalls(e.target.value)}
-                  placeholder="e.g. 4:00"
-                  className="h-12 bg-secondary/50 border-border/50"
+                  placeholder="4:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
                 />
               </div>
             </div>
@@ -297,7 +297,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <Button type="submit" variant="hero" size="lg" className="w-full h-14 text-lg font-heading">
+        <Button type="submit" variant="hero" size="lg" className="w-full h-12 text-base font-heading">
           {t('form.continue')}
         </Button>
       </motion.div>

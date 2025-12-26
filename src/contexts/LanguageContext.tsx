@@ -69,6 +69,9 @@ const translations: Record<Language, Record<string, string>> = {
     'form.selectWeeks': 'Select weeks',
     'form.selectRaceDate': 'Pick race date',
     'form.weeksRange': 'Between 3 and 16 weeks',
+    'form.weekendsOnly': 'Weekends only',
+    'form.raceLocation': 'Race Location (Optional)',
+    'form.raceLocation.placeholder': 'e.g. Dubai, Hong Kong, London',
     'form.hyroxOpenPB': 'Hyrox Open PB (Optional)',
     'form.hyroxProPB': 'Hyrox Pro PB (Optional)',
     'form.hyroxPB.placeholder': 'e.g. 75:30 (mm:ss)',
@@ -171,6 +174,13 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.hyroxStrength': 'Hyrox Functional Strength',
     'workout.activeRecovery': 'Active Recovery',
     'workout.restDay': 'Rest Day',
+    
+    // Workout Types
+    'workoutType.run': 'Run',
+    'workoutType.strength': 'Strength',
+    'workoutType.hyrox-specific': 'Hyrox',
+    'workoutType.recovery': 'Recovery',
+    'workoutType.rest': 'Rest',
     
     // Workout Descriptions
     'desc.zone2': 'Zone 2 aerobic maintenance',
@@ -297,6 +307,9 @@ const translations: Record<Language, Record<string, string>> = {
     'form.selectWeeks': '选择周数',
     'form.selectRaceDate': '选择比赛日期',
     'form.weeksRange': '3到16周之间',
+    'form.weekendsOnly': '仅限周末',
+    'form.raceLocation': '比赛地点 (可选)',
+    'form.raceLocation.placeholder': '例如：迪拜、香港、伦敦',
     'form.hyroxOpenPB': 'Hyrox Open 个人最佳 (可选)',
     'form.hyroxProPB': 'Hyrox Pro 个人最佳 (可选)',
     'form.hyroxPB.placeholder': '例如 75:30 (分:秒)',
@@ -399,6 +412,13 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.hyroxStrength': 'Hyrox 功能性力量',
     'workout.activeRecovery': '积极恢复',
     'workout.restDay': '休息日',
+    
+    // Workout Types
+    'workoutType.run': '跑步',
+    'workoutType.strength': '力量',
+    'workoutType.hyrox-specific': 'Hyrox',
+    'workoutType.recovery': '恢复',
+    'workoutType.rest': '休息',
     
     // Workout Descriptions
     'desc.zone2': '区域2有氧维持',

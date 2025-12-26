@@ -34,6 +34,7 @@ export interface TrainingPlanConfig {
   weeklyAvailability: WeeklyAvailability;
   weeksUntilRace?: number;
   raceDate?: Date;
+  raceLocation?: string; // Optional city/location name
 }
 
 export interface WorkoutStep {

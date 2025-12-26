@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { addWeeks } from 'date-fns';
+import { addDays, startOfDay } from 'date-fns';
 import { HeroSection } from '@/components/HeroSection';
 import { OnboardingForm } from '@/components/OnboardingForm';
 import { BottomNav, TabType } from '@/components/BottomNav';
@@ -78,23 +78,39 @@ const Index = () => {
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {
     if (!profile) return;
-    
-    const weeks = generateTrainingPlan(profile, config);
-    const startDate = new Date();
-    const raceDate = config.raceDate || addWeeks(startDate, config.weeksUntilRace || 12);
-    
+
+    const startDate = startOfDay(new Date());
+    const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
+
+    // Week structure matches generator: week 1 starts today and ends Sunday; week 2+ runs Monday-Sunday
+    const startDayOfWeek = startDate.getDay();
+    const daysInWeek1 = startDayOfWeek === 0 ? 1 : 7 - startDayOfWeek + 1;
+    const lastWeekSunday = addDays(startDate, (daysInWeek1 - 1) + (weeksToGenerate - 1) * 7);
+    const defaultRaceSaturday = addDays(lastWeekSunday, -1);
+
+    const raceDate = (() => {
+      if (config.raceDate) {
+        const selected = startOfDay(config.raceDate);
+        return selected.getDay() === 0 ? addDays(selected, -1) : selected; // Sunday -> Saturday
+      }
+      return defaultRaceSaturday;
+    })();
+
+    const normalizedConfig: TrainingPlanConfig = { ...config, raceDate };
+    const weeks = generateTrainingPlan(profile, normalizedConfig);
+
     // Generate plan name: Hyrox (category) (city_name) (Year) or Hyrox (category) (Year)
     const year = raceDate.getFullYear();
-    const categoryLabel = config.category === 'pro' ? 'Pro' : 'Open';
-    const planName = config.raceLocation 
-      ? `Hyrox ${categoryLabel} ${config.raceLocation} ${year}`
+    const categoryLabel = normalizedConfig.category === 'pro' ? 'Pro' : 'Open';
+    const planName = normalizedConfig.raceLocation 
+      ? `Hyrox ${categoryLabel} ${normalizedConfig.raceLocation} ${year}`
       : `Hyrox ${categoryLabel} ${year}`;
-    
+
     const newPlan: SavedTrainingPlan = {
       id: `plan-${Date.now()}`,
       name: planName,
-      createdAt: new Date(),
-      config,
+      createdAt: startDate,
+      config: normalizedConfig,
       weeks,
       startDate,
       raceDate,

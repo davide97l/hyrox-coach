@@ -136,30 +136,31 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
         </span>
       </div>
 
-      <div className="flex items-start justify-between gap-3 mt-1">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+      <div className="flex flex-col gap-2 mt-1">
+        <div className="flex items-start gap-3">
           <div className={cn('p-2 rounded-lg flex-shrink-0', config.bg)}>
             <Icon className={cn('w-5 h-5', config.color)} />
           </div>
           <div className="space-y-0.5 min-w-0 flex-1">
-            <h4 className="font-heading text-base text-foreground truncate">{translateTitle(workout.title)}</h4>
-            <p className="text-xs text-muted-foreground line-clamp-2">{translateDescription(workout.description)}</p>
+            <div className="flex items-start justify-between gap-2">
+              <h4 className="font-heading text-base text-foreground leading-tight">{translateTitle(workout.title)}</h4>
+              {workout.duration > 0 && (
+                <div className="flex items-center gap-1 text-muted-foreground flex-shrink-0">
+                  <Timer className="w-3.5 h-3.5" />
+                  <span className="text-xs font-medium">{workout.duration}{t('workout.min')}</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-muted-foreground">{translateDescription(workout.description)}</p>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <div className={cn('w-1.5 h-1.5 rounded-full', intensityStyle.color)} />
+                <span className="text-[10px] text-muted-foreground whitespace-nowrap">{intensityLabels[workout.intensity]}</span>
+              </div>
+            </div>
             {workout.paceGuidance && (
               <p className="text-xs font-medium text-primary">{workout.paceGuidance}</p>
             )}
-          </div>
-        </div>
-
-        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-          {workout.duration > 0 && (
-            <div className="flex items-center gap-1 text-muted-foreground">
-              <Timer className="w-3.5 h-3.5" />
-              <span className="text-xs font-medium">{workout.duration}{t('workout.min')}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-1">
-            <div className={cn('w-1.5 h-1.5 rounded-full', intensityStyle.color)} />
-            <span className="text-[10px] text-muted-foreground">{intensityLabels[workout.intensity]}</span>
           </div>
         </div>
       </div>

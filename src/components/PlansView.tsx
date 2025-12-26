@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
-import { SavedTrainingPlan, TrainingPlanConfig, UserProfile, TrainingPlan } from '@/types/training';
+import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Plus, Calendar, Trash2, Check } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Plus, Calendar, Trash2, Check, Trophy } from 'lucide-react';
 
 interface PlansViewProps {
   profile: UserProfile;
@@ -32,15 +33,32 @@ export function PlansView({
     setShowCreateForm(false);
   };
 
+  const calculateProgress = (plan: SavedTrainingPlan) => {
+    const today = new Date();
+    const raceDate = new Date(plan.raceDate);
+    const startDate = new Date(plan.createdAt);
+    
+    const totalDays = differenceInDays(raceDate, startDate);
+    const daysElapsed = differenceInDays(today, startDate);
+    const daysLeft = differenceInDays(raceDate, today);
+    
+    if (daysLeft <= 0) {
+      return { progress: 100, daysLeft: 0, isCompleted: true, isRaceDay: daysLeft === 0 };
+    }
+    
+    const progress = Math.min(100, Math.max(0, (daysElapsed / totalDays) * 100));
+    return { progress, daysLeft, isCompleted: false, isRaceDay: false };
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-2xl text-foreground">
+        <h2 className="font-heading text-xl text-foreground">
           {t('plans.title')}
         </h2>
         {!showCreateForm && savedPlans.length > 0 && (
-          <Button onClick={() => setShowCreateForm(true)} variant="outline" size="sm">
-            <Plus className="w-4 h-4 mr-2" />
+          <Button onClick={() => setShowCreateForm(true)} variant="outline" size="sm" className="h-8 text-xs">
+            <Plus className="w-3.5 h-3.5 mr-1.5" />
             {t('plans.new')}
           </Button>
         )}
@@ -53,9 +71,9 @@ export function PlansView({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card"
+            className="gradient-card rounded-xl border border-border/50 p-4 shadow-card"
           >
-            <h3 className="font-heading text-xl text-foreground mb-6">
+            <h3 className="font-heading text-lg text-foreground mb-4">
               {t('plans.createNew')}
             </h3>
             <PlanCreationForm 
@@ -69,63 +87,90 @@ export function PlansView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="space-y-4"
+            className="space-y-3"
           >
             {savedPlans.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <p>{t('plans.empty')}</p>
+              <div className="text-center py-10 text-muted-foreground">
+                <p className="text-sm">{t('plans.empty')}</p>
               </div>
             ) : (
-              savedPlans.map((plan) => (
-                <motion.div
-                  key={plan.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`gradient-card rounded-xl border p-4 md:p-6 shadow-card cursor-pointer transition-all ${
-                    activePlanId === plan.id 
-                      ? 'border-primary ring-2 ring-primary/20' 
-                      : 'border-border/50 hover:border-primary/50'
-                  }`}
-                  onClick={() => onSelectPlan(plan.id)}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-heading text-lg text-foreground">{plan.name}</h3>
-                        {activePlanId === plan.id && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
-                            <Check className="w-3 h-3" />
-                            {t('plans.active')}
+              savedPlans.map((plan) => {
+                const { progress, daysLeft, isCompleted, isRaceDay } = calculateProgress(plan);
+                
+                return (
+                  <motion.div
+                    key={plan.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`gradient-card rounded-xl border p-4 shadow-card cursor-pointer transition-all ${
+                      activePlanId === plan.id 
+                        ? 'border-primary ring-2 ring-primary/20' 
+                        : 'border-border/50 hover:border-primary/50'
+                    }`}
+                    onClick={() => onSelectPlan(plan.id)}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-heading text-base text-foreground truncate">{plan.name}</h3>
+                          {activePlanId === plan.id && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
+                              <Check className="w-3 h-3" />
+                              {t('plans.active')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5" />
+                            {format(new Date(plan.raceDate), 'MMM d, yyyy')}
                           </span>
-                        )}
+                          <span>
+                            {plan.weeks.length} {t('plans.weeksLabel')}
+                          </span>
+                          <span className="capitalize">
+                            {plan.config.category}
+                          </span>
+                        </div>
+                        
+                        {/* Progress Section */}
+                        <div className="mt-3 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">{t('plans.progress')}</span>
+                            {isRaceDay ? (
+                              <span className="flex items-center gap-1 text-primary font-medium">
+                                <Trophy className="w-3 h-3" />
+                                {t('plans.raceDay')}
+                              </span>
+                            ) : isCompleted ? (
+                              <span className="text-green-500 font-medium">{t('plans.completed')}</span>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {t('plans.daysLeft', { n: daysLeft })}
+                              </span>
+                            )}
+                          </div>
+                          <Progress 
+                            value={progress} 
+                            className="h-2"
+                          />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {format(plan.raceDate, 'PPP')}
-                        </span>
-                        <span>
-                          {plan.weeks.length} {t('plans.weeksLabel')}
-                        </span>
-                        <span className="capitalize">
-                          {plan.config.category}
-                        </span>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeletePlan(plan.id);
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeletePlan(plan.id);
-                      }}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </motion.div>
-              ))
+                  </motion.div>
+                );
+              })
             )}
           </motion.div>
         )}

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { format, addWeeks, differenceInWeeks, startOfDay } from 'date-fns';
+import { format, addWeeks, differenceInWeeks, startOfDay, isWeekend, getDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TrainingPlanConfig, WeeklyAvailability, HyroxCategory } from '@/types/training';
-import { Trophy, Calendar as CalendarIcon, Dumbbell } from 'lucide-react';
+import { Trophy, Calendar as CalendarIcon, Dumbbell, MapPin } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   const [weeklyAvailability, setWeeklyAvailability] = useState<WeeklyAvailability>(4);
   const [weeksUntilRace, setWeeksUntilRace] = useState<string>('');
   const [raceDate, setRaceDate] = useState<Date | undefined>();
+  const [raceLocation, setRaceLocation] = useState<string>('');
   const [inputMode, setInputMode] = useState<'weeks' | 'date'>('weeks');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,6 +50,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       weeklyAvailability,
       weeksUntilRace: finalWeeks,
       raceDate: finalRaceDate,
+      raceLocation: raceLocation.trim() || undefined,
     });
   };
 
@@ -78,6 +81,16 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   const minDate = addWeeks(startOfDay(new Date()), 3);
   const maxDate = addWeeks(startOfDay(new Date()), 16);
 
+  // Only allow weekends (Saturday = 6, Sunday = 0)
+  const isWeekendDay = (date: Date): boolean => {
+    const day = getDay(date);
+    return day === 0 || day === 6;
+  };
+
+  const disableNonWeekendDates = (date: Date): boolean => {
+    return date < minDate || date > maxDate || !isWeekendDay(date);
+  };
+
   return (
     <motion.form
       onSubmit={handleSubmit}
@@ -87,13 +100,13 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       className="space-y-6"
     >
       {/* Category */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <Trophy className="w-3.5 h-3.5 text-primary" />
           {t('form.category')}
         </Label>
         <Select value={category} onValueChange={(v) => setCategory(v as HyroxCategory)}>
-          <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
+          <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -104,13 +117,13 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       </motion.div>
 
       {/* Training Days */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <Dumbbell className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <Dumbbell className="w-3.5 h-3.5 text-primary" />
           {t('form.trainingDays')}
         </Label>
         <Select value={String(weeklyAvailability)} onValueChange={(v) => setWeeklyAvailability(Number(v) as WeeklyAvailability)}>
-          <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
+          <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -124,19 +137,19 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       </motion.div>
 
       {/* Race Date Input Mode Toggle */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <CalendarIcon className="w-4 h-4 text-primary" />
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <CalendarIcon className="w-3.5 h-3.5 text-primary" />
           {t('form.raceDate')}
         </Label>
         
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2 mb-3">
           <Button
             type="button"
             variant={inputMode === 'weeks' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setInputMode('weeks')}
-            className="flex-1"
+            className="flex-1 h-9 text-sm"
           >
             {t('form.weeksMode')}
           </Button>
@@ -145,7 +158,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
             variant={inputMode === 'date' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setInputMode('date')}
-            className="flex-1"
+            className="flex-1 h-9 text-sm"
           >
             {t('form.dateMode')}
           </Button>
@@ -153,7 +166,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
 
         {inputMode === 'weeks' ? (
           <Select value={weeksUntilRace} onValueChange={setWeeksUntilRace}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
+            <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
               <SelectValue placeholder={t('form.selectWeeks')} />
             </SelectTrigger>
             <SelectContent>
@@ -170,7 +183,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
               <Button
                 variant="outline"
                 className={cn(
-                  "w-full h-14 justify-start text-left font-normal bg-secondary/50 border-border/50",
+                  "w-full h-12 justify-start text-left font-normal bg-secondary/50 border-border/50",
                   !raceDate && "text-muted-foreground"
                 )}
               >
@@ -183,7 +196,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
                 mode="single"
                 selected={raceDate}
                 onSelect={setRaceDate}
-                disabled={(date) => date < minDate || date > maxDate}
+                disabled={disableNonWeekendDates}
                 initialFocus
                 className={cn("p-3 pointer-events-auto")}
               />
@@ -192,13 +205,28 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         )}
         
         <p className="text-xs text-muted-foreground">
-          {t('form.weeksRange')}
+          {t('form.weeksRange')} • {t('form.weekendsOnly')}
         </p>
       </motion.div>
 
-      <motion.div variants={itemVariants} className="flex gap-3">
+      {/* Race Location (Optional) */}
+      <motion.div variants={itemVariants} className="space-y-3">
+        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-primary" />
+          {t('form.raceLocation')}
+        </Label>
+        <Input
+          type="text"
+          value={raceLocation}
+          onChange={(e) => setRaceLocation(e.target.value)}
+          placeholder={t('form.raceLocation.placeholder')}
+          className="h-14 bg-secondary/50 border-border/50"
+        />
+      </motion.div>
+
+      <motion.div variants={itemVariants} className="flex gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" size="lg" className="flex-1 h-14" onClick={onCancel}>
+          <Button type="button" variant="outline" size="lg" className="flex-1 h-12" onClick={onCancel}>
             {t('form.cancel')}
           </Button>
         )}
@@ -206,7 +234,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
           type="submit" 
           variant="hero" 
           size="lg" 
-          className="flex-1 h-14 text-lg font-heading"
+          className="flex-1 h-12 text-base font-heading"
           disabled={!isValid()}
         >
           {t('form.generatePlan')}

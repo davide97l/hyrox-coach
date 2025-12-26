@@ -83,9 +83,16 @@ const Index = () => {
     const startDate = new Date();
     const raceDate = config.raceDate || addWeeks(startDate, config.weeksUntilRace || 12);
     
+    // Generate plan name: Hyrox (category) (city_name) (Year) or Hyrox (category) (Year)
+    const year = raceDate.getFullYear();
+    const categoryLabel = config.category === 'pro' ? 'Pro' : 'Open';
+    const planName = config.raceLocation 
+      ? `Hyrox ${categoryLabel} ${config.raceLocation} ${year}`
+      : `Hyrox ${categoryLabel} ${year}`;
+    
     const newPlan: SavedTrainingPlan = {
       id: `plan-${Date.now()}`,
-      name: `${config.category.toUpperCase()} - ${config.weeksUntilRace}w`,
+      name: planName,
       createdAt: new Date(),
       config,
       weeks,
@@ -115,12 +122,12 @@ const Index = () => {
         </div>
 
         <header className="relative z-10 border-b border-border/50">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="container mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
-                <Flame className="w-5 h-5 text-primary-foreground" />
+              <div className="w-9 h-9 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
+                <Flame className="w-4 h-4 text-primary-foreground" />
               </div>
-              <span className="font-heading text-xl text-foreground">{t('app.name')}</span>
+              <span className="font-heading text-lg text-foreground">{t('app.name')}</span>
             </div>
             <LanguageToggle />
           </div>
@@ -151,14 +158,11 @@ const Index = () => {
       </div>
 
       <header className="relative z-10 border-b border-border/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
-              <Flame className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-heading text-xl text-foreground">{t('app.name')}</span>
+        <div className="container mx-auto px-4 py-3 flex items-center gap-2">
+          <div className="w-9 h-9 rounded-lg gradient-hero flex items-center justify-center shadow-glow">
+            <Flame className="w-4 h-4 text-primary-foreground" />
           </div>
-          <LanguageToggle />
+          <span className="font-heading text-lg text-foreground">{t('app.name')}</span>
         </div>
       </header>
 

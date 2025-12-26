@@ -41,6 +41,9 @@ const titleMap: Record<string, string> = {
   'Run': 'workout.run',
   'Strength Training': 'workout.strengthTraining',
   'Hyrox Training': 'workout.hyroxTraining',
+  'Race Day': 'workout.raceDay',
+  'Pre-Race Rest': 'workout.preRaceRest',
+  'Easy Taper Run': 'workout.easyTaper',
 };
 
 // Map descriptions to translation keys
@@ -66,6 +69,9 @@ const descriptionMap: Record<string, string> = {
   'Running workout': 'desc.running',
   'General strength work': 'desc.generalStrength',
   'Mixed Hyrox workout': 'desc.mixedHyrox',
+  'Give it your all - this is what you trained for!': 'desc.raceDay',
+  'Complete rest - save energy for race day': 'desc.preRaceRest',
+  'Light movement to stay fresh for race day': 'desc.easyTaper',
 };
 
 // Map day names

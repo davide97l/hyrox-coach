@@ -191,6 +191,9 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.run': 'Run',
     'workout.strengthTraining': 'Strength Training',
     'workout.hyroxTraining': 'Hyrox Training',
+    'workout.raceDay': 'Race Day',
+    'workout.preRaceRest': 'Pre-Race Rest',
+    'workout.easyTaper': 'Easy Taper Run',
     
     // Workout Types
     'workoutType.run': 'Run',
@@ -221,6 +224,9 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.running': 'Running workout',
     'desc.generalStrength': 'General strength work',
     'desc.mixedHyrox': 'Mixed Hyrox workout',
+    'desc.raceDay': 'Give it your all - this is what you trained for!',
+    'desc.preRaceRest': 'Complete rest - save energy for race day',
+    'desc.easyTaper': 'Light movement to stay fresh for race day',
     
     // Block Names
     'block.warmup': 'Warm-up',
@@ -235,6 +241,12 @@ const translations: Record<Language, Record<string, string>> = {
     'block.racePace': 'Main Set - Race Pace Work',
     'block.circuit': 'Main Set - Circuit',
     'block.enduranceMix': 'Main Set - Endurance Mix',
+    'block.preRaceWarmup': 'Pre-Race Warm-up',
+    'block.race': 'Race',
+    'block.postRaceCooldown': 'Post-Race Cool-down',
+    'block.raceStrategy': 'Race Strategy Tips',
+    'block.restDay': 'Rest Day',
+    'block.easySession': 'Easy Session',
     
     // Exercise/Step Names
     'step.easyJog': 'Easy jog',
@@ -556,6 +568,9 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.run': '跑步',
     'workout.strengthTraining': '力量训练',
     'workout.hyroxTraining': 'Hyrox 训练',
+    'workout.raceDay': '比赛日',
+    'workout.preRaceRest': '赛前休息',
+    'workout.easyTaper': '赛前轻松跑',
     
     // Workout Types
     'workoutType.run': '跑步',
@@ -586,6 +601,9 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.running': '跑步训练',
     'desc.generalStrength': '一般力量训练',
     'desc.mixedHyrox': '混合Hyrox训练',
+    'desc.raceDay': '全力以赴 - 这就是你训练的目标！',
+    'desc.preRaceRest': '完全休息 - 为比赛日储备能量',
+    'desc.easyTaper': '轻松活动保持比赛日状态',
     
     // Block Names
     'block.warmup': '热身',
@@ -600,6 +618,12 @@ const translations: Record<Language, Record<string, string>> = {
     'block.racePace': '主训练 - 比赛配速',
     'block.circuit': '主训练 - 循环',
     'block.enduranceMix': '主训练 - 耐力混合',
+    'block.preRaceWarmup': '赛前热身',
+    'block.race': '比赛',
+    'block.postRaceCooldown': '赛后放松',
+    'block.raceStrategy': '比赛策略提示',
+    'block.restDay': '休息日',
+    'block.easySession': '轻松训练',
     
     // Exercise/Step Names
     'step.easyJog': '轻松慢跑',

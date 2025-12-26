@@ -123,6 +123,15 @@ const blockNameMap: Record<string, string> = {
   'Easy Session': 'block.easySession',
 };
 
+// Map pace to translation keys
+const paceMap: Record<string, string> = {
+  'Easy (conversational)': 'run.easy',
+  'Aerobic (slightly breathless)': 'run.aerobic',
+  'Tempo (comfortably hard)': 'run.tempo',
+  'Threshold (race effort)': 'run.threshold',
+  'Anaerobic (max effort)': 'run.anaerobic',
+};
+
 // Map notes to translation keys
 const noteMap: Record<string, string> = {
   'Leg swings, high knees, butt kicks': 'note.legSwings',
@@ -304,7 +313,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
           )}
           {step.pace && (
             <span className="text-primary font-medium">
-              @ {step.pace}
+              @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
             </span>
           )}
           {step.rest && (

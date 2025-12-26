@@ -146,13 +146,13 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
           {t('form.raceDate')}
         </Label>
         
-        <div className="flex gap-2 mb-3">
+        <div className="grid grid-cols-2 gap-2 mb-3">
           <Button
             type="button"
             variant={inputMode === 'weeks' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setInputMode('weeks')}
-            className="flex-1 h-9 text-sm"
+            className="h-9 text-xs sm:text-sm px-2"
           >
             {t('form.weeksMode')}
           </Button>
@@ -161,7 +161,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
             variant={inputMode === 'date' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setInputMode('date')}
-            className="flex-1 h-9 text-sm"
+            className="h-9 text-xs sm:text-sm px-2"
           >
             {t('form.dateMode')}
           </Button>
@@ -227,9 +227,9 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         />
       </motion.div>
 
-      <motion.div variants={itemVariants} className="flex gap-2 pt-2">
+      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" size="lg" className="flex-1 h-12" onClick={onCancel}>
+          <Button type="button" variant="outline" size="lg" className="h-12 text-sm" onClick={onCancel}>
             {t('form.cancel')}
           </Button>
         )}
@@ -237,7 +237,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
           type="submit" 
           variant="hero" 
           size="lg" 
-          className="flex-1 h-12 text-base font-heading"
+          className={cn("h-12 text-sm font-heading", !onCancel && "col-span-2")}
           disabled={!isValid()}
         >
           {t('form.generatePlan')}

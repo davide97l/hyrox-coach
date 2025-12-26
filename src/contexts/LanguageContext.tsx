@@ -5,7 +5,7 @@ export type Language = 'en' | 'zh';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }
 
 const translations: Record<Language, Record<string, string>> = {
@@ -38,6 +38,10 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.empty': 'No training plans yet. Create one to get started!',
     'plans.active': 'Active',
     'plans.weeksLabel': 'weeks',
+    'plans.progress': 'Progress',
+    'plans.daysLeft': '{n} days left',
+    'plans.completed': 'Completed',
+    'plans.raceDay': 'Race Day!',
     
     // Workouts
     'workouts.title': "Today's Workout",
@@ -107,6 +111,7 @@ const translations: Record<Language, Record<string, string>> = {
     'week.label': 'Week',
     'week.total': 'min total',
     'week.workoutsCount': 'workouts',
+    'week.unit': 'Week',
     
     // Week Focus
     'focus.base': 'Base Building',
@@ -128,6 +133,13 @@ const translations: Record<Language, Record<string, string>> = {
     'day.friday': 'Friday',
     'day.saturday': 'Saturday',
     'day.sunday': 'Sunday',
+    'day.mon': 'Mon',
+    'day.tue': 'Tue',
+    'day.wed': 'Wed',
+    'day.thu': 'Thu',
+    'day.fri': 'Fri',
+    'day.sat': 'Sat',
+    'day.sun': 'Sun',
     
     // Workout Card
     'workout.sections': '{n} sections',
@@ -147,6 +159,8 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.moderate': 'Moderate',
     'intensity.high': 'High',
     'intensity.max': 'Max',
+    'intensity.easy': 'Easy',
+    'intensity.hard': 'Hard',
     
     // Run Intensity Labels
     'run.easy': 'Easy (conversational)',
@@ -174,6 +188,9 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.hyroxStrength': 'Hyrox Functional Strength',
     'workout.activeRecovery': 'Active Recovery',
     'workout.restDay': 'Rest Day',
+    'workout.run': 'Run',
+    'workout.strengthTraining': 'Strength Training',
+    'workout.hyroxTraining': 'Hyrox Training',
     
     // Workout Types
     'workoutType.run': 'Run',
@@ -201,6 +218,9 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.functionalStrength': 'Race-specific functional movements',
     'desc.restore': 'Restore and regenerate',
     'desc.completeRest': 'Complete rest for optimal recovery',
+    'desc.running': 'Running workout',
+    'desc.generalStrength': 'General strength work',
+    'desc.mixedHyrox': 'Mixed Hyrox workout',
     
     // Block Names
     'block.warmup': 'Warm-up',
@@ -216,20 +236,126 @@ const translations: Record<Language, Record<string, string>> = {
     'block.circuit': 'Main Set - Circuit',
     'block.enduranceMix': 'Main Set - Endurance Mix',
     
-    // Common Exercise Terms
-    'exercise.easyJog': 'Easy jog',
-    'exercise.dynamicStretches': 'Dynamic stretches',
-    'exercise.staticStretching': 'Static stretching',
-    'exercise.run': 'Run',
-    'exercise.skiErg': 'Ski Erg',
-    'exercise.row': 'Row',
-    'exercise.sledPush': 'Sled Push',
-    'exercise.sledPull': 'Sled Pull',
-    'exercise.burpeeBroadJump': 'Burpee Broad Jumps',
-    'exercise.wallBalls': 'Wall Balls',
-    'exercise.farmersCarry': 'Farmers Carry',
-    'exercise.lunges': 'Lunges',
-    'exercise.rest': 'Rest',
+    // Exercise/Step Names
+    'step.easyJog': 'Easy jog',
+    'step.dynamicStretches': 'Dynamic stretches',
+    'step.staticStretching': 'Static stretching',
+    'step.run': 'Run',
+    'step.skiErg': 'Ski Erg',
+    'step.skiErgIntervals': 'Ski Erg intervals',
+    'step.row': 'Row',
+    'step.rowIntervals': 'Row intervals',
+    'step.sledPush': 'Sled Push',
+    'step.sledPull': 'Sled Pull',
+    'step.sledPushTechnique': 'Sled Push technique',
+    'step.burpeeBroadJump': 'Burpee Broad Jumps',
+    'step.burpeeBroadJumpPractice': 'Burpee Broad Jump practice',
+    'step.wallBalls': 'Wall Balls',
+    'step.farmersCarry': 'Farmers Carry',
+    'step.lunges': 'Lunges',
+    'step.weightedLunges': 'Weighted Lunges',
+    'step.rest': 'Rest',
+    'step.activeRecovery': 'Active recovery',
+    'step.transitionPractice': 'Transition practice',
+    'step.steadyEasyRun': 'Steady easy run',
+    'step.aerobicPaceRun': 'Aerobic pace run',
+    'step.buildToTempo': 'Build to tempo',
+    'step.tempoEffort': 'Tempo effort',
+    'step.easyFinish': 'Easy finish',
+    'step.repeats400m': '400m repeats',
+    'step.recoveryJog': 'Recovery jog between sets',
+    'step.finishers200m': '200m finishers',
+    'step.easyStart': 'Easy start',
+    'step.aerobicCruise': 'Aerobic cruise',
+    'step.progressiveFinish': 'Progressive finish',
+    'step.easyRunning': 'Easy running',
+    'step.hardSurge': 'Hard surge',
+    'step.recovery': 'Recovery',
+    'step.sprint': 'Sprint',
+    'step.repeatCycle': 'Repeat cycle',
+    'step.dynamicMobility': 'Dynamic mobility',
+    'step.movementPrep': 'Movement prep',
+    'step.easyWalkJog': 'Easy walk/jog',
+    'step.foamRolling': 'Foam rolling',
+    'step.amrap': 'AMRAP {n} min',
+    'step.restBetweenRounds': 'Rest between rounds',
+    'step.cardio': 'Cardio',
+    'step.dynamicStretching': 'Dynamic stretching',
+    'step.activation': 'Activation',
+    'step.lightCardio': 'Light cardio',
+    'step.pullUps': 'Pull-ups or Lat Pulldown',
+    'step.dumbbellBenchPress': 'Dumbbell Bench Press',
+    'step.bentOverRows': 'Bent Over Rows',
+    'step.overheadPress': 'Overhead Press',
+    'step.facePulls': 'Face Pulls',
+    'step.tricepDips': 'Tricep Dips',
+    'step.backSquats': 'Back Squats',
+    'step.romanianDeadlifts': 'Romanian Deadlifts',
+    'step.walkingLunges': 'Walking Lunges',
+    'step.boxJumps': 'Box Jumps',
+    'step.calfRaises': 'Calf Raises',
+    'step.corePlank': 'Core - Plank',
+    'step.deadlifts': 'Deadlifts',
+    'step.pushUpsBenchPress': 'Push-ups or Bench Press',
+    'step.gobletSquats': 'Goblet Squats',
+    'step.kettlebellSwings': 'Kettlebell Swings',
+    'step.powerCleans': 'Power Cleans',
+    'step.medicineBallSlams': 'Medicine Ball Slams',
+    'step.broadJumps': 'Broad Jumps',
+    'step.plyoPushups': 'Plyo Push-ups',
+    'step.coreCircuit': 'Core circuit',
+    'step.easyWalkBike': 'Easy walk or bike',
+    'step.hipOpeners': 'Hip openers',
+    'step.thoracicSpine': 'Thoracic spine mobility',
+    'step.shoulderMobility': 'Shoulder mobility',
+    
+    // Step Notes
+    'note.legSwings': 'Leg swings, high knees, butt kicks',
+    'note.holdStretch30s': 'Hold each stretch 30s',
+    'note.zone2Conversation': 'Keep heart rate in Zone 2, should be able to hold a conversation',
+    'note.slightlyFaster': 'Slightly faster than easy, controlled breathing',
+    'note.sustainableChallenging': 'Comfortably hard - sustainable but challenging',
+    'note.hardButControlled': 'Each rep should feel hard but controlled',
+    'note.startConservatively': 'Start conservatively',
+    'note.optionalBuildTempo': 'Optional: build to tempo if feeling good',
+    'note.continueAlternating': 'Continue alternating until time complete',
+    'note.hipCircles': 'Hip circles, arm circles, leg swings, torso twists',
+    'note.movementPrepExercises': '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy)',
+    'note.focusConsistentPulls': 'Focus on consistent pulls',
+    'note.paceYourself': 'Pace yourself, maintain rhythm',
+    'note.restRecover': 'Rest and recover, practice quick transitions',
+    'note.shakeOutArms': 'Shake out arms',
+    'note.racePace': 'Race pace',
+    'note.racePaceEffort': 'Race pace effort',
+    'note.unbrokenIfPossible': 'unbroken if possible',
+    'note.completeRounds': 'Complete as many rounds as possible',
+    'note.catchBreath': 'Catch breath, stay focused',
+    'note.steadyAerobic': 'Steady aerobic effort',
+    'note.targetMuscles': "Target muscles for today's session",
+    'note.lightSets': 'Light sets of main movements',
+    'note.holdStretch60s': 'Hold each stretch 30-60s',
+    'note.fullRangeMotion': 'Full range of motion',
+    'note.shoulderHealth': 'Shoulder health',
+    'note.heavyControlled': 'Heavy, controlled descent',
+    'note.feelHamstring': 'Feel the hamstring stretch',
+    'note.addWeight': 'Add weight as able',
+    'note.stepDownExplodeUp': 'Step down, explode up',
+    'note.maintainSpine': 'Maintain neutral spine',
+    'note.hipDrive': 'Hip drive',
+    'note.explosiveHipExtension': 'Explosive hip extension',
+    'note.maxHeight': 'Maximum height, step down',
+    'note.focusFormDrive': 'Focus on form and drive',
+    'note.maintainRhythm': 'Maintain rhythm',
+    'note.coreCircuitDetails': '30s plank, 30s side plank each side, 20 hollow rocks',
+    'note.keepHeartRateLow': 'Keep heart rate very low',
+    'note.hipOpenerDetails': '90/90 stretch, pigeon pose',
+    'note.thoracicDetails': 'Cat-cow, thread the needle',
+    'note.shoulderDetails': 'Wall slides, band pull-aparts',
+    'note.targetTightAreas': 'Target tight areas: quads, IT band, back',
+    'note.holdBreatheDeeply': 'Hold each stretch 60s, breathe deeply',
+    'note.rowBikeJumpRope': 'Row, bike, or jump rope',
+    'note.quadsHamsCalvesBack': 'Quads, hamstrings, calves, back',
+    'note.focusHipsShoulder': 'Focus on hips and shoulders',
     
     // Erg Paces
     'pace.steady': 'Steady pace',
@@ -238,6 +364,7 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.easyJog': 'Easy jog',
     'pace.racePace': 'Race pace effort',
     'pace.mixed': 'Mixed paces',
+    'pace.max': 'Max effort',
     
     // Footer
     'footer.message': 'Built for Hyrox athletes who train with purpose.',
@@ -276,6 +403,10 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.empty': '还没有训练计划。创建一个开始吧！',
     'plans.active': '当前',
     'plans.weeksLabel': '周',
+    'plans.progress': '进度',
+    'plans.daysLeft': '还剩 {n} 天',
+    'plans.completed': '已完成',
+    'plans.raceDay': '比赛日!',
     
     // Workouts
     'workouts.title': '今日训练',
@@ -345,6 +476,7 @@ const translations: Record<Language, Record<string, string>> = {
     'week.label': '第',
     'week.total': '分钟 总计',
     'week.workoutsCount': '次训练',
+    'week.unit': '周',
     
     // Week Focus
     'focus.base': '基础建设',
@@ -366,6 +498,13 @@ const translations: Record<Language, Record<string, string>> = {
     'day.friday': '周五',
     'day.saturday': '周六',
     'day.sunday': '周日',
+    'day.mon': '周一',
+    'day.tue': '周二',
+    'day.wed': '周三',
+    'day.thu': '周四',
+    'day.fri': '周五',
+    'day.sat': '周六',
+    'day.sun': '周日',
     
     // Workout Card
     'workout.sections': '{n} 个部分',
@@ -385,6 +524,8 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.moderate': '中等',
     'intensity.high': '高',
     'intensity.max': '最大',
+    'intensity.easy': '轻松',
+    'intensity.hard': '高强度',
     
     // Run Intensity Labels
     'run.easy': '轻松（可对话）',
@@ -412,6 +553,9 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.hyroxStrength': 'Hyrox 功能性力量',
     'workout.activeRecovery': '积极恢复',
     'workout.restDay': '休息日',
+    'workout.run': '跑步',
+    'workout.strengthTraining': '力量训练',
+    'workout.hyroxTraining': 'Hyrox 训练',
     
     // Workout Types
     'workoutType.run': '跑步',
@@ -439,6 +583,9 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.functionalStrength': '比赛专项功能性动作',
     'desc.restore': '恢复与再生',
     'desc.completeRest': '完全休息以达到最佳恢复',
+    'desc.running': '跑步训练',
+    'desc.generalStrength': '一般力量训练',
+    'desc.mixedHyrox': '混合Hyrox训练',
     
     // Block Names
     'block.warmup': '热身',
@@ -454,20 +601,126 @@ const translations: Record<Language, Record<string, string>> = {
     'block.circuit': '主训练 - 循环',
     'block.enduranceMix': '主训练 - 耐力混合',
     
-    // Common Exercise Terms
-    'exercise.easyJog': '轻松慢跑',
-    'exercise.dynamicStretches': '动态拉伸',
-    'exercise.staticStretching': '静态拉伸',
-    'exercise.run': '跑步',
-    'exercise.skiErg': '滑雪机',
-    'exercise.row': '划船机',
-    'exercise.sledPush': '雪橇推',
-    'exercise.sledPull': '雪橇拉',
-    'exercise.burpeeBroadJump': '波比跳远',
-    'exercise.wallBalls': '药球上墙',
-    'exercise.farmersCarry': '农夫走',
-    'exercise.lunges': '弓步',
-    'exercise.rest': '休息',
+    // Exercise/Step Names
+    'step.easyJog': '轻松慢跑',
+    'step.dynamicStretches': '动态拉伸',
+    'step.staticStretching': '静态拉伸',
+    'step.run': '跑步',
+    'step.skiErg': '滑雪机',
+    'step.skiErgIntervals': '滑雪机间歇',
+    'step.row': '划船机',
+    'step.rowIntervals': '划船机间歇',
+    'step.sledPush': '雪橇推',
+    'step.sledPull': '雪橇拉',
+    'step.sledPushTechnique': '雪橇推技术',
+    'step.burpeeBroadJump': '波比跳远',
+    'step.burpeeBroadJumpPractice': '波比跳远练习',
+    'step.wallBalls': '药球上墙',
+    'step.farmersCarry': '农夫走',
+    'step.lunges': '弓步',
+    'step.weightedLunges': '负重弓步',
+    'step.rest': '休息',
+    'step.activeRecovery': '积极恢复',
+    'step.transitionPractice': '转换练习',
+    'step.steadyEasyRun': '稳定轻松跑',
+    'step.aerobicPaceRun': '有氧配速跑',
+    'step.buildToTempo': '渐进到节奏',
+    'step.tempoEffort': '节奏强度',
+    'step.easyFinish': '轻松收尾',
+    'step.repeats400m': '400米重复跑',
+    'step.recoveryJog': '组间恢复慢跑',
+    'step.finishers200m': '200米冲刺',
+    'step.easyStart': '轻松开始',
+    'step.aerobicCruise': '有氧巡航',
+    'step.progressiveFinish': '渐进式收尾',
+    'step.easyRunning': '轻松跑',
+    'step.hardSurge': '高强度冲刺',
+    'step.recovery': '恢复',
+    'step.sprint': '冲刺',
+    'step.repeatCycle': '重复循环',
+    'step.dynamicMobility': '动态活动',
+    'step.movementPrep': '动作准备',
+    'step.easyWalkJog': '轻松走/慢跑',
+    'step.foamRolling': '泡沫轴放松',
+    'step.amrap': '{n}分钟尽可能多轮',
+    'step.restBetweenRounds': '组间休息',
+    'step.cardio': '有氧运动',
+    'step.dynamicStretching': '动态拉伸',
+    'step.activation': '激活',
+    'step.lightCardio': '轻度有氧',
+    'step.pullUps': '引体向上或下拉',
+    'step.dumbbellBenchPress': '哑铃卧推',
+    'step.bentOverRows': '俯身划船',
+    'step.overheadPress': '过头推举',
+    'step.facePulls': '面拉',
+    'step.tricepDips': '臂屈伸',
+    'step.backSquats': '深蹲',
+    'step.romanianDeadlifts': '罗马尼亚硬拉',
+    'step.walkingLunges': '行走弓步',
+    'step.boxJumps': '箱跳',
+    'step.calfRaises': '提踵',
+    'step.corePlank': '核心平板支撑',
+    'step.deadlifts': '硬拉',
+    'step.pushUpsBenchPress': '俯卧撑或卧推',
+    'step.gobletSquats': '高脚杯深蹲',
+    'step.kettlebellSwings': '壶铃摇摆',
+    'step.powerCleans': '翻铃',
+    'step.medicineBallSlams': '药球砸地',
+    'step.broadJumps': '立定跳远',
+    'step.plyoPushups': '爆发式俯卧撑',
+    'step.coreCircuit': '核心循环',
+    'step.easyWalkBike': '轻松走路或骑车',
+    'step.hipOpeners': '髋部伸展',
+    'step.thoracicSpine': '胸椎活动',
+    'step.shoulderMobility': '肩部活动',
+    
+    // Step Notes
+    'note.legSwings': '腿部摆动、高抬腿、踢臀跑',
+    'note.holdStretch30s': '每个拉伸保持30秒',
+    'note.zone2Conversation': '保持心率在2区，应该能够正常交谈',
+    'note.slightlyFaster': '比轻松稍快，控制呼吸',
+    'note.sustainableChallenging': '舒适但有挑战 - 可持续但具有挑战性',
+    'note.hardButControlled': '每次应感觉很难但可控',
+    'note.startConservatively': '保守开始',
+    'note.optionalBuildTempo': '可选：如果感觉好可以加速到节奏配速',
+    'note.continueAlternating': '继续交替直到时间结束',
+    'note.hipCircles': '髋部绕环、手臂绕环、腿部摆动、躯干扭转',
+    'note.movementPrepExercises': '10个徒手深蹲、10个弓步、10个俯卧撑、10个波比（轻松）',
+    'note.focusConsistentPulls': '专注于稳定的拉动',
+    'note.paceYourself': '控制节奏，保持韵律',
+    'note.restRecover': '休息恢复，练习快速转换',
+    'note.shakeOutArms': '甩动手臂放松',
+    'note.racePace': '比赛配速',
+    'note.racePaceEffort': '比赛配速强度',
+    'note.unbrokenIfPossible': '尽可能不间断',
+    'note.completeRounds': '尽可能完成更多轮',
+    'note.catchBreath': '调整呼吸，保持专注',
+    'note.steadyAerobic': '稳定有氧强度',
+    'note.targetMuscles': '针对今天训练的肌肉群',
+    'note.lightSets': '主要动作的轻量组',
+    'note.holdStretch60s': '每个拉伸保持30-60秒',
+    'note.fullRangeMotion': '全程动作范围',
+    'note.shoulderHealth': '肩部健康',
+    'note.heavyControlled': '大重量，控制下降',
+    'note.feelHamstring': '感受腘绳肌拉伸',
+    'note.addWeight': '可以的话增加重量',
+    'note.stepDownExplodeUp': '踏下，爆发向上',
+    'note.maintainSpine': '保持脊柱中立',
+    'note.hipDrive': '髋部发力',
+    'note.explosiveHipExtension': '爆发性髋部伸展',
+    'note.maxHeight': '最大高度，踏下',
+    'note.focusFormDrive': '专注于形式和驱动',
+    'note.maintainRhythm': '保持节奏',
+    'note.coreCircuitDetails': '30秒平板支撑，每侧30秒侧平板，20个空心摇摆',
+    'note.keepHeartRateLow': '保持心率很低',
+    'note.hipOpenerDetails': '90/90伸展，鸽子式',
+    'note.thoracicDetails': '猫牛式，穿针引线',
+    'note.shoulderDetails': '墙壁滑动，弹力带拉伸',
+    'note.targetTightAreas': '针对紧张区域：股四头肌、髂胫束、背部',
+    'note.holdBreatheDeeply': '每个拉伸保持60秒，深呼吸',
+    'note.rowBikeJumpRope': '划船机、自行车或跳绳',
+    'note.quadsHamsCalvesBack': '股四头肌、腘绳肌、小腿、背部',
+    'note.focusHipsShoulder': '专注于髋部和肩部',
     
     // Erg Paces
     'pace.steady': '稳定配速',
@@ -476,6 +729,7 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.easyJog': '轻松慢跑',
     'pace.racePace': '比赛配速强度',
     'pace.mixed': '混合配速',
+    'pace.max': '最大强度',
     
     // Footer
     'footer.message': '专为有目标的 Hyrox 运动员打造。',
@@ -492,8 +746,14 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>('en');
 
-  const t = (key: string): string => {
-    return translations[language][key] || key;
+  const t = (key: string, params?: Record<string, string | number>): string => {
+    let text = translations[language][key] || key;
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        text = text.replace(`{${k}}`, String(v));
+      });
+    }
+    return text;
   };
 
   return (
@@ -511,6 +771,12 @@ export function useLanguage() {
   return context;
 }
 
-export function getTranslation(language: Language, key: string): string {
-  return translations[language][key] || key;
+export function getTranslation(language: Language, key: string, params?: Record<string, string | number>): string {
+  let text = translations[language][key] || key;
+  if (params) {
+    Object.entries(params).forEach(([k, v]) => {
+      text = text.replace(`{${k}}`, String(v));
+    });
+  }
+  return text;
 }

@@ -25,50 +25,273 @@ const intensityColors = {
   max: 'bg-red-500/20 text-red-400 border-red-500/30',
 };
 
-function StepCard({ step, index }: { step: WorkoutStep; index: number }) {
+// Map step names to translation keys
+const stepNameMap: Record<string, string> = {
+  'Easy jog': 'step.easyJog',
+  'Dynamic stretches': 'step.dynamicStretches',
+  'Static stretching': 'step.staticStretching',
+  'Steady easy run': 'step.steadyEasyRun',
+  'Aerobic pace run': 'step.aerobicPaceRun',
+  'Build to tempo': 'step.buildToTempo',
+  'Tempo effort': 'step.tempoEffort',
+  'Easy finish': 'step.easyFinish',
+  '400m repeats': 'step.repeats400m',
+  'Recovery jog between sets': 'step.recoveryJog',
+  '200m finishers': 'step.finishers200m',
+  'Easy start': 'step.easyStart',
+  'Aerobic cruise': 'step.aerobicCruise',
+  'Progressive finish': 'step.progressiveFinish',
+  'Easy running': 'step.easyRunning',
+  'Hard surge': 'step.hardSurge',
+  'Recovery': 'step.recovery',
+  'Sprint': 'step.sprint',
+  'Repeat cycle': 'step.repeatCycle',
+  'Run': 'step.run',
+  'Ski Erg': 'step.skiErg',
+  'Ski Erg intervals': 'step.skiErgIntervals',
+  'Row': 'step.row',
+  'Row intervals': 'step.rowIntervals',
+  'Sled Push': 'step.sledPush',
+  'Sled Pull': 'step.sledPull',
+  'Sled Push technique': 'step.sledPushTechnique',
+  'Burpee Broad Jumps': 'step.burpeeBroadJump',
+  'Burpee Broad Jump practice': 'step.burpeeBroadJumpPractice',
+  'Wall Balls': 'step.wallBalls',
+  'Farmers Carry': 'step.farmersCarry',
+  'Lunges': 'step.lunges',
+  'Weighted Lunges': 'step.weightedLunges',
+  'Rest': 'step.rest',
+  'Active recovery': 'step.activeRecovery',
+  'Transition practice': 'step.transitionPractice',
+  'Dynamic mobility': 'step.dynamicMobility',
+  'Movement prep': 'step.movementPrep',
+  'Easy walk/jog': 'step.easyWalkJog',
+  'Foam rolling': 'step.foamRolling',
+  'Rest between rounds': 'step.restBetweenRounds',
+  'Cardio': 'step.cardio',
+  'Dynamic stretching': 'step.dynamicStretching',
+  'Activation': 'step.activation',
+  'Light cardio': 'step.lightCardio',
+  'Pull-ups or Lat Pulldown': 'step.pullUps',
+  'Dumbbell Bench Press': 'step.dumbbellBenchPress',
+  'Bent Over Rows': 'step.bentOverRows',
+  'Overhead Press': 'step.overheadPress',
+  'Face Pulls': 'step.facePulls',
+  'Tricep Dips': 'step.tricepDips',
+  'Back Squats': 'step.backSquats',
+  'Romanian Deadlifts': 'step.romanianDeadlifts',
+  'Walking Lunges': 'step.walkingLunges',
+  'Box Jumps': 'step.boxJumps',
+  'Calf Raises': 'step.calfRaises',
+  'Core - Plank': 'step.corePlank',
+  'Deadlifts': 'step.deadlifts',
+  'Push-ups or Bench Press': 'step.pushUpsBenchPress',
+  'Goblet Squats': 'step.gobletSquats',
+  'Kettlebell Swings': 'step.kettlebellSwings',
+  'Power Cleans': 'step.powerCleans',
+  'Medicine Ball Slams': 'step.medicineBallSlams',
+  'Broad Jumps': 'step.broadJumps',
+  'Plyo Push-ups': 'step.plyoPushups',
+  'Core circuit': 'step.coreCircuit',
+  'Easy walk or bike': 'step.easyWalkBike',
+  'Hip openers': 'step.hipOpeners',
+  'Thoracic spine mobility': 'step.thoracicSpine',
+  'Shoulder mobility': 'step.shoulderMobility',
+  'Easy jog / bike': 'step.cardio',
+};
+
+// Map block names to translation keys
+const blockNameMap: Record<string, string> = {
+  'Warm-up': 'block.warmup',
+  'Main Set': 'block.mainSet',
+  'Cool-down': 'block.cooldown',
+  'Movement': 'block.movement',
+  'Mobility': 'block.mobility',
+  'Recovery': 'block.recovery',
+  'Rest & Recovery': 'block.restRecovery',
+  'Main Set - Race Simulation': 'block.raceSim',
+  'Main Set - Station Circuits': 'block.stationCircuits',
+  'Main Set - Race Pace Work': 'block.racePace',
+  'Main Set - Circuit': 'block.circuit',
+  'Main Set - Endurance Mix': 'block.enduranceMix',
+};
+
+// Map notes to translation keys
+const noteMap: Record<string, string> = {
+  'Leg swings, high knees, butt kicks': 'note.legSwings',
+  'Hold each stretch 30s': 'note.holdStretch30s',
+  'Keep heart rate in Zone 2, should be able to hold a conversation': 'note.zone2Conversation',
+  'Slightly faster than easy, controlled breathing': 'note.slightlyFaster',
+  'Comfortably hard - sustainable but challenging': 'note.sustainableChallenging',
+  'Each rep should feel hard but controlled': 'note.hardButControlled',
+  'Start conservatively': 'note.startConservatively',
+  'Optional: build to tempo if feeling good': 'note.optionalBuildTempo',
+  'Continue alternating until time complete': 'note.continueAlternating',
+  'Hip circles, arm circles, leg swings, torso twists': 'note.hipCircles',
+  '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy)': 'note.movementPrepExercises',
+  'Focus on consistent pulls': 'note.focusConsistentPulls',
+  'Pace yourself, maintain rhythm': 'note.paceYourself',
+  'Rest and recover, practice quick transitions': 'note.restRecover',
+  'Shake out arms': 'note.shakeOutArms',
+  'Race pace': 'note.racePace',
+  'Race pace effort': 'note.racePaceEffort',
+  'unbroken if possible': 'note.unbrokenIfPossible',
+  'Complete as many rounds as possible': 'note.completeRounds',
+  'Catch breath, stay focused': 'note.catchBreath',
+  'Steady aerobic effort': 'note.steadyAerobic',
+  "Target muscles for today's session": 'note.targetMuscles',
+  'Light sets of main movements': 'note.lightSets',
+  'Hold each stretch 30-60s': 'note.holdStretch60s',
+  'Full range of motion': 'note.fullRangeMotion',
+  'Shoulder health': 'note.shoulderHealth',
+  'Heavy, controlled descent': 'note.heavyControlled',
+  'Feel the hamstring stretch': 'note.feelHamstring',
+  'Add weight as able': 'note.addWeight',
+  'Step down, explode up': 'note.stepDownExplodeUp',
+  'Maintain neutral spine': 'note.maintainSpine',
+  'Hip drive': 'note.hipDrive',
+  'Explosive hip extension': 'note.explosiveHipExtension',
+  'Maximum height, step down': 'note.maxHeight',
+  'Focus on form and drive': 'note.focusFormDrive',
+  'Maintain rhythm': 'note.maintainRhythm',
+  '30s plank, 30s side plank each side, 20 hollow rocks': 'note.coreCircuitDetails',
+  'Keep heart rate very low': 'note.keepHeartRateLow',
+  '90/90 stretch, pigeon pose': 'note.hipOpenerDetails',
+  'Cat-cow, thread the needle': 'note.thoracicDetails',
+  'Wall slides, band pull-aparts': 'note.shoulderDetails',
+  'Target tight areas: quads, IT band, back': 'note.targetTightAreas',
+  'Hold each stretch 60s, breathe deeply': 'note.holdBreatheDeeply',
+  'Row, bike, or jump rope': 'note.rowBikeJumpRope',
+  'Quads, hamstrings, calves, back': 'note.quadsHamsCalvesBack',
+  'Focus on hips and shoulders': 'note.focusHipsShoulder',
+};
+
+// Map workout titles to translation keys
+const titleMap: Record<string, string> = {
+  'Easy Recovery Run': 'workout.easyRun',
+  'Aerobic Base Run': 'workout.aerobicRun',
+  'Tempo Run': 'workout.tempoRun',
+  'Track Intervals': 'workout.intervals',
+  'Long Run': 'workout.longRun',
+  'Fartlek Run': 'workout.fartlek',
+  'Hyrox Race Simulation': 'workout.hyroxSim',
+  'Station Technique & Pacing': 'workout.hyroxStations',
+  'Race Prep Workout': 'workout.hyroxRacePrep',
+  'Hyrox Circuit Training': 'workout.hyroxCircuit',
+  'Hyrox Endurance Mix': 'workout.hyroxEndurance',
+  'Upper Body Strength': 'workout.upperStrength',
+  'Lower Body Power': 'workout.lowerStrength',
+  'Full Body Strength': 'workout.fullStrength',
+  'Power & Explosiveness': 'workout.powerExplosive',
+  'Hyrox Functional Strength': 'workout.hyroxStrength',
+  'Active Recovery': 'workout.activeRecovery',
+  'Rest Day': 'workout.restDay',
+  'Run': 'workout.run',
+  'Strength Training': 'workout.strengthTraining',
+  'Hyrox Training': 'workout.hyroxTraining',
+};
+
+// Map descriptions to translation keys
+const descriptionMap: Record<string, string> = {
+  'Zone 2 aerobic maintenance': 'desc.zone2',
+  'Building aerobic engine': 'desc.aerobicEngine',
+  'Lactate threshold training': 'desc.lactate',
+  'VO2max development': 'desc.vo2max',
+  'Aerobic endurance builder': 'desc.endurance',
+  'Speed play with varied pace': 'desc.speedPlay',
+  'Full race-style workout with transitions': 'desc.raceSim',
+  'Focus on individual station execution': 'desc.stationFocus',
+  'Sharpen skills and build confidence': 'desc.sharpen',
+  'High-intensity circuit for race conditioning': 'desc.circuitTraining',
+  'Mixed endurance with running and stations': 'desc.enduranceMix',
+  'Push and pull development': 'desc.pushPull',
+  'Leg strength and explosiveness': 'desc.legPower',
+  'Complete body conditioning': 'desc.fullBody',
+  'Athletic power development': 'desc.athleticPower',
+  'Race-specific functional movements': 'desc.functionalStrength',
+  'Restore and regenerate': 'desc.restore',
+  'Complete rest for optimal recovery': 'desc.completeRest',
+  'Running workout': 'desc.running',
+  'General strength work': 'desc.generalStrength',
+  'Mixed Hyrox workout': 'desc.mixedHyrox',
+};
+
+// Map day names
+const dayMap: Record<string, string> = {
+  'Monday': 'day.monday',
+  'Tuesday': 'day.tuesday',
+  'Wednesday': 'day.wednesday',
+  'Thursday': 'day.thursday',
+  'Friday': 'day.friday',
+  'Saturday': 'day.saturday',
+  'Sunday': 'day.sunday',
+};
+
+function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
+  const translateName = (name: string) => {
+    const key = stepNameMap[name];
+    if (key) return t(key);
+    // Check if it starts with AMRAP
+    if (name.startsWith('AMRAP')) {
+      const mins = name.match(/\d+/)?.[0] || '20';
+      return t('step.amrap').replace('{n}', mins);
+    }
+    return name;
+  };
+
+  const translateNote = (note: string) => {
+    const key = noteMap[note];
+    if (key) return t(key);
+    return note;
+  };
+
+  const translateIntensity = (intensity: string) => {
+    return t(`intensity.${intensity}`);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.05 }}
-      className="flex gap-4 p-4 bg-secondary/30 rounded-lg border border-border/50"
+      className="flex gap-3 p-3 bg-secondary/30 rounded-lg border border-border/50"
     >
-      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-        <span className="text-sm font-bold text-primary">{index + 1}</span>
+      <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
+        <span className="text-xs font-bold text-primary">{index + 1}</span>
       </div>
       
-      <div className="flex-1 space-y-2">
-        <div className="flex items-start justify-between gap-4">
-          <h4 className="font-medium text-foreground">{step.name}</h4>
+      <div className="flex-1 space-y-1.5 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <h4 className="font-medium text-foreground text-sm">{translateName(step.name)}</h4>
           {step.intensity && (
-            <span className={cn('text-xs px-2 py-1 rounded-full border', intensityColors[step.intensity])}>
-              {step.intensity}
+            <span className={cn('text-xs px-2 py-0.5 rounded-full border flex-shrink-0', intensityColors[step.intensity])}>
+              {translateIntensity(step.intensity)}
             </span>
           )}
         </div>
         
-        <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
           {step.duration && (
             <span className="flex items-center gap-1">
-              <Timer className="w-3.5 h-3.5" />
+              <Timer className="w-3 h-3" />
               {step.duration}
             </span>
           )}
           {step.distance && (
             <span className="flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5" />
+              <Activity className="w-3 h-3" />
               {step.distance}
             </span>
           )}
           {step.sets && step.reps && (
             <span className="flex items-center gap-1">
-              <Dumbbell className="w-3.5 h-3.5" />
+              <Dumbbell className="w-3 h-3" />
               {step.sets} × {step.reps}
             </span>
           )}
           {step.sets && !step.reps && step.distance && (
             <span className="flex items-center gap-1">
-              <Dumbbell className="w-3.5 h-3.5" />
+              <Dumbbell className="w-3 h-3" />
               {step.sets} × {step.distance}
             </span>
           )}
@@ -79,14 +302,14 @@ function StepCard({ step, index }: { step: WorkoutStep; index: number }) {
           )}
           {step.rest && (
             <span className="text-muted-foreground/70">
-              Rest: {step.rest}
+              {t('step.rest')}: {step.rest}
             </span>
           )}
         </div>
         
         {step.notes && (
-          <p className="text-sm text-muted-foreground/80 italic">
-            {step.notes}
+          <p className="text-xs text-muted-foreground/80 italic">
+            {translateNote(step.notes)}
           </p>
         )}
       </div>
@@ -94,7 +317,7 @@ function StepCard({ step, index }: { step: WorkoutStep; index: number }) {
   );
 }
 
-function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: number }) {
+function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockIndex: number; t: (key: string) => string }) {
   const blockColors = {
     'Warm-up': 'border-l-yellow-500',
     'Main Set': 'border-l-primary',
@@ -107,25 +330,28 @@ function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: 
     'Recovery': 'border-l-cyan-400',
     'Rest': 'border-l-muted-foreground',
     'Rest & Recovery': 'border-l-muted-foreground',
+    'Main Set - Circuit': 'border-l-primary',
+    'Main Set - Endurance Mix': 'border-l-primary',
   };
   
   const borderColor = blockColors[block.name as keyof typeof blockColors] || 'border-l-primary';
+  const translatedBlockName = blockNameMap[block.name] ? t(blockNameMap[block.name]) : block.name;
   
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: blockIndex * 0.1 }}
-      className={cn('border-l-4 pl-6', borderColor)}
+      className={cn('border-l-4 pl-4', borderColor)}
     >
-      <h3 className="font-heading text-xl text-foreground mb-4 flex items-center gap-2">
-        <CheckCircle2 className="w-5 h-5 text-primary" />
-        {block.name}
+      <h3 className="font-heading text-lg text-foreground mb-3 flex items-center gap-2">
+        <CheckCircle2 className="w-4 h-4 text-primary" />
+        {translatedBlockName}
       </h3>
       
-      <div className="space-y-3">
+      <div className="space-y-2">
         {block.steps.map((step, stepIndex) => (
-          <StepCard key={stepIndex} step={step} index={stepIndex} />
+          <StepCard key={stepIndex} step={step} index={stepIndex} t={t} />
         ))}
       </div>
     </motion.div>
@@ -143,83 +369,98 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
     high: t('intensity.high'),
     max: t('intensity.max'),
   };
+
+  const translateTitle = (title: string) => {
+    const key = titleMap[title];
+    return key ? t(key) : title;
+  };
+
+  const translateDescription = (desc: string) => {
+    const key = descriptionMap[desc];
+    return key ? t(key) : desc;
+  };
+
+  const translateDay = (day: string) => {
+    const key = dayMap[day];
+    return key ? t(key) : day;
+  };
   
   // Fallback to exercises if no blocks (legacy workouts)
   const hasBlocks = workout.blocks && workout.blocks.length > 0;
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         <Button
           variant="ghost"
           size="icon"
           onClick={onBack}
-          className="shrink-0"
+          className="shrink-0 h-9 w-9"
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
         
-        <div className="flex-1">
-          <p className="text-sm text-muted-foreground uppercase tracking-wider">
-            {workout.day}
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider">
+            {translateDay(workout.day)}
           </p>
-          <h1 className="font-heading text-2xl md:text-3xl text-foreground">
-            {workout.title}
+          <h1 className="font-heading text-xl text-foreground truncate">
+            {translateTitle(workout.title)}
           </h1>
         </div>
         
-        <div className={cn('p-3 rounded-xl', config.bg)}>
-          <Icon className={cn('w-8 h-8', config.color)} />
+        <div className={cn('p-2.5 rounded-xl flex-shrink-0', config.bg)}>
+          <Icon className={cn('w-6 h-6', config.color)} />
         </div>
       </div>
       
       {/* Meta info */}
-      <div className="flex flex-wrap gap-4">
+      <div className="flex flex-wrap gap-2">
         {workout.duration > 0 && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-secondary/50 rounded-lg">
-            <Timer className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{workout.duration} {t('workout.min')}</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/50 rounded-lg">
+            <Timer className="w-3.5 h-3.5 text-muted-foreground" />
+            <span className="text-xs font-medium">{workout.duration} {t('workout.min')}</span>
           </div>
         )}
         
-        <div className={cn('flex items-center gap-2 px-4 py-2 rounded-lg border', 
+        <div className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg border', 
           workout.intensity === 'low' ? intensityColors.easy :
           workout.intensity === 'moderate' ? intensityColors.moderate :
           workout.intensity === 'high' ? intensityColors.hard :
           intensityColors.max
         )}>
-          <span className="text-sm font-medium">{intensityLabels[workout.intensity]} {t('workout.intensity')}</span>
+          <span className="text-xs font-medium">{intensityLabels[workout.intensity]} {t('workout.intensity')}</span>
         </div>
         
         {workout.paceGuidance && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-lg border border-primary/30">
-            <Activity className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">{workout.paceGuidance}</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
+            <Activity className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-medium text-primary">{workout.paceGuidance}</span>
           </div>
         )}
       </div>
       
       {/* Description */}
-      <p className="text-muted-foreground">
-        {workout.description}
+      <p className="text-sm text-muted-foreground">
+        {translateDescription(workout.description)}
       </p>
       
       {/* Workout content */}
       {hasBlocks ? (
-        <div className="space-y-8 pt-4">
+        <div className="space-y-6 pt-2">
           {workout.blocks!.map((block, blockIndex) => (
-            <BlockSection key={blockIndex} block={block} blockIndex={blockIndex} />
+            <BlockSection key={blockIndex} block={block} blockIndex={blockIndex} t={t} />
           ))}
         </div>
       ) : workout.exercises && workout.exercises.length > 0 ? (
-        <div className="space-y-4 pt-4">
-          <h3 className="font-heading text-xl text-foreground">{t('workout.exercises')}</h3>
-          <div className="space-y-3">
+        <div className="space-y-3 pt-2">
+          <h3 className="font-heading text-lg text-foreground">{t('workout.exercises')}</h3>
+          <div className="space-y-2">
             {workout.exercises.map((exercise, i) => (
-              <div key={i} className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg border border-border/50">
-                <span className="text-foreground">{exercise.name}</span>
-                <span className="text-muted-foreground text-sm">
+              <div key={i} className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg border border-border/50">
+                <span className="text-sm text-foreground">{exercise.name}</span>
+                <span className="text-muted-foreground text-xs">
                   {exercise.sets && exercise.reps
                     ? `${exercise.sets} × ${exercise.reps}`
                     : exercise.duration}
@@ -230,14 +471,14 @@ export function WorkoutDetailView({ workout, onBack }: WorkoutDetailViewProps) {
         </div>
       ) : (
         <div className="py-8 text-center text-muted-foreground">
-          <Moon className="w-12 h-12 mx-auto mb-4 opacity-50" />
-          <p>{t('workout.restDayMessage')}</p>
+          <Moon className="w-10 h-10 mx-auto mb-3 opacity-50" />
+          <p className="text-sm">{t('workout.restDayMessage')}</p>
         </div>
       )}
       
       {/* Back button at bottom */}
-      <div className="pt-8">
-        <Button variant="outline" onClick={onBack} className="w-full md:w-auto">
+      <div className="pt-6">
+        <Button variant="outline" onClick={onBack} className="w-full">
           <ArrowLeft className="w-4 h-4 mr-2" />
           {t('workout.back')}
         </Button>

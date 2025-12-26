@@ -18,6 +18,67 @@ const typeConfig = {
   rest: { icon: Moon, color: 'text-muted-foreground', bg: 'bg-muted/50', border: 'border-muted' },
 };
 
+// Map workout titles to translation keys
+const titleMap: Record<string, string> = {
+  'Easy Recovery Run': 'workout.easyRun',
+  'Aerobic Base Run': 'workout.aerobicRun',
+  'Tempo Run': 'workout.tempoRun',
+  'Track Intervals': 'workout.intervals',
+  'Long Run': 'workout.longRun',
+  'Fartlek Run': 'workout.fartlek',
+  'Hyrox Race Simulation': 'workout.hyroxSim',
+  'Station Technique & Pacing': 'workout.hyroxStations',
+  'Race Prep Workout': 'workout.hyroxRacePrep',
+  'Hyrox Circuit Training': 'workout.hyroxCircuit',
+  'Hyrox Endurance Mix': 'workout.hyroxEndurance',
+  'Upper Body Strength': 'workout.upperStrength',
+  'Lower Body Power': 'workout.lowerStrength',
+  'Full Body Strength': 'workout.fullStrength',
+  'Power & Explosiveness': 'workout.powerExplosive',
+  'Hyrox Functional Strength': 'workout.hyroxStrength',
+  'Active Recovery': 'workout.activeRecovery',
+  'Rest Day': 'workout.restDay',
+  'Run': 'workout.run',
+  'Strength Training': 'workout.strengthTraining',
+  'Hyrox Training': 'workout.hyroxTraining',
+};
+
+// Map descriptions to translation keys
+const descriptionMap: Record<string, string> = {
+  'Zone 2 aerobic maintenance': 'desc.zone2',
+  'Building aerobic engine': 'desc.aerobicEngine',
+  'Lactate threshold training': 'desc.lactate',
+  'VO2max development': 'desc.vo2max',
+  'Aerobic endurance builder': 'desc.endurance',
+  'Speed play with varied pace': 'desc.speedPlay',
+  'Full race-style workout with transitions': 'desc.raceSim',
+  'Focus on individual station execution': 'desc.stationFocus',
+  'Sharpen skills and build confidence': 'desc.sharpen',
+  'High-intensity circuit for race conditioning': 'desc.circuitTraining',
+  'Mixed endurance with running and stations': 'desc.enduranceMix',
+  'Push and pull development': 'desc.pushPull',
+  'Leg strength and explosiveness': 'desc.legPower',
+  'Complete body conditioning': 'desc.fullBody',
+  'Athletic power development': 'desc.athleticPower',
+  'Race-specific functional movements': 'desc.functionalStrength',
+  'Restore and regenerate': 'desc.restore',
+  'Complete rest for optimal recovery': 'desc.completeRest',
+  'Running workout': 'desc.running',
+  'General strength work': 'desc.generalStrength',
+  'Mixed Hyrox workout': 'desc.mixedHyrox',
+};
+
+// Map day names
+const dayMap: Record<string, string> = {
+  'Monday': 'day.monday',
+  'Tuesday': 'day.tuesday',
+  'Wednesday': 'day.wednesday',
+  'Thursday': 'day.thursday',
+  'Friday': 'day.friday',
+  'Saturday': 'day.saturday',
+  'Sunday': 'day.sunday',
+};
+
 export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
@@ -40,6 +101,21 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
 
   const intensityStyle = intensityConfig[workout.intensity];
 
+  const translateTitle = (title: string) => {
+    const key = titleMap[title];
+    return key ? t(key) : title;
+  };
+
+  const translateDescription = (desc: string) => {
+    const key = descriptionMap[desc];
+    return key ? t(key) : desc;
+  };
+
+  const translateDay = (day: string) => {
+    const key = dayMap[day];
+    return key ? t(key) : day;
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -47,54 +123,54 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
       transition={{ delay: index * 0.05 }}
       onClick={onClick}
       className={cn(
-        'group relative rounded-xl border p-5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg',
+        'group relative rounded-xl border p-4 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg',
         config.bg,
         config.border,
         onClick && 'cursor-pointer'
       )}
     >
       {/* Day badge */}
-      <div className="absolute -top-3 left-4 px-3 py-1 bg-background border border-border rounded-full">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {workout.day}
+      <div className="absolute -top-2.5 left-3 px-2 py-0.5 bg-background border border-border rounded-full">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {translateDay(workout.day)}
         </span>
       </div>
 
-      <div className="flex items-start justify-between gap-4 mt-2">
-        <div className="flex items-start gap-4">
-          <div className={cn('p-3 rounded-lg', config.bg)}>
-            <Icon className={cn('w-6 h-6', config.color)} />
+      <div className="flex items-start justify-between gap-3 mt-1">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div className={cn('p-2 rounded-lg flex-shrink-0', config.bg)}>
+            <Icon className={cn('w-5 h-5', config.color)} />
           </div>
-          <div className="space-y-1">
-            <h4 className="font-heading text-lg text-foreground">{workout.title}</h4>
-            <p className="text-sm text-muted-foreground line-clamp-2">{workout.description}</p>
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <h4 className="font-heading text-base text-foreground truncate">{translateTitle(workout.title)}</h4>
+            <p className="text-xs text-muted-foreground line-clamp-2">{translateDescription(workout.description)}</p>
             {workout.paceGuidance && (
-              <p className="text-sm font-medium text-primary">{workout.paceGuidance}</p>
+              <p className="text-xs font-medium text-primary">{workout.paceGuidance}</p>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           {workout.duration > 0 && (
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Timer className="w-4 h-4" />
-              <span className="text-sm font-medium">{workout.duration}{t('workout.min')}</span>
+            <div className="flex items-center gap-1 text-muted-foreground">
+              <Timer className="w-3.5 h-3.5" />
+              <span className="text-xs font-medium">{workout.duration}{t('workout.min')}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5">
-            <div className={cn('w-2 h-2 rounded-full', intensityStyle.color)} />
-            <span className="text-xs text-muted-foreground">{intensityLabels[workout.intensity]}</span>
+          <div className="flex items-center gap-1">
+            <div className={cn('w-1.5 h-1.5 rounded-full', intensityStyle.color)} />
+            <span className="text-[10px] text-muted-foreground">{intensityLabels[workout.intensity]}</span>
           </div>
         </div>
       </div>
 
       {/* View details indicator */}
       {hasDetails && onClick && (
-        <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
-            {t('workout.sections').replace('{n}', String(workout.blocks!.length))} • {t('workout.tapForDetails')}
+        <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between">
+          <span className="text-[10px] text-muted-foreground">
+            {t('workout.sections', { n: workout.blocks!.length })} • {t('workout.tapForDetails')}
           </span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
         </div>
       )}
     </motion.div>

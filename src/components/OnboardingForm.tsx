@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,9 +61,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
   const [showRunningPBs, setShowRunningPBs] = useState(false);
   const [showStationTimes, setShowStationTimes] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  const buildProfile = useCallback((): UserProfile => {
     const runningPBs: RunningPBs = {};
     if (oneKmPB) runningPBs.oneKm = parseTimeInput(oneKmPB);
     if (fiveKmPB) runningPBs.fiveKm = parseTimeInput(fiveKmPB);
@@ -79,13 +77,28 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     if (lunges) stationTimes.lunges = parseTimeInput(lunges);
     if (wallBalls) stationTimes.wallBalls = parseTimeInput(wallBalls);
     
-    onSubmit({
+    return {
       gender,
       hyroxOpenPB: parseTimeInput(hyroxOpenPB),
       hyroxProPB: parseTimeInput(hyroxProPB),
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
       stationTimes: Object.keys(stationTimes).length > 0 ? stationTimes : undefined,
-    });
+    };
+  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
+
+  // Auto-save for existing profiles
+  useEffect(() => {
+    if (initialProfile) {
+      const timer = setTimeout(() => {
+        onSubmit(buildProfile());
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(buildProfile());
   };
 
   const containerVariants = {
@@ -126,41 +139,52 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
         </Select>
       </motion.div>
 
-      {/* Hyrox PBs */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="hyroxOpenPB" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Timer className="w-3.5 h-3.5 text-primary" />
-            {t('form.hyroxOpenPB')}
-          </Label>
-          <Input
-            id="hyroxOpenPB"
-            value={hyroxOpenPB}
-            onChange={(e) => setHyroxOpenPB(e.target.value)}
-            placeholder={t('form.hyroxPB.placeholder')}
-            className="h-12 bg-secondary/50 border-border/50 text-base placeholder:text-muted-foreground/50"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="hyroxProPB" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Timer className="w-3.5 h-3.5 text-primary" />
-            {t('form.hyroxProPB')}
-          </Label>
-          <Input
-            id="hyroxProPB"
-            value={hyroxProPB}
-            onChange={(e) => setHyroxProPB(e.target.value)}
-            placeholder={t('form.hyroxPB.placeholder')}
-            className="h-12 bg-secondary/50 border-border/50 text-base placeholder:text-muted-foreground/50"
-          />
-        </div>
+      {/* Hyrox PBs (Collapsible) */}
+      <motion.div variants={itemVariants}>
+        <Collapsible>
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <Timer className="w-3.5 h-3.5 text-primary" />
+              {t('form.hyroxPB')}
+            </span>
+            <ChevronDown className="w-4 h-4 text-primary" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3 space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {t('form.hyroxPB.help')}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="hyroxOpenPB" className="text-xs text-muted-foreground">{t('form.hyroxOpenPB.short')}</Label>
+                <Input
+                  id="hyroxOpenPB"
+                  value={hyroxOpenPB}
+                  onChange={(e) => setHyroxOpenPB(e.target.value)}
+                  placeholder="75:30"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="hyroxProPB" className="text-xs text-muted-foreground">{t('form.hyroxProPB.short')}</Label>
+                <Input
+                  id="hyroxProPB"
+                  value={hyroxProPB}
+                  onChange={(e) => setHyroxProPB(e.target.value)}
+                  placeholder="65:00"
+                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                />
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </motion.div>
 
       {/* Running PBs (Collapsible) */}
       <motion.div variants={itemVariants}>
         <Collapsible open={showRunningPBs} onOpenChange={setShowRunningPBs}>
           <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <Timer className="w-3.5 h-3.5 text-primary" />
               {t('form.runningPBs')}
             </span>
             <ChevronDown className={`w-4 h-4 text-primary transition-transform ${showRunningPBs ? 'rotate-180' : ''}`} />
@@ -209,7 +233,8 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       <motion.div variants={itemVariants}>
         <Collapsible open={showStationTimes} onOpenChange={setShowStationTimes}>
           <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-secondary/30 rounded-lg border border-border/50 hover:bg-secondary/50 transition-colors">
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <Timer className="w-3.5 h-3.5 text-primary" />
               {t('form.stationTimes')}
             </span>
             <ChevronDown className={`w-4 h-4 text-primary transition-transform ${showStationTimes ? 'rotate-180' : ''}`} />
@@ -296,11 +321,13 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
         </Collapsible>
       </motion.div>
 
-      <motion.div variants={itemVariants}>
-        <Button type="submit" variant="hero" size="lg" className="w-full h-12 text-base font-heading">
-          {t('form.continue')}
-        </Button>
-      </motion.div>
+      {!initialProfile && (
+        <motion.div variants={itemVariants}>
+          <Button type="submit" variant="hero" size="lg" className="w-full h-12 text-base font-heading">
+            {t('form.continue')}
+          </Button>
+        </motion.div>
+      )}
     </motion.form>
   );
 }

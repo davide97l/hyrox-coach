@@ -93,7 +93,8 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 
-        onBack={() => setSelectedWorkout(null)} 
+        onBack={() => setSelectedWorkout(null)}
+        showBackButton={false}
       />
     );
   }
@@ -138,8 +139,8 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
                     : 'hover:bg-secondary/50'
                 }`}
               >
-                <span className="text-xs font-medium opacity-70">
-                  {getDayName(date)}
+      <span className="text-xs font-medium opacity-70">
+                  {format(date, 'MMM', { locale: language === 'zh' ? zhCN : enUS })}
                 </span>
                 <span className="text-lg font-bold">
                   {format(date, 'd')}
@@ -166,12 +167,6 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
         </Button>
       </div>
 
-      {/* Selected Date Info */}
-      <div className="text-center">
-        <p className="text-sm text-muted-foreground">
-          {format(selectedDate, 'EEEE, MMMM d, yyyy', { locale: language === 'zh' ? zhCN : enUS })}
-        </p>
-      </div>
 
       {/* Workout Card - Reuse WorkoutCard component */}
       <AnimatePresence mode="wait">

@@ -29,53 +29,16 @@ export function CalendarView({ activePlan }: CalendarViewProps) {
       <WorkoutDetailView 
         workout={selectedWorkout} 
         onBack={() => setSelectedWorkout(null)} 
+        showBackButton={false}
       />
     );
   }
 
-  const totalVolume = activePlan.weeks.reduce((sum, week) => sum + week.totalVolume, 0);
-  const totalWorkouts = activePlan.weeks.reduce((sum, week) => 
-    sum + week.workouts.filter(w => w.type !== 'rest').length, 0
-  );
-
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-heading text-2xl text-foreground mb-2">
-          {t('plan.title')}
-        </h2>
-        <p className="text-muted-foreground">
-          {t('plan.personalized')}
-        </p>
-      </div>
-
-      {/* Plan Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="gradient-card rounded-xl border border-border/50 p-4 text-center">
-          <div className="text-2xl font-bold text-primary">
-            {activePlan.weeks.length}
-          </div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider">
-            {t('plan.duration')}
-          </div>
-        </div>
-        <div className="gradient-card rounded-xl border border-border/50 p-4 text-center">
-          <div className="text-2xl font-bold text-primary">
-            {Math.round(totalVolume / 60)}h
-          </div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider">
-            {t('plan.totalVolume')}
-          </div>
-        </div>
-        <div className="gradient-card rounded-xl border border-border/50 p-4 text-center">
-          <div className="text-2xl font-bold text-primary">
-            {totalWorkouts}
-          </div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider">
-            {t('plan.workouts')}
-          </div>
-        </div>
-      </div>
+      <h2 className="font-heading text-2xl text-foreground">
+        {t('plan.title')}
+      </h2>
 
       {/* Weeks */}
       <div className="space-y-4">

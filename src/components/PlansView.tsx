@@ -120,8 +120,12 @@ export function PlansView({
             className="space-y-3"
           >
             {activePlans.length === 0 && archivedPlans.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground">
+              <div className="text-center py-10 text-muted-foreground space-y-4">
                 <p className="text-sm">{t('plans.empty')}</p>
+                <Button onClick={() => setShowCreateForm(true)} variant="default" size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  {t('plans.new')}
+                </Button>
               </div>
             ) : (
               <>
@@ -155,7 +159,7 @@ export function PlansView({
                           <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-3.5 h-3.5" />
-                              {format(new Date(plan.raceDate), 'MMM d, yyyy')}
+                              {format(new Date(plan.startDate), 'MMM d')} - {format(new Date(plan.raceDate), 'MMM d, yyyy')}
                             </span>
                             <span>
                               {plan.weeks.length} {t('plans.weeksLabel')}
@@ -239,7 +243,7 @@ export function PlansView({
                               <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
                                 <span className="flex items-center gap-1">
                                   <Calendar className="w-3.5 h-3.5" />
-                                  {format(new Date(plan.raceDate), 'MMM d, yyyy')}
+                                  {format(new Date(plan.startDate), 'MMM d')} - {format(new Date(plan.raceDate), 'MMM d, yyyy')}
                                 </span>
                                 <span>
                                   {plan.weeks.length} {t('plans.weeksLabel')}

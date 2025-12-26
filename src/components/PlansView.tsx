@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, differenceInDays, addDays } from 'date-fns';
+import { zhCN, enUS } from 'date-fns/locale';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -26,7 +27,8 @@ export function PlansView({
   onSelectPlan,
   onDeletePlan 
 }: PlansViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const dateLocale = language === 'zh' ? zhCN : enUS;
   const [showCreateForm, setShowCreateForm] = useState(savedPlans.length === 0);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
@@ -159,7 +161,7 @@ export function PlansView({
                           <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-3.5 h-3.5" />
-                              {format(new Date(plan.startDate), 'MMM d')} - {format(new Date(plan.raceDate), 'MMM d, yyyy')}
+                              {format(new Date(plan.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(plan.raceDate), 'MMM d, yyyy', { locale: dateLocale })}
                             </span>
                             <span>
                               {plan.weeks.length} {t('plans.weeksLabel')}
@@ -243,7 +245,7 @@ export function PlansView({
                               <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
                                 <span className="flex items-center gap-1">
                                   <Calendar className="w-3.5 h-3.5" />
-                                  {format(new Date(plan.startDate), 'MMM d')} - {format(new Date(plan.raceDate), 'MMM d, yyyy')}
+                                  {format(new Date(plan.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(plan.raceDate), 'MMM d, yyyy', { locale: dateLocale })}
                                 </span>
                                 <span>
                                   {plan.weeks.length} {t('plans.weeksLabel')}

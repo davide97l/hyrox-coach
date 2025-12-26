@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { TrainingPlan, Workout } from '@/types/training';
 import { WorkoutCard } from './WorkoutCard';
@@ -5,14 +6,13 @@ import { Clock, TrendingUp, MessageSquare } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WeekPlanProps {
-  plan: TrainingPlan;
-  isExpanded: boolean;
-  onToggle: () => void;
-  onWorkoutClick: (workout: Workout) => void;
+  week: TrainingPlan;
+  onSelectWorkout: (workout: Workout) => void;
 }
 
-export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPlanProps) {
+export function WeekPlan({ week, onSelectWorkout }: WeekPlanProps) {
   const { t, language } = useLanguage();
+  const [isExpanded, setIsExpanded] = useState(false);
   
   return (
     <motion.div
@@ -22,7 +22,7 @@ export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPla
     >
       {/* Header */}
       <button
-        onClick={onToggle}
+        onClick={() => setIsExpanded(!isExpanded)}
         className="w-full p-6 flex items-center justify-between hover:bg-foreground/5 transition-colors"
       >
         <div className="flex items-center gap-6">
@@ -31,19 +31,19 @@ export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPla
               {language === 'zh' ? t('week.label') : 'Week'}
             </span>
             <span className="text-2xl font-heading text-primary-foreground">
-              {language === 'zh' ? `${plan.weekNumber}周` : plan.weekNumber}
+              {language === 'zh' ? `${week.weekNumber}周` : week.weekNumber}
             </span>
           </div>
           <div className="text-left">
-            <h3 className="font-heading text-xl text-foreground">{plan.focus}</h3>
+            <h3 className="font-heading text-xl text-foreground">{week.focus}</h3>
             <div className="flex items-center gap-4 mt-1">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="w-4 h-4" />
-                <span className="text-sm">{plan.totalVolume} {t('week.total')}</span>
+                <span className="text-sm">{week.totalVolume} {t('week.total')}</span>
               </div>
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <TrendingUp className="w-4 h-4" />
-                <span className="text-sm">{plan.workouts.filter(w => w.type !== 'rest').length} {t('week.workoutsCount')}</span>
+                <span className="text-sm">{week.workouts.filter(w => w.type !== 'rest').length} {t('week.workoutsCount')}</span>
               </div>
             </div>
           </div>
@@ -86,17 +86,17 @@ export function WeekPlan({ plan, isExpanded, onToggle, onWorkoutClick }: WeekPla
           {/* Notes */}
           <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
             <MessageSquare className="w-5 h-5 text-primary mt-0.5" />
-            <p className="text-sm text-foreground/80">{plan.notes}</p>
+            <p className="text-sm text-foreground/80">{week.notes}</p>
           </div>
 
           {/* Workouts grid */}
           <div className="grid gap-4 md:grid-cols-2">
-            {plan.workouts.map((workout, index) => (
+            {week.workouts.map((workout, index) => (
               <WorkoutCard 
                 key={workout.id} 
                 workout={workout} 
                 index={index}
-                onClick={() => onWorkoutClick(workout)}
+                onClick={() => onSelectWorkout(workout)}
               />
             ))}
           </div>

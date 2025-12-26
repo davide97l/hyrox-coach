@@ -5,12 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { UserProfile, WeeklyAvailability, Gender, HyroxCategory, RunningPBs, HyroxStationTimes } from '@/types/training';
-import { User, Trophy, Timer, ChevronDown, Calendar } from 'lucide-react';
+import { UserProfile, Gender, RunningPBs, HyroxStationTimes } from '@/types/training';
+import { User, Timer, ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-interface UserProfileFormProps {
+interface OnboardingFormProps {
   onSubmit: (profile: UserProfile) => void;
+  initialProfile?: UserProfile;
 }
 
 function parseTimeInput(value: string): number | undefined {
@@ -26,31 +27,36 @@ function parseTimeInput(value: string): number | undefined {
   return undefined;
 }
 
-export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
+function formatTimeValue(seconds?: number): string {
+  if (!seconds) return '';
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps) {
   const { t } = useLanguage();
   
-  const [gender, setGender] = useState<Gender>('male');
-  const [category, setCategory] = useState<HyroxCategory>('open');
-  const [weeklyAvailability, setWeeklyAvailability] = useState<WeeklyAvailability>(4);
-  const [weeksUntilRace, setWeeksUntilRace] = useState(12);
+  const [gender, setGender] = useState<Gender>(initialProfile?.gender || 'male');
+  
+  // Hyrox PBs
+  const [hyroxOpenPB, setHyroxOpenPB] = useState(formatTimeValue(initialProfile?.hyroxOpenPB));
+  const [hyroxProPB, setHyroxProPB] = useState(formatTimeValue(initialProfile?.hyroxProPB));
   
   // Running PBs
-  const [oneKmPB, setOneKmPB] = useState('');
-  const [fiveKmPB, setFiveKmPB] = useState('');
-  const [tenKmPB, setTenKmPB] = useState('');
-  
-  // Hyrox PB
-  const [hyroxPB, setHyroxPB] = useState('');
+  const [oneKmPB, setOneKmPB] = useState(formatTimeValue(initialProfile?.runningPBs?.oneKm));
+  const [fiveKmPB, setFiveKmPB] = useState(formatTimeValue(initialProfile?.runningPBs?.fiveKm));
+  const [tenKmPB, setTenKmPB] = useState(formatTimeValue(initialProfile?.runningPBs?.tenKm));
   
   // Station times
-  const [skiErg, setSkiErg] = useState('');
-  const [sledPush, setSledPush] = useState('');
-  const [sledPull, setSledPull] = useState('');
-  const [burpeeBroadJump, setBurpeeBroadJump] = useState('');
-  const [rowing, setRowing] = useState('');
-  const [farmersCarry, setFarmersCarry] = useState('');
-  const [lunges, setLunges] = useState('');
-  const [wallBalls, setWallBalls] = useState('');
+  const [skiErg, setSkiErg] = useState(formatTimeValue(initialProfile?.stationTimes?.skiErg));
+  const [sledPush, setSledPush] = useState(formatTimeValue(initialProfile?.stationTimes?.sledPush));
+  const [sledPull, setSledPull] = useState(formatTimeValue(initialProfile?.stationTimes?.sledPull));
+  const [burpeeBroadJump, setBurpeeBroadJump] = useState(formatTimeValue(initialProfile?.stationTimes?.burpeeBroadJump));
+  const [rowing, setRowing] = useState(formatTimeValue(initialProfile?.stationTimes?.rowing));
+  const [farmersCarry, setFarmersCarry] = useState(formatTimeValue(initialProfile?.stationTimes?.farmersCarry));
+  const [lunges, setLunges] = useState(formatTimeValue(initialProfile?.stationTimes?.lunges));
+  const [wallBalls, setWallBalls] = useState(formatTimeValue(initialProfile?.stationTimes?.wallBalls));
   
   const [showRunningPBs, setShowRunningPBs] = useState(false);
   const [showStationTimes, setShowStationTimes] = useState(false);
@@ -75,11 +81,9 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
     
     onSubmit({
       gender,
-      category,
-      weeklyAvailability,
-      weeksUntilRace,
+      hyroxOpenPB: parseTimeInput(hyroxOpenPB),
+      hyroxProPB: parseTimeInput(hyroxProPB),
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
-      hyroxPB: parseTimeInput(hyroxPB),
       stationTimes: Object.keys(stationTimes).length > 0 ? stationTimes : undefined,
     });
   };
@@ -88,9 +92,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-      },
+      transition: { staggerChildren: 0.08 },
     },
   };
 
@@ -107,92 +109,51 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
       animate="visible"
       className="space-y-6"
     >
-      {/* Gender & Category */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <User className="w-4 h-4 text-primary" />
-            {t('form.gender')}
-          </Label>
-          <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="male">{t('form.gender.male')}</SelectItem>
-              <SelectItem value="female">{t('form.gender.female')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-primary" />
-            {t('form.category')}
-          </Label>
-          <Select value={category} onValueChange={(v) => setCategory(v as HyroxCategory)}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="open">{t('form.category.open')}</SelectItem>
-              <SelectItem value="pro">{t('form.category.pro')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      {/* Gender */}
+      <motion.div variants={itemVariants} className="space-y-3">
+        <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <User className="w-4 h-4 text-primary" />
+          {t('form.gender')}
+        </Label>
+        <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
+          <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="male">{t('form.gender.male')}</SelectItem>
+            <SelectItem value="female">{t('form.gender.female')}</SelectItem>
+          </SelectContent>
+        </Select>
       </motion.div>
 
-      {/* Training Days & Weeks Until Race */}
+      {/* Hyrox PBs */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3">
-          <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-primary" />
-            {t('form.trainingDays')}
-          </Label>
-          <Select value={String(weeklyAvailability)} onValueChange={(v) => setWeeklyAvailability(Number(v) as WeeklyAvailability)}>
-            <SelectTrigger className="h-14 bg-secondary/50 border-border/50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="3">{t('form.trainingDays.option').replace('{n}', '3')}</SelectItem>
-              <SelectItem value="4">{t('form.trainingDays.option').replace('{n}', '4')}</SelectItem>
-              <SelectItem value="5">{t('form.trainingDays.option').replace('{n}', '5')}</SelectItem>
-              <SelectItem value="6">{t('form.trainingDays.option').replace('{n}', '6')}</SelectItem>
-              <SelectItem value="7">{t('form.trainingDays.option').replace('{n}', '7')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-3">
-          <Label htmlFor="weeks" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-            {t('form.weeksUntilRace')}
+          <Label htmlFor="hyroxOpenPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Timer className="w-4 h-4 text-primary" />
+            {t('form.hyroxOpenPB')}
           </Label>
           <Input
-            id="weeks"
-            type="number"
-            min={4}
-            max={24}
-            value={weeksUntilRace}
-            onChange={(e) => setWeeksUntilRace(Number(e.target.value))}
-            className="h-14 bg-secondary/50 border-border/50 text-lg"
+            id="hyroxOpenPB"
+            value={hyroxOpenPB}
+            onChange={(e) => setHyroxOpenPB(e.target.value)}
+            placeholder={t('form.hyroxPB.placeholder')}
+            className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
           />
         </div>
-      </motion.div>
-
-      {/* Hyrox PB (Optional) */}
-      <motion.div variants={itemVariants} className="space-y-3">
-        <Label htmlFor="hyroxPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <Timer className="w-4 h-4 text-primary" />
-          {t('form.hyroxPB')}
-        </Label>
-        <Input
-          id="hyroxPB"
-          value={hyroxPB}
-          onChange={(e) => setHyroxPB(e.target.value)}
-          placeholder={t('form.hyroxPB.placeholder')}
-          className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
-        />
-        <p className="text-xs text-muted-foreground">{t('form.hyroxPB.help')}</p>
+        <div className="space-y-3">
+          <Label htmlFor="hyroxProPB" className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Timer className="w-4 h-4 text-primary" />
+            {t('form.hyroxProPB')}
+          </Label>
+          <Input
+            id="hyroxProPB"
+            value={hyroxProPB}
+            onChange={(e) => setHyroxProPB(e.target.value)}
+            placeholder={t('form.hyroxPB.placeholder')}
+            className="h-14 bg-secondary/50 border-border/50 text-lg placeholder:text-muted-foreground/50"
+          />
+        </div>
       </motion.div>
 
       {/* Running PBs (Collapsible) */}
@@ -337,7 +298,7 @@ export function UserProfileForm({ onSubmit }: UserProfileFormProps) {
 
       <motion.div variants={itemVariants}>
         <Button type="submit" variant="hero" size="lg" className="w-full h-14 text-lg font-heading">
-          {t('form.submit')}
+          {t('form.continue')}
         </Button>
       </motion.div>
     </motion.form>

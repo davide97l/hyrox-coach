@@ -768,6 +768,10 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
            d1.getDate() === d2.getDate();
   };
 
+  // Calculate days in week 1 (from start date to Sunday)
+  const startDayOfWeek = startDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
+  const daysInWeek1 = startDayOfWeek === 0 ? 1 : 7 - startDayOfWeek + 1; // Days until and including Sunday
+
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
     const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.02);
@@ -776,10 +780,28 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
     
     const workouts: Workout[] = [];
     const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, weekPhase, week);
-    const weekStartDate = addDays(startDate, (week - 1) * 7);
+    
+    // Week 1 starts on startDate, subsequent weeks start on the following Monday
+    let weekStartDate: Date;
+    let daysInThisWeek: number;
+    
+    if (week === 1) {
+      weekStartDate = startDate;
+      daysInThisWeek = daysInWeek1;
+    } else {
+      // Week 2+ starts on the Monday after week 1's Sunday
+      weekStartDate = addDays(startDate, daysInWeek1 + (week - 2) * 7);
+      daysInThisWeek = 7;
+    }
 
-    weekSchedule.forEach((workoutType, dayIndex) => {
-      const workoutDate = addDays(weekStartDate, dayIndex);
+    // Only iterate through the actual days in this week
+    for (let dayOffset = 0; dayOffset < daysInThisWeek; dayOffset++) {
+      const workoutDate = addDays(weekStartDate, dayOffset);
+      // Map dayOffset to the schedule index based on what day of week it is
+      const actualDayOfWeek = workoutDate.getDay(); // 0 = Sunday, 6 = Saturday
+      // Convert to Monday-first index for schedule lookup (Mon=0, Tue=1, ..., Sun=6)
+      const scheduleIndex = actualDayOfWeek === 0 ? 6 : actualDayOfWeek - 1;
+      const workoutType = weekSchedule[scheduleIndex] || 'rest';
       // Get actual day name from the date
       const day = dayNames[workoutDate.getDay()];
       let workout: Workout;
@@ -793,7 +815,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         // Race day workout
         const raceData = buildRaceDayWorkout(profile.gender, trainingPaces, ergPaces);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'hyrox-specific',
@@ -807,7 +829,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         // Rest day before race
         const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'rest',
@@ -821,7 +843,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         // Easy taper run 2 days before race
         const taperData = buildTaperWorkout('easy-taper', trainingPaces);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -833,7 +855,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         };
       } else if (workoutType === 'rest') {
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'rest',
@@ -854,7 +876,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       } else if (workoutType === 'recovery') {
         const recoveryData = buildRecoveryWorkout();
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'recovery',
@@ -868,7 +890,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const runDuration = Math.round(durations.run * 0.7 * weekMultiplier * fitnessMultiplier);
         const runData = buildRunWorkout('easy', runDuration, trainingPaces, fitnessLevel);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -883,7 +905,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
         const runData = buildRunWorkout('aerobic', runDuration, trainingPaces, fitnessLevel);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -898,7 +920,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
         const runData = buildRunWorkout('tempo', runDuration, trainingPaces, fitnessLevel);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -913,7 +935,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const longDuration = Math.round(durations.run * 1.6 * weekMultiplier * fitnessMultiplier);
         const runData = buildRunWorkout('long', longDuration, trainingPaces, fitnessLevel);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -928,7 +950,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const runDuration = Math.round(durations.run * weekMultiplier * fitnessMultiplier);
         const runData = buildRunWorkout('fartlek', runDuration, trainingPaces, fitnessLevel);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'run',
@@ -947,7 +969,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
         const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'hyrox-specific',
@@ -966,7 +988,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
         const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel, profile.gender);
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'strength',
@@ -979,7 +1001,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       } else {
         // Default to rest
         workout = {
-          id: `w${week}-${dayIndex + 1}`,
+          id: `w${week}-${dayOffset + 1}`,
           day,
           date: workoutDate,
           type: 'rest',
@@ -992,15 +1014,16 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       }
       
       workouts.push(workout);
-    });
+    }
 
     const totalVolume = workouts.reduce((sum, w) => sum + w.duration, 0);
 
+    // Sort workouts by date to maintain correct order
     plans.push({
       id: `plan-week-${week}`,
       weekNumber: week,
       focus: getFocusForWeek(week, weeksToGenerate),
-      workouts: workouts.sort((a, b) => dayNames.indexOf(a.day) - dayNames.indexOf(b.day)),
+      workouts: workouts.sort((a, b) => a.date.getTime() - b.date.getTime()),
       totalVolume,
       notes: getNotesForWeek(week, isRecoveryWeek),
       startDate: weekStartDate,

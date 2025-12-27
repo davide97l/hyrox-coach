@@ -742,51 +742,69 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   }
 
   // IMPROVED: Better workout distribution with more variety
-  const getWeeklyWorkoutSchedule = (days: number, weekPhase: 'base' | 'build' | 'peak', weekNum: number): string[] => {
+  // Rules:
+  // - 7 days/week: No recovery days except during tapering
+  // - Other availability: Max 1 rest day, convert extra rest to recovery
+  const getWeeklyWorkoutSchedule = (days: number, weekPhase: 'base' | 'build' | 'peak', weekNum: number, isTaperWeek: boolean = false): string[] => {
     // Rotate workouts based on week number to ensure variety
     const rotation = weekNum % 3;
     
     if (days === 3) {
+      // 3 training days, 1 rest day, 3 recovery days
       const schedules = [
-        ['hyrox-stations', 'rest', 'strength-lower', 'rest', 'aerobic', 'rest', 'rest'],
-        ['strength-full', 'rest', 'hyrox-circuit', 'rest', 'long', 'rest', 'rest'],
-        ['hyrox-endurance', 'rest', 'strength-functional', 'rest', 'tempo', 'rest', 'rest'],
+        ['hyrox-stations', 'recovery', 'strength-lower', 'recovery', 'aerobic', 'recovery', 'rest'],
+        ['strength-full', 'recovery', 'hyrox-circuit', 'recovery', 'long', 'recovery', 'rest'],
+        ['hyrox-endurance', 'recovery', 'strength-functional', 'recovery', 'tempo', 'recovery', 'rest'],
       ];
       return schedules[rotation];
     }
     
     if (days === 4) {
+      // 4 training days, 1 rest day, 2 recovery days
       const schedules = [
-        ['hyrox-stations', 'rest', 'strength-lower', 'rest', 'aerobic', 'rest', 'hyrox-circuit'],
-        ['strength-full', 'rest', 'hyrox-endurance', 'rest', 'tempo', 'rest', 'strength-functional'],
-        ['hyrox-circuit', 'rest', 'strength-upper', 'rest', 'long', 'rest', 'hyrox-stations'],
+        ['hyrox-stations', 'recovery', 'strength-lower', 'recovery', 'aerobic', 'rest', 'hyrox-circuit'],
+        ['strength-full', 'recovery', 'hyrox-endurance', 'recovery', 'tempo', 'rest', 'strength-functional'],
+        ['hyrox-circuit', 'recovery', 'strength-upper', 'recovery', 'long', 'rest', 'hyrox-stations'],
       ];
       return schedules[rotation];
     }
     
     if (days === 5) {
+      // 5 training days, 1 rest day, 1 recovery day
       const schedules = [
-        ['hyrox-stations', 'rest', 'strength-lower', 'aerobic', 'rest', 'hyrox-circuit', 'easy'],
-        ['strength-full', 'rest', 'hyrox-endurance', 'strength-upper', 'rest', 'tempo', 'recovery'],
-        ['hyrox-circuit', 'rest', 'strength-functional', 'fartlek', 'rest', 'hyrox-stations', 'easy'],
+        ['hyrox-stations', 'recovery', 'strength-lower', 'aerobic', 'rest', 'hyrox-circuit', 'easy'],
+        ['strength-full', 'recovery', 'hyrox-endurance', 'strength-upper', 'rest', 'tempo', 'long'],
+        ['hyrox-circuit', 'recovery', 'strength-functional', 'fartlek', 'rest', 'hyrox-stations', 'easy'],
       ];
       return schedules[rotation];
     }
     
     if (days === 6) {
+      // 6 training days, 1 rest day, 0 recovery days
       const schedules = [
         ['hyrox-stations', 'strength-lower', 'easy', 'rest', 'hyrox-circuit', 'strength-upper', 'aerobic'],
-        ['strength-full', 'hyrox-endurance', 'recovery', 'rest', 'tempo', 'strength-functional', 'hyrox-stations'],
+        ['strength-full', 'hyrox-endurance', 'easy', 'rest', 'tempo', 'strength-functional', 'hyrox-stations'],
         ['hyrox-circuit', 'strength-lower', 'easy', 'rest', 'hyrox-endurance', 'strength-power', 'long'],
       ];
       return schedules[rotation];
     }
     
-    // 7 days
+    // 7 days - NO rest or recovery except during taper week
+    if (isTaperWeek) {
+      // During taper, add 1 recovery day
+      const schedules = [
+        ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-circuit', 'strength-upper', 'aerobic', 'recovery'],
+        ['strength-full', 'hyrox-endurance', 'easy', 'strength-functional', 'tempo', 'hyrox-stations', 'recovery'],
+        ['hyrox-circuit', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-power', 'fartlek', 'recovery'],
+      ];
+      return schedules[rotation];
+    }
+    
+    // Normal 7-day week: All training, no recovery
     const schedules = [
-      ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-circuit', 'strength-upper', 'aerobic', 'recovery'],
-      ['strength-full', 'hyrox-endurance', 'recovery', 'strength-functional', 'tempo', 'hyrox-stations', 'easy'],
-      ['hyrox-circuit', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-power', 'fartlek', 'recovery'],
+      ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-circuit', 'strength-upper', 'aerobic', 'long'],
+      ['strength-full', 'hyrox-endurance', 'fartlek', 'strength-functional', 'tempo', 'hyrox-stations', 'easy'],
+      ['hyrox-circuit', 'strength-lower', 'aerobic', 'hyrox-endurance', 'strength-power', 'fartlek', 'long'],
     ];
     return schedules[rotation];
   };
@@ -811,12 +829,13 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
 
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecoveryWeek = week % 4 === 0;
-    const weekMultiplier = isRecoveryWeek ? 0.65 : 1 + (week * 0.02);
+    const isTaperWeek = week >= weeksToGenerate - 1; // Last 2 weeks before race
+    const weekMultiplier = isRecoveryWeek ? 0.65 : isTaperWeek ? 0.7 : 1 + (week * 0.02);
     
     const weekPhase = week / weeksToGenerate <= 0.3 ? 'base' : week / weeksToGenerate <= 0.8 ? 'build' : 'peak';
     
     const workouts: Workout[] = [];
-    const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, weekPhase, week);
+    const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, weekPhase, week, isTaperWeek);
     
     // Week 1 starts on startDate, subsequent weeks start on the following Monday
     let weekStartDate: Date;
@@ -1042,8 +1061,35 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           intensity: focus === 'power' ? 'high' : 'moderate',
           blocks: strengthData.blocks,
         };
+      } else if (workoutType === 'recovery') {
+        // Active recovery day
+        const recoveryData = buildRecoveryWorkout();
+        workout = {
+          id: `w${week}-${dayOffset + 1}`,
+          day,
+          date: workoutDate,
+          type: 'recovery',
+          title: recoveryData.title,
+          duration: 30,
+          description: recoveryData.description,
+          intensity: 'low',
+          blocks: recoveryData.blocks,
+        };
+      } else if (workoutType === 'rest') {
+        // Complete rest day
+        workout = {
+          id: `w${week}-${dayOffset + 1}`,
+          day,
+          date: workoutDate,
+          type: 'rest',
+          title: 'Rest Day',
+          duration: 0,
+          description: 'Complete rest',
+          intensity: 'low',
+          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
+        };
       } else {
-        // Default to rest
+        // Default to rest for unrecognized types
         workout = {
           id: `w${week}-${dayOffset + 1}`,
           day,

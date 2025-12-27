@@ -11,7 +11,7 @@ interface LanguageContextType {
 const translations: Record<Language, Record<string, string>> = {
   en: {
     // Header
-    'app.name': 'HyroxPlan',
+    'app.name': 'HyroXpert',
     
     // Hero
     'hero.badge': 'Hyrox Training',
@@ -30,6 +30,7 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Profile
     'profile.title': 'Your Profile',
+    'profile.faq': 'FAQ',
     
     // Plans
     'plans.title': 'Training Plans',
@@ -455,6 +456,27 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Footer
     'footer.message': 'Built for Hyrox athletes who train with purpose.',
+
+    // FAQ
+    'faq.title': 'FAQ',
+    'faq.q.personalization': 'How is training personalized for me?',
+    'faq.a.personalization': 'Your plan is generated from the inputs you provide (race category, weeks until race/date, training days/week, running PBs, and optional station times). If you add PBs, you\'ll see pace targets; if not, you\'ll see clear effort/intensity guidance. The plan also adjusts week-to-week focus as you get closer to race day.',
+    'faq.q.includedTraining': 'What training is included?',
+    'faq.a.includedTraining': 'You\'ll typically see a mix of running (easy/aerobic/tempo/intervals/long runs), HYROX-specific station work (technique + pacing), functional strength sessions (upper/lower/full body), plus recovery / mobility days. The exact mix depends on your available days and where you are in the training phase.',
+    'faq.q.results': 'What results can I expect?',
+    'faq.a.results': 'Most athletes notice improved aerobic fitness, smoother transitions, better station pacing, and stronger muscular endurance over the course of a plan. Your results will depend on consistency, recovery, and honest input data—but the structure is designed to move you toward race readiness without burning you out early.',
+    'faq.q.periodization': 'How is the training periodized?',
+    'faq.a.periodization': 'The plan generally follows a simple progression: Base (build aerobic capacity + movement quality) → Build (more intensity and specific strength) → Race Prep (race-specific sessions and pacing practice) → Taper (reduced volume to sharpen and recover). You\'ll still see easy/recovery work throughout to keep the hard sessions effective.',
+    'faq.q.missSession': 'What if I miss a training session?',
+    'faq.a.missSession': "Life happens. If you miss a session, don\'t try to ‘make it up’ by doubling up. Skip it and continue with the next scheduled session. If you must choose, prioritize key quality sessions (tempo/intervals + HYROX station work) over extra easy volume, and keep recovery intact.",
+    'faq.q.adjustSchedule': 'Can I adjust the program to fit my schedule?',
+    'faq.a.adjustSchedule': 'Yes—within the same week. You can swap days around, but keep the easy/hard balance: avoid two high-intensity sessions back-to-back, and try to leave at least one easy or rest day between a hard run session and heavy station work.',
+    'faq.q.equipment': 'Do I need gym access? What equipment is required?',
+    'faq.a.equipment': 'For full specificity, yes. You\'ll ideally have: sled push + sled pull, SkiErg, rower, weights for farmers carry (kettlebells/dumbbells), space for lunges, and wall balls. If your gym is missing a piece (e.g., no SkiErg), substitute with similar conditioning (assault bike, extra rowing) and keep the effort target the same.',
+    'faq.q.injury': 'What if I get injured during the program?',
+    'faq.a.injury': 'Consult a medical professional—we can\'t provide medical advice. In general, minor issues can often be managed by modifying the painful movements and keeping what you can train (e.g., run-focused weeks if an upper-body issue). For more serious injuries, prioritize recovery and reintroduce training gradually; the plan still works even after a short pause.',
+    'faq.q.tooEasyHard': 'What if the program feels too easy or too hard?',
+    'faq.a.tooEasyHard': 'Week 1–2 can feel conservative on purpose (building a base and good habits). Intensity increases as you move into Build and Race Prep. If it feels too hard immediately, your input data may be too aggressive—consider lowering PBs/targets, taking extra recovery, and focusing on completing sessions with good form before pushing pace.',
     
     // Language
     'language': 'Language',
@@ -463,7 +485,7 @@ const translations: Record<Language, Record<string, string>> = {
   },
   zh: {
     // Header
-    'app.name': 'HyroxPlan',
+    'app.name': 'HyroXpert',
     
     // Hero
     'hero.badge': 'Hyrox 训练',
@@ -482,6 +504,7 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Profile
     'profile.title': '您的资料',
+    'profile.faq': '常见问题',
     
     // Plans
     'plans.title': '训练计划',
@@ -907,6 +930,27 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Footer
     'footer.message': '专为有目标的 Hyrox 运动员打造。',
+
+    // FAQ
+    'faq.title': '常见问题',
+    'faq.q.personalization': '训练如何为我进行个性化？',
+    'faq.a.personalization': '计划会根据你填写的内容生成（组别、距离比赛周数/日期、每周训练天数、跑步 PB，以及可选的站点时间）。如果提供 PB，会给出配速目标；如果未提供，则会用清晰的强度/体感提示。随着临近比赛，周重点也会逐步转向更专项的备赛内容。',
+    'faq.q.includedTraining': '包含哪些训练内容？',
+    'faq.a.includedTraining': '通常会包含跑步（轻松/有氧/节奏/间歇/长跑）、HYROX 站点专项（技术与配速）、功能性力量（上肢/下肢/全身）、以及恢复/灵活性训练。具体组合取决于你每周可训练天数和所处训练阶段。',
+    'faq.q.results': '我可以期待什么效果？',
+    'faq.a.results': '多数训练者会在计划周期内感受到：有氧能力提升、转换更顺畅、站点配速更稳定、肌耐力更强。实际结果取决于训练一致性、恢复质量以及输入数据是否真实；计划结构旨在循序渐进提升，而不是一开始就把你练到崩。',
+    'faq.q.periodization': '训练如何进行周期化安排？',
+    'faq.a.periodization': '整体通常遵循：基础期（建立有氧与动作质量）→ 建设期（提升强度与专项力量）→ 备赛期（更多比赛模拟与配速练习）→ 减量期（降低总量以恢复与“提速”）。全程仍会保留轻松/恢复日，让高质量训练更有效。',
+    'faq.q.missSession': '如果我错过了一次训练怎么办？',
+    'faq.a.missSession': '没关系。错过一次训练不要通过加倍训练来“补课”。直接跳过并继续下一次计划内训练即可。如果必须取舍，优先保留关键质量课（节奏/间歇 + 站点专项），不要牺牲恢复。',
+    'faq.q.adjustSchedule': '我可以根据自己的时间调整训练安排吗？',
+    'faq.a.adjustSchedule': '可以，建议在同一周内调整。原则是保持“轻松/高强度”平衡：不要把两次高强度训练排在连续两天；尽量在高强度跑与重站点训练之间留出至少一天轻松或休息。',
+    'faq.q.equipment': '需要健身房吗？需要哪些器械？',
+    'faq.a.equipment': '想要最贴近比赛，最好有健身房器械：雪橇推/拉、SkiErg、划船机、农夫走负重（壶铃/哑铃）、弓步空间、墙球。如果缺少某个器械（例如没有 SkiErg），可以用相似的有氧器械（风阻车、更多划船等）替代，并保持相同的强度目标。',
+    'faq.q.injury': '如果训练期间受伤了怎么办？',
+    'faq.a.injury': '请先咨询医疗专业人士——我们无法提供医疗建议。一般轻微不适可通过替代动作与降低刺激来继续训练（例如上肢问题时更多专注跑步/雪橇等不疼的内容）。若伤情较重，应优先恢复并循序回归；短暂停训后，计划结构通常仍然适用。',
+    'faq.q.tooEasyHard': '如果训练太轻松或太难怎么办？',
+    'faq.a.tooEasyHard': '第 1–2 周偏保守往往是刻意安排（打基础与建立习惯），随后在建设期与备赛期逐步加码。如果一开始就非常吃力，可能是你输入的 PB/目标偏激进；建议适当下调目标、增加恢复，并优先保证动作质量与完整完成训练。',
     
     // Language
     'language': '语言',

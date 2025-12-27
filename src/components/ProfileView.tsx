@@ -3,6 +3,11 @@ import { OnboardingForm } from '@/components/OnboardingForm';
 import { UserProfile } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { Button } from '@/components/ui/button';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ScrollArea } from '@/components/ui/scroll-area';
+// icon removed: keep button text only to avoid symbol
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -11,6 +16,24 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
   const { t } = useLanguage();
+
+  // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
+  const tr = (key: string, fallback: string) => {
+    const val = t(key);
+    return val === key ? fallback : val;
+  };
+
+  const faqItems = [
+    { id: 'personalization', q: tr('faq.q.personalization', 'How is the training personalized to myself?'), a: tr('faq.a.personalization', 'TODO') },
+    { id: 'includedTraining', q: tr('faq.q.includedTraining', 'What kind of training are included?'), a: tr('faq.a.includedTraining', 'TODO') },
+    { id: 'results', q: tr('faq.q.results', 'What results I can expect?'), a: tr('faq.a.results', 'TODO') },
+    { id: 'periodization', q: tr('faq.q.periodization', 'How is training periodized?'), a: tr('faq.a.periodization', 'TODO') },
+    { id: 'missSession', q: tr('faq.q.missSession', 'What if I miss training session'), a: tr('faq.a.missSession', "Life happens! If you miss a session, don't try to 'catch up' by doubling up. Simply skip it and continue with the next scheduled session. Prioritize quality days (threshold intervals and station work) over easy runs if you must choose. The program builds in enough volume that missing 1-2 sessions won't derail your progress.") },
+    { id: 'adjustSchedule', q: tr('faq.q.adjustSchedule', 'Can I adjust the program to fit my schedule?'), a: tr('faq.a.adjustSchedule', "Yes, within reason. You can swap training days within the same week (e.g., move Monday's session to Tuesday), but maintain the easy/hard balance. Don't do two quality sessions back-to-back. Keep at least one easy day or rest day between threshold runs and heavy station work.") },
+    { id: 'equipment', q: tr('faq.q.equipment', 'Do I need gym access? What equipment is required?'), a: tr('faq.a.equipment', "Yes, you'll need access to HYROX-specific equipment: sleds (push & pull), SkiErg, rowing machine, farmers carry handles/kettlebells, space for lunges, and wall balls. Most CrossFit boxes, functional fitness gyms, and dedicated HYROX facilities have all of this. If your gym is missing equipment (e.g., no SkiErg), you can substitute with assault bike or extra rowing.") },
+    { id: 'injury', q: tr('faq.q.injury', 'What if I get injured during the program?'), a: tr('faq.a.injury', "First, consult a medical professional - we can't provide medical advice. Generally, if you have a minor injury, you can modify around it (e.g., upper body injury? Focus on running and sled work). For more serious issues, take time off to recover properly. The program structure will still work even if you have to pause for 1-2 weeks.") },
+    { id: 'tooEasyHard', q: tr('faq.q.tooEasyHard', 'What if the program is too easy or too hard?'), a: tr('faq.a.tooEasyHard', "The program uses YOUR current fitness data (1k pace, station capacities) to set appropriate targets. If sessions feel too easy in Week 1-2, that's intentional - we're building your base. Intensity ramps up in the Build and Race Prep phases. If Week 1 already feels too hard, you may have overestimated your current fitness levels in the quiz.") },
+  ];
 
   return (
     <div className="space-y-6">
@@ -28,6 +51,33 @@ export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
       >
         <OnboardingForm onSubmit={onUpdate} initialProfile={profile} />
       </motion.div>
+
+      <div className="flex justify-center">
+        <Drawer>
+          <DrawerTrigger asChild>
+            <Button variant="hero" size="lg" className="h-12 w-full font-heading">
+              {tr('profile.faq', 'FAQ')}
+            </Button>
+          </DrawerTrigger>
+          <DrawerContent className="max-h-[85vh]">
+            <DrawerHeader>
+              <DrawerTitle>{tr('faq.title', 'FAQ')}</DrawerTitle>
+            </DrawerHeader>
+            <ScrollArea className="px-4 pb-6 h-[70vh]">
+              <Accordion type="single" collapsible className="w-full">
+                {faqItems.map((item) => (
+                  <AccordionItem key={item.id} value={item.id}>
+                    <AccordionTrigger className="text-left">{item.q}</AccordionTrigger>
+                    <AccordionContent>
+                      <p className="text-sm text-muted-foreground whitespace-pre-line">{item.a}</p>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </ScrollArea>
+          </DrawerContent>
+        </Drawer>
+      </div>
     </div>
   );
 }

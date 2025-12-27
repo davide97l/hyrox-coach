@@ -105,9 +105,26 @@ const Index = () => {
     // Generate plan name: Hyrox (category) (city_name) (Year) or Hyrox (category) (Year)
     const year = raceDate.getFullYear();
     const categoryLabel = normalizedConfig.category === 'pro' ? 'Pro' : 'Open';
-    const planName = normalizedConfig.raceLocation 
+    const basePlanName = normalizedConfig.raceLocation 
       ? `Hyrox ${categoryLabel} ${normalizedConfig.raceLocation} ${year}`
       : `Hyrox ${categoryLabel} ${year}`;
+
+    const getUniquePlanName = (baseName: string) => {
+      let highestDuplicate = 0;
+      savedPlans.forEach((plan) => {
+        if (plan.name === baseName) {
+          highestDuplicate = Math.max(highestDuplicate, 1);
+        } else if (plan.name.startsWith(`${baseName} `)) {
+          const suffix = parseInt(plan.name.slice(baseName.length + 1), 10);
+          if (!Number.isNaN(suffix)) {
+            highestDuplicate = Math.max(highestDuplicate, suffix);
+          }
+        }
+      });
+      return highestDuplicate === 0 ? baseName : `${baseName} ${highestDuplicate + 1}`;
+    };
+
+    const planName = getUniquePlanName(basePlanName);
 
     const newPlan: SavedTrainingPlan = {
       id: `plan-${Date.now()}`,

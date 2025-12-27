@@ -44,7 +44,7 @@ export interface WorkoutStep {
   reps?: string;
   distance?: string;
   pace?: string;
-  intensity?: 'easy' | 'moderate' | 'hard' | 'max';
+  intensity?: 'recovery' | 'easy' | 'moderate' | 'hard' | 'max';
   notes?: string;
   rest?: string;
   circuitSteps?: WorkoutStep[]; // For AMRAP/circuit - exercises to repeat

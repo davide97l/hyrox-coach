@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
-import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -243,6 +243,69 @@ const dayMap: Record<string, string> = {
   'Sunday': 'day.sunday',
 };
 
+function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
+  const translateName = (name: string) => {
+    const key = stepNameMap[name];
+    if (key) return t(key);
+    return name;
+  };
+
+  const translateNote = (note: string) => {
+    const key = noteMap[note];
+    if (key) return t(key);
+    return note;
+  };
+
+  const translateIntensity = (intensity: string) => {
+    return t(`intensity.${intensity}`);
+  };
+
+  return (
+    <div className="flex gap-2 p-2 bg-background/50 rounded-md border border-primary/20">
+      <div className="flex-shrink-0 w-5 h-5 rounded-full bg-primary/30 flex items-center justify-center">
+        <span className="text-[10px] font-bold text-primary">{index + 1}</span>
+      </div>
+      
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <h5 className="font-medium text-foreground text-xs">{translateName(step.name)}</h5>
+          {step.intensity && (
+            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full border flex-shrink-0', intensityColors[step.intensity])}>
+              {translateIntensity(step.intensity)}
+            </span>
+          )}
+        </div>
+        
+        <div className="flex flex-wrap gap-1.5 text-[10px] text-muted-foreground mt-0.5">
+          {step.distance && (
+            <span className="flex items-center gap-0.5">
+              <Activity className="w-2.5 h-2.5" />
+              {step.distance}
+            </span>
+          )}
+          {step.reps && (
+            <span className="flex items-center gap-0.5">
+              <Dumbbell className="w-2.5 h-2.5" />
+              {step.reps} reps
+            </span>
+          )}
+          {step.pace && (
+            <span className="text-primary font-medium">
+              @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
+            </span>
+          )}
+        </div>
+        
+        {step.notes && (
+          <p className="text-[10px] text-muted-foreground/70 italic mt-0.5">
+            {translateNote(step.notes)}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
   const translateName = (name: string) => {
     const key = stepNameMap[name];
@@ -265,70 +328,119 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
     return t(`intensity.${intensity}`);
   };
 
+  const isCircuit = step.circuitSteps && step.circuitSteps.length > 0;
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.05 }}
-      className="flex gap-3 p-3 bg-secondary/30 rounded-lg border border-border/50"
+      className={cn(
+        "p-3 rounded-lg border",
+        isCircuit 
+          ? "bg-primary/5 border-primary/30" 
+          : "bg-secondary/30 border-border/50"
+      )}
     >
-      <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
-        <span className="text-xs font-bold text-primary">{index + 1}</span>
-      </div>
-      
-      <div className="flex-1 space-y-1.5 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <h4 className="font-medium text-foreground text-sm">{translateName(step.name)}</h4>
-          {step.intensity && (
-            <span className={cn('text-xs px-2 py-0.5 rounded-full border flex-shrink-0', intensityColors[step.intensity])}>
-              {translateIntensity(step.intensity)}
-            </span>
+      <div className="flex gap-3">
+        <div className={cn(
+          "flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center",
+          isCircuit ? "bg-primary/30" : "bg-primary/20"
+        )}>
+          {isCircuit ? (
+            <Repeat className="w-3.5 h-3.5 text-primary" />
+          ) : (
+            <span className="text-xs font-bold text-primary">{index + 1}</span>
           )}
         </div>
         
-        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          {step.duration && (
-            <span className="flex items-center gap-1">
-              <Timer className="w-3 h-3" />
-              {step.duration}
-            </span>
+        <div className="flex-1 space-y-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h4 className={cn(
+              "font-medium text-foreground text-sm",
+              isCircuit && "text-primary"
+            )}>
+              {translateName(step.name)}
+            </h4>
+            {step.intensity && (
+              <span className={cn('text-xs px-2 py-0.5 rounded-full border flex-shrink-0', intensityColors[step.intensity])}>
+                {translateIntensity(step.intensity)}
+              </span>
+            )}
+          </div>
+          
+          {!isCircuit && (
+            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              {step.duration && (
+                <span className="flex items-center gap-1">
+                  <Timer className="w-3 h-3" />
+                  {step.duration}
+                </span>
+              )}
+              {step.distance && (
+                <span className="flex items-center gap-1">
+                  <Activity className="w-3 h-3" />
+                  {step.distance}
+                </span>
+              )}
+              {step.sets && step.reps && (
+                <span className="flex items-center gap-1">
+                  <Dumbbell className="w-3 h-3" />
+                  {step.sets} × {step.reps}
+                </span>
+              )}
+              {step.sets && !step.reps && step.distance && (
+                <span className="flex items-center gap-1">
+                  <Dumbbell className="w-3 h-3" />
+                  {step.sets} × {step.distance}
+                </span>
+              )}
+              {step.pace && (
+                <span className="text-primary font-medium">
+                  @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
+                </span>
+              )}
+              {step.rest && (
+                <span className="text-muted-foreground/70">
+                  {t('step.rest')}: {step.rest}
+                </span>
+              )}
+            </div>
           )}
-          {step.distance && (
-            <span className="flex items-center gap-1">
-              <Activity className="w-3 h-3" />
-              {step.distance}
-            </span>
-          )}
-          {step.sets && step.reps && (
-            <span className="flex items-center gap-1">
-              <Dumbbell className="w-3 h-3" />
-              {step.sets} × {step.reps}
-            </span>
-          )}
-          {step.sets && !step.reps && step.distance && (
-            <span className="flex items-center gap-1">
-              <Dumbbell className="w-3 h-3" />
-              {step.sets} × {step.distance}
-            </span>
-          )}
-          {step.pace && (
-            <span className="text-primary font-medium">
-              @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
-            </span>
-          )}
-          {step.rest && (
-            <span className="text-muted-foreground/70">
-              {t('step.rest')}: {step.rest}
-            </span>
+          
+          {step.notes && !isCircuit && (
+            <p className="text-xs text-muted-foreground/80 italic">
+              {translateNote(step.notes)}
+            </p>
           )}
         </div>
-        
-        {step.notes && (
-          <p className="text-xs text-muted-foreground/80 italic">
-            {translateNote(step.notes)}
-          </p>
-        )}
       </div>
+
+      {/* Circuit exercises */}
+      {isCircuit && (
+        <div className="mt-3 ml-10 space-y-2">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="h-px flex-1 bg-primary/20" />
+            <span className="text-[10px] text-primary font-medium uppercase tracking-wider">
+              {t('circuit.repeatExercises')}
+            </span>
+            <div className="h-px flex-1 bg-primary/20" />
+          </div>
+          {step.circuitSteps!.map((circuitStep, circuitIndex) => (
+            <CircuitStepCard 
+              key={circuitIndex} 
+              step={circuitStep} 
+              index={circuitIndex} 
+              t={t} 
+            />
+          ))}
+          {step.notes && (
+            <p className="text-xs text-primary/80 italic text-center pt-1">
+              {translateNote(step.notes)}
+            </p>
+          )}
+        </div>
+      )}
     </motion.div>
   );
 }

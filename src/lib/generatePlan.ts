@@ -350,13 +350,19 @@ function buildHyroxWorkout(
       mainBlock = {
         name: 'Main Set - Circuit',
         steps: [
-          { name: 'AMRAP 20 min', notes: 'Complete as many rounds as possible', intensity: 'hard' },
-          { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard' },
-          { name: 'Wall Balls', reps: '15', notes: wallBallWeight, intensity: 'hard' },
-          { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard' },
-          { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard' },
-          { name: 'Farmers Carry', distance: '50m', notes: farmersWeight, intensity: 'hard' },
-          { name: 'Lunges', reps: '20', notes: lungeWeight, intensity: 'hard' },
+          { 
+            name: 'AMRAP 20 min', 
+            notes: 'Complete as many rounds as possible', 
+            intensity: 'hard',
+            circuitSteps: [
+              { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard' },
+              { name: 'Wall Balls', reps: '15', notes: wallBallWeight, intensity: 'hard' },
+              { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard' },
+              { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard' },
+              { name: 'Farmers Carry', distance: '50m', notes: farmersWeight, intensity: 'hard' },
+              { name: 'Lunges', reps: '20', notes: lungeWeight, intensity: 'hard' },
+            ]
+          },
           { name: 'Rest between rounds', duration: '60s', notes: 'Catch breath, stay focused', intensity: 'easy' },
         ],
       };

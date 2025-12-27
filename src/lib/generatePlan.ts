@@ -505,7 +505,7 @@ function buildStrengthWorkout(
           { name: 'Medicine Ball Slams', sets: 4, reps: '10', rest: '60s', intensity: 'hard', description: 'Lift ball overhead, slam down hard. Use whole body.' },
           { name: 'Broad Jumps', sets: 4, reps: '5', rest: '60s', intensity: 'hard', description: 'Swing arms, jump forward max distance. Land soft.' },
           { name: 'Plyo Push-ups', sets: 3, reps: '8', rest: '60s', intensity: 'hard', description: 'Explosive push-up, hands leave floor. Land soft, repeat.' },
-          { name: 'Sled Push (if available)', sets: 4, distance: '25m', rest: '90s', intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Sled Push', sets: 4, distance: '25m', rest: '90s', intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
         ],
       };
       break;

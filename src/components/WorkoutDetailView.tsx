@@ -418,7 +418,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
 
       {/* Circuit exercises */}
       {isCircuit && (
-        <div className="mt-3 ml-10 space-y-2">
+        <div className="mt-3 space-y-2">
           <div className="flex items-center gap-2 mb-2">
             <div className="h-px flex-1 bg-primary/20" />
             <span className="text-[10px] text-primary font-medium uppercase tracking-wider">

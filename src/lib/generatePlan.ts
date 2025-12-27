@@ -208,13 +208,18 @@ function buildRunWorkout(
       description = 'Speed play with varied pace';
       intensity = 'high';
       paceGuidance = 'Mixed paces';
+      // Calculate number of repetitions based on main duration
+      // Each cycle is: 1 + 2 + 3 + 2 + 0.5 + 1.5 = 10 min
+      const cycleTime = 10; // minutes per cycle
+      const availableTime = mainDuration - 3; // subtract easy running intro
+      const fartlekReps = Math.max(2, Math.floor(availableTime / cycleTime));
       mainBlock = {
         name: 'Main Set',
         steps: [
           { name: 'Easy running', duration: '3 min', pace: getPace('easy'), intensity: 'easy' },
           { 
-            name: 'Repeat cycle', 
-            notes: 'Continue alternating until time complete', 
+            name: `Repeat cycle ×${fartlekReps}`, 
+            sets: fartlekReps,
             intensity: 'moderate',
             circuitSteps: [
               { name: 'Hard surge', duration: '1 min', pace: getPace('threshold'), intensity: 'hard' },

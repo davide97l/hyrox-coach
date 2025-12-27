@@ -316,13 +316,18 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
 
 function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
   const translateName = (name: string) => {
-    const key = stepNameMap[name];
-    if (key) return t(key);
     // Check if it starts with AMRAP
     if (name.startsWith('AMRAP')) {
       const mins = name.match(/\d+/)?.[0] || '20';
       return t('step.amrap').replace('{n}', mins);
     }
+    // Check if it starts with Repeat cycle
+    if (name.startsWith('Repeat cycle')) {
+      const reps = name.match(/×(\d+)/)?.[1] || '3';
+      return t('step.repeatCycle').replace('{n}', reps);
+    }
+    const key = stepNameMap[name];
+    if (key) return t(key);
     return name;
   };
 

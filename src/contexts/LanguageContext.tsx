@@ -166,6 +166,7 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.max': 'Max',
     'intensity.easy': 'Easy',
     'intensity.hard': 'Hard',
+    'intensity.recovery': 'Recovery',
     
     // Run Intensity Labels
     'run.easy': 'Easy (conversational)',
@@ -549,6 +550,7 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.max': '最大',
     'intensity.easy': '轻松',
     'intensity.hard': '高强度',
+    'intensity.recovery': '恢复',
     
     // Run Intensity Labels
     'run.easy': '轻松（可对话）',

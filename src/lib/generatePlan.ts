@@ -105,16 +105,16 @@ function buildRunWorkout(
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
     steps: [
-      { name: 'Easy jog', duration: `${warmupDuration} min`, pace: getPace('easy'), intensity: 'easy' },
-      { name: 'Dynamic stretches', duration: '3 min', notes: 'Leg swings, high knees, butt kicks', intensity: 'easy' },
+      { name: 'Easy jog', duration: `${warmupDuration} min`, pace: getPace('easy'), intensity: 'recovery' },
+      { name: 'Dynamic stretches', duration: '3 min', notes: 'Leg swings, high knees, butt kicks', intensity: 'recovery' },
     ],
   };
   
   const cooldownBlock: WorkoutBlock = {
     name: 'Cool-down',
     steps: [
-      { name: 'Easy jog', duration: `${cooldownDuration} min`, pace: getPace('easy'), intensity: 'easy' },
-      { name: 'Static stretching', duration: '5 min', notes: 'Hold each stretch 30s', intensity: 'easy' },
+      { name: 'Easy jog', duration: `${cooldownDuration} min`, pace: getPace('easy'), intensity: 'recovery' },
+      { name: 'Static stretching', duration: '5 min', notes: 'Hold each stretch 30s', intensity: 'recovery' },
     ],
   };
   
@@ -243,7 +243,8 @@ function buildHyroxWorkout(
   ergPaces: ErgPaces | null,
   trainingPaces: TrainingPaces | null,
   weekPhase: 'base' | 'build' | 'peak',
-  gender: 'male' | 'female'
+  gender: 'male' | 'female',
+  fitnessLevel: string = 'intermediate'
 ): { blocks: WorkoutBlock[]; title: string; description: string } {
   
   const getSkiPace = (level: 'easy' | 'hard' | 'max'): string => {
@@ -269,8 +270,8 @@ function buildHyroxWorkout(
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
     steps: [
-      { name: 'Easy jog / bike', duration: '5 min', intensity: 'easy' },
-      { name: 'Dynamic mobility', duration: '5 min', notes: 'Hip circles, arm circles, leg swings, torso twists', intensity: 'easy' },
+      { name: 'Easy jog / bike', duration: '5 min', intensity: 'recovery' },
+      { name: 'Dynamic mobility', duration: '5 min', notes: 'Hip circles, arm circles, leg swings, torso twists', intensity: 'recovery' },
       { name: 'Movement prep', duration: '5 min', notes: '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy)', intensity: 'easy' },
     ],
   };
@@ -278,9 +279,9 @@ function buildHyroxWorkout(
   const cooldownBlock: WorkoutBlock = {
     name: 'Cool-down',
     steps: [
-      { name: 'Easy walk/jog', duration: '5 min', intensity: 'easy' },
-      { name: 'Foam rolling', duration: '5 min', notes: 'Quads, hamstrings, calves, back', intensity: 'easy' },
-      { name: 'Static stretching', duration: '5 min', notes: 'Focus on hips and shoulders', intensity: 'easy' },
+      { name: 'Easy walk/jog', duration: '5 min', intensity: 'recovery' },
+      { name: 'Foam rolling', duration: '5 min', notes: 'Quads, hamstrings, calves, back', intensity: 'recovery' },
+      { name: 'Static stretching', duration: '5 min', notes: 'Focus on hips and shoulders', intensity: 'recovery' },
     ],
   };
   
@@ -303,7 +304,7 @@ function buildHyroxWorkout(
           { name: 'Sled Pull', distance: '50m', notes: sledWeight, intensity: 'max' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard' },
           { name: 'Burpee Broad Jumps', reps: '80', notes: 'Pace yourself, maintain rhythm', intensity: 'hard' },
-          { name: 'Transition practice', duration: '2 min', notes: 'Rest and recover, practice quick transitions', intensity: 'easy' },
+          { name: 'Transition practice', duration: '2 min', notes: 'Rest and recover, practice quick transitions', intensity: 'recovery' },
         ],
       };
       break;
@@ -315,11 +316,11 @@ function buildHyroxWorkout(
         name: 'Main Set - Station Circuits',
         steps: [
           { name: 'Ski Erg intervals', sets: 4, distance: '500m', pace: getSkiPace('hard'), rest: '60s', intensity: 'hard' },
-          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'easy' },
+          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery' },
           { name: 'Row intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard' },
-          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'easy' },
+          { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery' },
           { name: 'Wall Balls', sets: 4, reps: '25', notes: wallBallWeight, rest: '45s', intensity: 'hard' },
-          { name: 'Active recovery', duration: '2 min', notes: 'Shake out arms', intensity: 'easy' },
+          { name: 'Active recovery', duration: '2 min', notes: 'Shake out arms', intensity: 'recovery' },
           { name: 'Farmers Carry', sets: 3, distance: '100m', notes: farmersWeight, rest: '60s', intensity: 'hard' },
           { name: 'Lunges', sets: 3, distance: '50m', notes: lungeWeight, rest: '60s', intensity: 'hard' },
         ],
@@ -334,11 +335,11 @@ function buildHyroxWorkout(
         steps: [
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Race pace effort' },
           { name: 'Ski Erg', distance: '500m', pace: getSkiPace('max'), intensity: 'max', notes: 'Race pace' },
-          { name: 'Rest', duration: '2 min', intensity: 'easy' },
+          { name: 'Rest', duration: '2 min', intensity: 'recovery' },
           { name: 'Row', distance: '500m', pace: getRowPace('max'), intensity: 'max', notes: 'Race pace' },
-          { name: 'Rest', duration: '2 min', intensity: 'easy' },
+          { name: 'Rest', duration: '2 min', intensity: 'recovery' },
           { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', notes: 'Race pace' },
-          { name: 'Rest', duration: '2 min', intensity: 'easy' },
+          { name: 'Rest', duration: '2 min', intensity: 'recovery' },
           { name: 'Wall Balls', reps: '50', notes: `${wallBallWeight}, race pace`, intensity: 'hard' },
         ],
       };
@@ -347,12 +348,16 @@ function buildHyroxWorkout(
     case 'circuit':
       title = 'Hyrox Circuit Training';
       description = 'High-intensity circuit for race conditioning';
+      // AMRAP duration adjusted by fitness: beginner 25min, intermediate 30min, advanced/elite 35min
+      const amrapDuration = fitnessLevel === 'beginner' ? 25 : fitnessLevel === 'intermediate' ? 30 : 35;
+      // Rest between rounds: beginner 45s, intermediate 30s, advanced/elite 20s
+      const restBetweenRounds = fitnessLevel === 'beginner' ? 45 : fitnessLevel === 'intermediate' ? 30 : 20;
       mainBlock = {
         name: 'Main Set - Circuit',
         steps: [
           { 
-            name: 'AMRAP 20 min', 
-            notes: 'Complete as many rounds as possible', 
+            name: `AMRAP ${amrapDuration} min`, 
+            notes: `Complete as many rounds as possible. Rest ${restBetweenRounds}s between rounds as needed.`, 
             intensity: 'hard',
             circuitSteps: [
               { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard' },
@@ -363,7 +368,6 @@ function buildHyroxWorkout(
               { name: 'Lunges', reps: '20', notes: lungeWeight, intensity: 'hard' },
             ]
           },
-          { name: 'Rest between rounds', duration: '60s', notes: 'Catch breath, stay focused', intensity: 'easy' },
         ],
       };
       break;
@@ -409,8 +413,8 @@ function buildStrengthWorkout(
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
     steps: [
-      { name: 'Cardio', duration: '5 min', notes: 'Row, bike, or jump rope', intensity: 'easy' },
-      { name: 'Dynamic stretching', duration: '5 min', notes: 'Target muscles for today\'s session', intensity: 'easy' },
+      { name: 'Cardio', duration: '5 min', notes: 'Row, bike, or jump rope', intensity: 'recovery' },
+      { name: 'Dynamic stretching', duration: '5 min', notes: 'Target muscles for today\'s session', intensity: 'recovery' },
       { name: 'Activation', duration: '5 min', notes: 'Light sets of main movements', intensity: 'easy' },
     ],
   };
@@ -418,8 +422,8 @@ function buildStrengthWorkout(
   const cooldownBlock: WorkoutBlock = {
     name: 'Cool-down',
     steps: [
-      { name: 'Light cardio', duration: '5 min', intensity: 'easy' },
-      { name: 'Static stretching', duration: '5-10 min', notes: 'Hold each stretch 30-60s', intensity: 'easy' },
+      { name: 'Light cardio', duration: '5 min', intensity: 'recovery' },
+      { name: 'Static stretching', duration: '5-10 min', notes: 'Hold each stretch 30-60s', intensity: 'recovery' },
     ],
   };
   
@@ -525,22 +529,22 @@ function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; descri
       {
         name: 'Movement',
         steps: [
-          { name: 'Easy walk or bike', duration: '15-20 min', intensity: 'easy', notes: 'Keep heart rate very low' },
+          { name: 'Easy walk or bike', duration: '15-20 min', intensity: 'recovery', notes: 'Keep heart rate very low' },
         ],
       },
       {
         name: 'Mobility',
         steps: [
-          { name: 'Hip openers', duration: '5 min', notes: '90/90 stretch, pigeon pose', intensity: 'easy' },
-          { name: 'Thoracic spine mobility', duration: '5 min', notes: 'Cat-cow, thread the needle', intensity: 'easy' },
-          { name: 'Shoulder mobility', duration: '5 min', notes: 'Wall slides, band pull-aparts', intensity: 'easy' },
+          { name: 'Hip openers', duration: '5 min', notes: '90/90 stretch, pigeon pose', intensity: 'recovery' },
+          { name: 'Thoracic spine mobility', duration: '5 min', notes: 'Cat-cow, thread the needle', intensity: 'recovery' },
+          { name: 'Shoulder mobility', duration: '5 min', notes: 'Wall slides, band pull-aparts', intensity: 'recovery' },
         ],
       },
       {
         name: 'Recovery',
         steps: [
-          { name: 'Foam rolling', duration: '10 min', notes: 'Target tight areas: quads, IT band, back', intensity: 'easy' },
-          { name: 'Static stretching', duration: '10 min', notes: 'Hold each stretch 60s, breathe deeply', intensity: 'easy' },
+          { name: 'Foam rolling', duration: '10 min', notes: 'Target tight areas: quads, IT band, back', intensity: 'recovery' },
+          { name: 'Static stretching', duration: '10 min', notes: 'Hold each stretch 60s, breathe deeply', intensity: 'recovery' },
         ],
       },
     ],
@@ -574,11 +578,11 @@ function buildRaceDayWorkout(
       {
         name: 'Pre-Race Warm-up',
         steps: [
-          { name: 'Light jog', duration: '10 min', pace: getRunPace('easy'), intensity: 'easy', notes: 'Get blood flowing, stay relaxed' },
-          { name: 'Dynamic stretching', duration: '5 min', notes: 'Leg swings, arm circles, hip rotations', intensity: 'easy' },
+          { name: 'Light jog', duration: '10 min', pace: getRunPace('easy'), intensity: 'recovery', notes: 'Get blood flowing, stay relaxed' },
+          { name: 'Dynamic stretching', duration: '5 min', notes: 'Leg swings, arm circles, hip rotations', intensity: 'recovery' },
           { name: 'Movement activation', duration: '5 min', notes: '10 air squats, 5 lunges each leg, 5 push-ups', intensity: 'easy' },
           { name: 'Short accelerations', duration: '3 min', notes: '3x20m build-ups to race pace, full recovery between', intensity: 'moderate' },
-          { name: 'Mental focus', duration: '2 min', notes: 'Deep breathing, visualize your race plan and pacing', intensity: 'easy' },
+          { name: 'Mental focus', duration: '2 min', notes: 'Deep breathing, visualize your race plan and pacing', intensity: 'recovery' },
         ],
       },
       {
@@ -605,19 +609,19 @@ function buildRaceDayWorkout(
       {
         name: 'Post-Race Cool-down',
         steps: [
-          { name: 'Walk', duration: '10 min', intensity: 'easy', notes: 'Keep moving, let heart rate settle' },
-          { name: 'Hydrate & refuel', notes: 'Drink water/electrolytes, eat carbs + protein within 30 min', intensity: 'easy' },
-          { name: 'Light stretching', duration: '10 min', notes: 'Gentle stretches for legs, back, shoulders', intensity: 'easy' },
+          { name: 'Walk', duration: '10 min', intensity: 'recovery', notes: 'Keep moving, let heart rate settle' },
+          { name: 'Hydrate & refuel', notes: 'Drink water/electrolytes, eat carbs + protein within 30 min', intensity: 'recovery' },
+          { name: 'Light stretching', duration: '10 min', notes: 'Gentle stretches for legs, back, shoulders', intensity: 'recovery' },
         ],
       },
       {
         name: 'Race Strategy Tips',
         steps: [
-          { name: 'Pacing', notes: 'Start conservative - you have 8 runs! Save energy for second half.', intensity: 'easy' },
-          { name: 'Transitions', notes: 'Practice quick transitions. Have a plan for each station.', intensity: 'easy' },
-          { name: 'Mental game', notes: 'Break race into segments. Focus only on current station.', intensity: 'easy' },
-          { name: 'Nutrition', notes: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.', intensity: 'easy' },
-          { name: 'Equipment', notes: 'Wear tested shoes and clothes. Bring extra socks if needed.', intensity: 'easy' },
+          { name: 'Pacing', notes: 'Start conservative - you have 8 runs! Save energy for second half.', intensity: 'recovery' },
+          { name: 'Transitions', notes: 'Practice quick transitions. Have a plan for each station.', intensity: 'recovery' },
+          { name: 'Mental game', notes: 'Break race into segments. Focus only on current station.', intensity: 'recovery' },
+          { name: 'Nutrition', notes: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.', intensity: 'recovery' },
+          { name: 'Equipment', notes: 'Wear tested shoes and clothes. Bring extra socks if needed.', intensity: 'recovery' },
         ],
       },
     ],
@@ -641,10 +645,10 @@ function buildTaperWorkout(
         {
           name: 'Rest Day',
           steps: [
-          { name: 'Complete rest', notes: 'No training today. Focus on mental preparation.', intensity: 'easy' },
-          { name: 'Light walking only', duration: '15-20 min', notes: 'If you feel restless, a gentle walk is fine', intensity: 'easy' },
-          { name: 'Race prep', notes: 'Prepare race gear, review race plan, visualize success', intensity: 'easy' },
-          { name: 'Early sleep', notes: 'Get to bed early, aim for 8+ hours of sleep', intensity: 'easy' },
+          { name: 'Complete rest', notes: 'No training today. Focus on mental preparation.', intensity: 'recovery' },
+          { name: 'Light walking only', duration: '15-20 min', notes: 'If you feel restless, a gentle walk is fine', intensity: 'recovery' },
+          { name: 'Race prep', notes: 'Prepare race gear, review race plan, visualize success', intensity: 'recovery' },
+          { name: 'Early sleep', notes: 'Get to bed early, aim for 8+ hours of sleep', intensity: 'recovery' },
           ],
         },
       ],
@@ -658,10 +662,10 @@ function buildTaperWorkout(
       {
         name: 'Easy Session',
         steps: [
-          { name: 'Very easy jog', duration: '20-25 min', pace: getRunPace(), intensity: 'easy', notes: 'Keep effort very light' },
-          { name: 'Dynamic stretches', duration: '5 min', notes: 'Light leg swings, easy mobility', intensity: 'easy' },
+          { name: 'Very easy jog', duration: '20-25 min', pace: getRunPace(), intensity: 'recovery', notes: 'Keep effort very light' },
+          { name: 'Dynamic stretches', duration: '5 min', notes: 'Light leg swings, easy mobility', intensity: 'recovery' },
           { name: 'Strides', sets: 3, distance: '80m', notes: 'Relaxed accelerations at 80% effort', rest: 'Full recovery walk back', intensity: 'moderate' },
-          { name: 'Cool-down walk', duration: '5 min', intensity: 'easy' },
+          { name: 'Cool-down walk', duration: '5 min', intensity: 'recovery' },
         ],
       },
     ],
@@ -993,7 +997,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           : workoutType === 'hyrox-endurance' ? 'endurance-mix'
           : weekPhase === 'peak' ? 'race-prep' : 'stations';
         const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
-        const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender);
+        const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender, fitnessLevel);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
           day,

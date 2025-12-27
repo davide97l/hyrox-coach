@@ -270,7 +270,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
       
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <h5 className="font-medium text-foreground text-xs">{translateName(step.name)}</h5>
+          <h5 className="font-medium text-foreground text-xs uppercase">{translateName(step.name)}</h5>
           {step.intensity && (
             <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full border flex-shrink-0', intensityColors[step.intensity])}>
               {translateIntensity(step.intensity)}
@@ -279,6 +279,12 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
         </div>
         
         <div className="flex flex-wrap gap-1.5 text-[10px] text-muted-foreground mt-0.5">
+          {step.duration && (
+            <span className="flex items-center gap-0.5">
+              <Timer className="w-2.5 h-2.5" />
+              {step.duration}
+            </span>
+          )}
           {step.distance && (
             <span className="flex items-center gap-0.5">
               <Activity className="w-2.5 h-2.5" />

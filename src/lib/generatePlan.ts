@@ -251,6 +251,102 @@ function buildRunWorkout(
   };
 }
 
+// ===== HYROX WEIGHTS BY CATEGORY AND GENDER =====
+
+interface HyroxWeights {
+  sledPush: string;
+  sledPull: string;
+  wallBall: string;
+  farmersCarry: string;
+  lunges: string;
+}
+
+function getHyroxWeights(gender: 'male' | 'female', category: 'open' | 'pro'): HyroxWeights {
+  if (category === 'pro') {
+    if (gender === 'male') {
+      return {
+        sledPush: '202kg',
+        sledPull: '153kg',
+        wallBall: '9kg',
+        farmersCarry: '2x32kg',
+        lunges: '32kg',
+      };
+    } else {
+      return {
+        sledPush: '152kg',
+        sledPull: '103kg',
+        wallBall: '6kg',
+        farmersCarry: '2x24kg',
+        lunges: '24kg',
+      };
+    }
+  } else {
+    // Open division
+    if (gender === 'male') {
+      return {
+        sledPush: '152kg',
+        sledPull: '103kg',
+        wallBall: '9kg',
+        farmersCarry: '2x24kg',
+        lunges: '24kg',
+      };
+    } else {
+      return {
+        sledPush: '102kg',
+        sledPull: '78kg',
+        wallBall: '6kg',
+        farmersCarry: '2x16kg',
+        lunges: '16kg',
+      };
+    }
+  }
+}
+
+// ===== GYM WEIGHTS BY GENDER =====
+
+interface GymWeights {
+  deadlift: string;
+  squat: string;
+  romanianDeadlift: string;
+  gobletSquat: string;
+  kettlebellSwing: string;
+  benchPress: string;
+  overheadPress: string;
+  bentOverRow: string;
+  powerClean: string;
+}
+
+function getGymWeights(gender: 'male' | 'female', fitnessLevel: string): GymWeights {
+  // Base weights for intermediate level
+  if (gender === 'male') {
+    const multiplier = fitnessLevel === 'beginner' ? 0.7 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.2 : 1;
+    return {
+      deadlift: `${Math.round(80 * multiplier)}kg`,
+      squat: `${Math.round(60 * multiplier)}kg`,
+      romanianDeadlift: `${Math.round(50 * multiplier)}kg`,
+      gobletSquat: `${Math.round(20 * multiplier)}kg`,
+      kettlebellSwing: `${Math.round(24 * multiplier)}kg`,
+      benchPress: `${Math.round(50 * multiplier)}kg`,
+      overheadPress: `${Math.round(35 * multiplier)}kg`,
+      bentOverRow: `${Math.round(40 * multiplier)}kg`,
+      powerClean: `${Math.round(50 * multiplier)}kg`,
+    };
+  } else {
+    const multiplier = fitnessLevel === 'beginner' ? 0.7 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.2 : 1;
+    return {
+      deadlift: `${Math.round(50 * multiplier)}kg`,
+      squat: `${Math.round(35 * multiplier)}kg`,
+      romanianDeadlift: `${Math.round(30 * multiplier)}kg`,
+      gobletSquat: `${Math.round(12 * multiplier)}kg`,
+      kettlebellSwing: `${Math.round(16 * multiplier)}kg`,
+      benchPress: `${Math.round(25 * multiplier)}kg`,
+      overheadPress: `${Math.round(20 * multiplier)}kg`,
+      bentOverRow: `${Math.round(25 * multiplier)}kg`,
+      powerClean: `${Math.round(30 * multiplier)}kg`,
+    };
+  }
+}
+
 function buildHyroxWorkout(
   type: 'simulation' | 'stations' | 'race-prep' | 'circuit' | 'endurance-mix',
   duration: number,
@@ -258,8 +354,11 @@ function buildHyroxWorkout(
   trainingPaces: TrainingPaces | null,
   weekPhase: 'base' | 'build' | 'peak',
   gender: 'male' | 'female',
+  category: 'open' | 'pro',
   fitnessLevel: string = 'intermediate'
 ): { blocks: WorkoutBlock[]; title: string; description: string } {
+  
+  const weights = getHyroxWeights(gender, category);
   
   const getSkiPace = (level: 'easy' | 'hard' | 'max'): string => {
     if (!ergPaces) return level === 'easy' ? 'Steady pace' : level === 'hard' ? 'Hard effort' : 'Race pace';
@@ -275,11 +374,6 @@ function buildHyroxWorkout(
     if (!trainingPaces) return zone === 'easy' ? 'Easy jog' : 'Race pace effort';
     return zone === 'easy' ? trainingPaces.easy : trainingPaces.tempo;
   };
-  
-  const sledWeight = gender === 'male' ? '152kg push / 103kg pull' : '102kg push / 78kg pull';
-  const wallBallWeight = gender === 'male' ? '9kg ball' : '6kg ball';
-  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
-  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
   
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
@@ -313,9 +407,9 @@ function buildHyroxWorkout(
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
           { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('hard'), intensity: 'hard', notes: 'Focus on consistent pulls', description: 'Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Sled Push', distance: '50m', notes: sledWeight, intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Sled Push', distance: '50m', notes: weights.sledPush, intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Sled Pull', distance: '50m', notes: sledWeight, intensity: 'max', description: 'Hand over hand, pull rope towards you. Lean back, use legs.' },
+          { name: 'Sled Pull', distance: '50m', notes: weights.sledPull, intensity: 'max', description: 'Hand over hand, pull rope towards you. Lean back, use legs.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
           { name: 'Burpee Broad Jumps', reps: '80', notes: 'Pace yourself, maintain rhythm', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
           { name: 'Transition practice', duration: '2 min', notes: 'Rest and recover, practice quick transitions', intensity: 'recovery', description: 'Practice moving quickly between stations.' },
@@ -333,10 +427,10 @@ function buildHyroxWorkout(
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
           { name: 'Row intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
-          { name: 'Wall Balls', sets: 4, reps: '25', notes: wallBallWeight, rest: '45s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+          { name: 'Wall Balls', sets: 4, reps: '25', notes: weights.wallBall, rest: '45s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
           { name: 'Active recovery', duration: '2 min', notes: 'Shake out arms', intensity: 'recovery', description: 'Shake out arms and legs, stay loose.' },
-          { name: 'Farmers Carry', sets: 3, distance: '100m', notes: farmersWeight, rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-          { name: 'Lunges', sets: 3, distance: '50m', notes: lungeWeight, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
+          { name: 'Farmers Carry', sets: 3, distance: '100m', notes: weights.farmersCarry, rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Lunges', sets: 3, distance: '50m', notes: weights.lunges, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
         ],
       };
       break;
@@ -354,7 +448,7 @@ function buildHyroxWorkout(
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
           { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', notes: 'Race pace', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
-          { name: 'Wall Balls', reps: '50', notes: `${wallBallWeight}, race pace`, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+          { name: 'Wall Balls', reps: '50', notes: `${weights.wallBall}, race pace`, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
         ],
       };
       break;
@@ -375,11 +469,11 @@ function buildHyroxWorkout(
             intensity: 'hard',
             circuitSteps: [
               { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard', description: 'Pull handles down with straight arms. Drive with core and hips.' },
-              { name: 'Wall Balls', reps: '15', notes: wallBallWeight, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+              { name: 'Wall Balls', reps: '15', notes: weights.wallBall, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
               { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
               { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
-              { name: 'Farmers Carry', distance: '50m', notes: farmersWeight, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-              { name: 'Lunges', reps: '20', notes: lungeWeight, intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
+              { name: 'Farmers Carry', distance: '50m', notes: weights.farmersCarry, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+              { name: 'Lunges', reps: '20', notes: weights.lunges, intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
             ]
           },
         ],
@@ -397,8 +491,8 @@ function buildHyroxWorkout(
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
           { name: 'Row', distance: '1000m', pace: getRowPace('easy'), intensity: 'moderate', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Run', distance: '1km', pace: getRunPace('easy'), intensity: 'moderate', description: 'Easy conversational pace, focus on form.' },
-          { name: 'Wall Balls', sets: 2, reps: '30', notes: wallBallWeight, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
-          { name: 'Farmers Carry', distance: '200m', notes: `${farmersWeight}, unbroken if possible`, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Wall Balls', sets: 2, reps: '30', notes: weights.wallBall, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+          { name: 'Farmers Carry', distance: '200m', notes: `${weights.farmersCarry}, unbroken if possible`, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
         ],
       };
       break;
@@ -416,13 +510,13 @@ function buildStrengthWorkout(
   focus: 'upper' | 'lower' | 'full' | 'power' | 'hyrox-functional',
   duration: number,
   fitnessLevel: string,
-  gender: 'male' | 'female'
+  gender: 'male' | 'female',
+  category: 'open' | 'pro'
 ): { blocks: WorkoutBlock[]; title: string; description: string } {
   
   const sets = fitnessLevel === 'beginner' ? 3 : fitnessLevel === 'intermediate' ? 4 : 5;
-  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
-  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
-  const wallBallWeight = gender === 'male' ? '9kg' : '6kg';
+  const hyroxWeights = getHyroxWeights(gender, category);
+  const gymWeights = getGymWeights(gender, fitnessLevel);
   
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
@@ -453,9 +547,9 @@ function buildStrengthWorkout(
         name: 'Main Set',
         steps: [
           { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', notes: 'Full range of motion', intensity: 'hard', description: 'Hang from bar, pull chest to bar. Lower with control.' },
-          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', intensity: 'hard', description: 'Lie flat, press weights up. Keep shoulder blades squeezed.' },
-          { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
-          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s', intensity: 'hard', description: 'Press weight overhead. Lock arms at top, core tight.' },
+          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', notes: gymWeights.benchPress, intensity: 'hard', description: 'Lie flat, press weights up. Keep shoulder blades squeezed.' },
+          { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', notes: gymWeights.bentOverRow, intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
+          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s', notes: gymWeights.overheadPress, intensity: 'hard', description: 'Press weight overhead. Lock arms at top, core tight.' },
           { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', notes: 'Shoulder health', intensity: 'moderate', description: 'Pull rope to face, elbows high. Squeeze shoulder blades.' },
           { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s', intensity: 'moderate', description: 'Lower body by bending elbows. Push back up to straight arms.' },
         ],
@@ -468,9 +562,9 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', notes: 'Heavy, controlled descent', intensity: 'hard', description: 'Bar on upper back. Sit back and down, knees track toes.' },
-          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', notes: 'Feel the hamstring stretch', intensity: 'hard', description: 'Hinge at hips, lower bar along legs. Keep back straight.' },
-          { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', notes: 'Add weight as able', intensity: 'moderate', description: 'Step forward, drop back knee. Push through front heel.' },
+          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', notes: gymWeights.squat, intensity: 'hard', description: 'Bar on upper back. Sit back and down, knees track toes.' },
+          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', notes: gymWeights.romanianDeadlift, intensity: 'hard', description: 'Hinge at hips, lower bar along legs. Keep back straight.' },
+          { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', notes: hyroxWeights.lunges, intensity: 'moderate', description: 'Step forward, drop back knee. Push through front heel.' },
           { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', notes: 'Step down, explode up', intensity: 'hard', description: 'Jump onto box with both feet. Land softly, stand tall.' },
           { name: 'Calf Raises', sets: 4, reps: '15', rest: '45s', intensity: 'moderate', description: 'Rise onto toes, pause at top. Lower slowly with control.' },
           { name: 'Core - Plank', sets: 3, duration: '45-60s', rest: '30s', intensity: 'moderate', description: 'Hold straight line from head to heels. Engage core tight.' },
@@ -484,12 +578,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', notes: 'Maintain neutral spine', intensity: 'hard', description: 'Grip bar, drive through heels. Keep bar close, back flat.' },
-          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s', intensity: 'moderate', description: 'Lower chest to floor/bar. Push up with arms extended.' },
-          { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s', intensity: 'moderate', description: 'Hold weight at chest. Squat deep, keep chest up.' },
-          { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', notes: 'Hip drive', intensity: 'hard', description: 'Hinge and snap hips forward. Let arms swing naturally.' },
-          { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s', intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
-          { name: 'Farmers Carry', sets: 3, distance: '40m', rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', notes: gymWeights.deadlift, intensity: 'hard', description: 'Grip bar, drive through heels. Keep bar close, back flat.' },
+          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s', notes: gymWeights.benchPress, intensity: 'moderate', description: 'Lower chest to floor/bar. Push up with arms extended.' },
+          { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s', notes: gymWeights.gobletSquat, intensity: 'moderate', description: 'Hold weight at chest. Squat deep, keep chest up.' },
+          { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', notes: gymWeights.kettlebellSwing, intensity: 'hard', description: 'Hinge and snap hips forward. Let arms swing naturally.' },
+          { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s', notes: gymWeights.bentOverRow, intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
+          { name: 'Farmers Carry', sets: 3, distance: '40m', notes: hyroxWeights.farmersCarry, rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
         ],
       };
       break;
@@ -500,12 +594,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Power Cleans', sets: 4, reps: '5', rest: '2 min', notes: 'Explosive hip extension', intensity: 'max', description: 'Pull bar explosively, catch at shoulders. Extend hips fast.' },
+          { name: 'Power Cleans', sets: 4, reps: '5', rest: '2 min', notes: gymWeights.powerClean, intensity: 'max', description: 'Pull bar explosively, catch at shoulders. Extend hips fast.' },
           { name: 'Box Jumps', sets: 4, reps: '6', rest: '90s', notes: 'Maximum height, step down', intensity: 'hard', description: 'Jump onto box with both feet. Land softly, stand tall.' },
           { name: 'Medicine Ball Slams', sets: 4, reps: '10', rest: '60s', intensity: 'hard', description: 'Lift ball overhead, slam down hard. Use whole body.' },
           { name: 'Broad Jumps', sets: 4, reps: '5', rest: '60s', intensity: 'hard', description: 'Swing arms, jump forward max distance. Land soft.' },
           { name: 'Plyo Push-ups', sets: 3, reps: '8', rest: '60s', intensity: 'hard', description: 'Explosive push-up, hands leave floor. Land soft, repeat.' },
-          { name: 'Sled Push', sets: 4, distance: '25m', rest: '90s', intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Sled Push', sets: 4, distance: '25m', notes: hyroxWeights.sledPush, rest: '90s', intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
         ],
       };
       break;
@@ -516,10 +610,10 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Farmers Carry', sets: 4, distance: '100m', notes: farmersWeight, rest: '90s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-          { name: 'Wall Balls', sets: 4, reps: '20', notes: `${wallBallWeight} ball`, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
-          { name: 'Weighted Lunges', sets: 4, distance: '25m', notes: lungeWeight, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
-          { name: 'Sled Push technique', sets: 3, distance: '25m', rest: '90s', notes: 'Focus on form and drive', intensity: 'hard', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Farmers Carry', sets: 4, distance: '100m', notes: hyroxWeights.farmersCarry, rest: '90s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Wall Balls', sets: 4, reps: '20', notes: hyroxWeights.wallBall, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+          { name: 'Weighted Lunges', sets: 4, distance: '25m', notes: hyroxWeights.lunges, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
+          { name: 'Sled Push technique', sets: 3, distance: '25m', notes: hyroxWeights.sledPush, rest: '90s', intensity: 'hard', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
           { name: 'Burpee Broad Jump practice', sets: 3, reps: '15', rest: '60s', notes: 'Maintain rhythm', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
           { name: 'Core circuit', sets: 2, notes: '30s plank, 30s side plank each side, 20 hollow rocks', rest: '60s', intensity: 'moderate', description: 'Rotate through core exercises with minimal rest.' },
         ],
@@ -567,9 +661,12 @@ function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; descri
 
 function buildRaceDayWorkout(
   gender: 'male' | 'female',
+  category: 'open' | 'pro',
   trainingPaces: TrainingPaces | null,
   ergPaces: ErgPaces | null
 ): { blocks: WorkoutBlock[]; title: string; description: string } {
+  const weights = getHyroxWeights(gender, category);
+  
   const getRunPace = (zone: 'easy' | 'tempo'): string => {
     if (!trainingPaces) return zone === 'easy' ? 'Easy jog' : 'Race pace effort';
     return zone === 'easy' ? trainingPaces.easy : trainingPaces.tempo;
@@ -579,11 +676,6 @@ function buildRaceDayWorkout(
     if (!ergPaces) return 'Race pace';
     return ergPaces.skiErgMax;
   };
-
-  const sledWeight = gender === 'male' ? '152kg push / 103kg pull' : '102kg push / 78kg pull';
-  const wallBallWeight = gender === 'male' ? '9kg ball' : '6kg ball';
-  const farmersWeight = gender === 'male' ? '2x24kg' : '2x16kg';
-  const lungeWeight = gender === 'male' ? '24kg' : '16kg';
 
   return {
     title: 'Race Day',
@@ -605,19 +697,19 @@ function buildRaceDayWorkout(
           { name: 'Run 1', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Start controlled, find your rhythm' },
           { name: 'Ski Erg', distance: '1000m', pace: getSkiPace(), intensity: 'hard', notes: 'Consistent pulls, drive with hips' },
           { name: 'Run 2', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Push', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Sled Push', distance: '50m', notes: weights.sledPush, intensity: 'max' },
           { name: 'Run 3', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Pull', distance: '50m', notes: sledWeight, intensity: 'max' },
+          { name: 'Sled Pull', distance: '50m', notes: weights.sledPull, intensity: 'max' },
           { name: 'Run 4', distance: '1km', intensity: 'hard' },
           { name: 'Burpee Broad Jumps', reps: '80m', intensity: 'hard', notes: 'Steady rhythm, control your breathing' },
           { name: 'Run 5', distance: '1km', intensity: 'hard' },
           { name: 'Rowing', distance: '1000m', intensity: 'hard', notes: 'Power through the legs, stay efficient' },
           { name: 'Run 6', distance: '1km', intensity: 'hard' },
-          { name: 'Farmers Carry', distance: '200m', notes: farmersWeight, intensity: 'hard' },
+          { name: 'Farmers Carry', distance: '200m', notes: weights.farmersCarry, intensity: 'hard' },
           { name: 'Run 7', distance: '1km', intensity: 'hard' },
-          { name: 'Sandbag Lunges', distance: '100m', notes: lungeWeight, intensity: 'hard' },
+          { name: 'Sandbag Lunges', distance: '100m', notes: weights.lunges, intensity: 'hard' },
           { name: 'Run 8 - Final Push', distance: '1km', intensity: 'max', notes: 'Leave it all on the course!' },
-          { name: 'Wall Balls', reps: '100', notes: wallBallWeight, intensity: 'max', rest: 'Finish strong!' },
+          { name: 'Wall Balls', reps: '100', notes: weights.wallBall, intensity: 'max', rest: 'Finish strong!' },
         ],
       },
       {
@@ -869,7 +961,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
 
       if (isRaceDay) {
         // Race day workout
-        const raceData = buildRaceDayWorkout(profile.gender, trainingPaces, ergPaces);
+        const raceData = buildRaceDayWorkout(profile.gender, config.category, trainingPaces, ergPaces);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
           day,
@@ -1030,7 +1122,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           : workoutType === 'hyrox-endurance' ? 'endurance-mix'
           : weekPhase === 'peak' ? 'race-prep' : 'stations';
         const hyroxDuration = Math.round(durations.hyrox * weekMultiplier * fitnessMultiplier);
-        const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender, fitnessLevel);
+        const hyroxData = buildHyroxWorkout(hyroxType, hyroxDuration, ergPaces, trainingPaces, weekPhase, profile.gender, config.category, fitnessLevel);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
           day,
@@ -1049,7 +1141,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           : workoutType === 'strength-functional' ? 'hyrox-functional'
           : 'full';
         const strengthDuration = Math.round(durations.strength * weekMultiplier * fitnessMultiplier);
-        const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel, profile.gender);
+        const strengthData = buildStrengthWorkout(focus, strengthDuration, fitnessLevel, profile.gender, config.category);
         workout = {
           id: `w${week}-${dayOffset + 1}`,
           day,

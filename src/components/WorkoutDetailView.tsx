@@ -132,7 +132,17 @@ const paceMap: Record<string, string> = {
   'Tempo (comfortably hard)': 'run.tempo',
   'Threshold (race effort)': 'run.threshold',
   'Anaerobic (max effort)': 'run.anaerobic',
+  'Steady pace': 'pace.steady',
+  'Hard effort': 'pace.hard',
+  'Race pace': 'pace.race',
+  'Easy jog': 'pace.easyJog',
+  'Race pace effort': 'pace.racePace',
+  'Mixed paces': 'pace.mixed',
+  'Max effort': 'pace.max',
 };
+
+const formatDuration = (duration: string, t: (key: string) => string) => duration.replace(/\bmin\b/g, t('workout.min'));
+const formatReps = (reps: string, t: (key: string) => string) => reps.replace(/each leg/gi, t('workout.eachLeg'));
 
 // Map notes to translation keys
 const noteMap: Record<string, string> = {
@@ -252,6 +262,7 @@ const descriptionTextMap: Record<string, string> = {
   'Gradually slow down to lower heart rate.': 'stepDesc.slowDownHR',
   'Hold each stretch. Relax into it, no bouncing.': 'stepDesc.holdStretch',
   'Relaxed pace. Should feel comfortable and sustainable.': 'stepDesc.relaxedPace',
+  'Keep heart rate in Zone 2. Conversational pace.': 'stepDesc.zone2Conversation',
   'Steady effort. Slightly faster than easy pace.': 'stepDesc.steadyEffort',
   'Gradually increase pace to tempo effort.': 'stepDesc.gradualIncrease',
   'Controlled hard effort. Challenging but sustainable.': 'stepDesc.controlledHard',
@@ -322,6 +333,13 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
   };
 
   const translateNote = (note: string) => {
+    if (note.includes('unbroken if possible')) {
+      return note.replace('unbroken if possible', t('note.unbrokenIfPossible'));
+    }
+    const restMatch = note.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+    if (restMatch) {
+      return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
+    }
     const key = noteMap[note];
     if (key) return t(key);
     return note;
@@ -357,7 +375,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           {step.duration && (
             <span className="flex items-center gap-0.5">
               <Timer className="w-2.5 h-2.5" />
-              {step.duration}
+              {formatDuration(step.duration, t)}
             </span>
           )}
           {step.distance && (
@@ -369,7 +387,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           {step.reps && (
             <span className="flex items-center gap-0.5">
               <Dumbbell className="w-2.5 h-2.5" />
-              {step.reps} reps
+              {formatReps(step.reps, t)} {t('workout.reps')}
             </span>
           )}
           {step.pace && (
@@ -407,6 +425,13 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
   };
 
   const translateNote = (note: string) => {
+    if (note.includes('unbroken if possible')) {
+      return note.replace('unbroken if possible', t('note.unbrokenIfPossible'));
+    }
+    const restMatch = note.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+    if (restMatch) {
+      return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
+    }
     const key = noteMap[note];
     if (key) return t(key);
     return note;
@@ -468,7 +493,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
               {step.duration && (
                 <span className="flex items-center gap-1">
                   <Timer className="w-3 h-3" />
-                  {step.duration}
+                  {formatDuration(step.duration, t)}
                 </span>
               )}
               {step.distance && (
@@ -480,7 +505,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
               {step.sets && step.reps && (
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
-                  {step.sets} × {step.reps}
+                  {step.sets} × {formatReps(step.reps, t)}
                 </span>
               )}
               {step.sets && !step.reps && step.distance && (

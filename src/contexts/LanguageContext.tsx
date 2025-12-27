@@ -159,6 +159,8 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.min': 'min',
     'workout.exercises': 'Exercises',
     'workout.restDayMessage': 'Enjoy your rest day! Focus on recovery, hydration, and sleep.',
+    'workout.reps': 'reps',
+    'workout.eachLeg': 'each leg',
     
     // Intensity
     'intensity.low': 'Low',
@@ -350,6 +352,7 @@ const translations: Record<Language, Record<string, string>> = {
     'note.racePaceEffort': 'Race pace effort',
     'note.unbrokenIfPossible': 'unbroken if possible',
     'note.completeRounds': 'Complete as many rounds as possible',
+    'note.completeRoundsRest': 'Complete as many rounds as possible. Rest {s}s between rounds as needed.',
     'note.catchBreath': 'Catch breath, stay focused',
     'note.steadyAerobic': 'Steady aerobic effort',
     'note.targetMuscles': "Target muscles for today's session",
@@ -384,6 +387,7 @@ const translations: Record<Language, Record<string, string>> = {
     'stepDesc.slowDownHR': 'Gradually slow down to lower heart rate.',
     'stepDesc.holdStretch': 'Hold each stretch. Relax into it, no bouncing.',
     'stepDesc.relaxedPace': 'Relaxed pace. Should feel comfortable and sustainable.',
+    'stepDesc.zone2Conversation': 'Keep heart rate in Zone 2. Conversational pace.',
     'stepDesc.steadyEffort': 'Steady effort. Slightly faster than easy pace.',
     'stepDesc.gradualIncrease': 'Gradually increase pace to tempo effort.',
     'stepDesc.controlledHard': 'Controlled hard effort. Challenging but sustainable.',
@@ -633,6 +637,8 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.min': '分钟',
     'workout.exercises': '练习',
     'workout.restDayMessage': '享受您的休息日！注重恢复、补水和睡眠。',
+    'workout.reps': '次',
+    'workout.eachLeg': '每条腿',
     
     // Intensity
     'intensity.low': '低',
@@ -824,6 +830,7 @@ const translations: Record<Language, Record<string, string>> = {
     'note.racePaceEffort': '比赛配速强度',
     'note.unbrokenIfPossible': '尽可能不间断',
     'note.completeRounds': '尽可能完成更多轮',
+    'note.completeRoundsRest': '尽可能完成更多轮。每轮间按需休息{s}秒。',
     'note.catchBreath': '调整呼吸，保持专注',
     'note.steadyAerobic': '稳定有氧强度',
     'note.targetMuscles': '针对今天训练的肌肉群',
@@ -858,6 +865,7 @@ const translations: Record<Language, Record<string, string>> = {
     'stepDesc.slowDownHR': '逐渐放慢速度，降低心率。',
     'stepDesc.holdStretch': '保持每个拉伸动作，放松进入，不要弹跳。',
     'stepDesc.relaxedPace': '放松配速，应感觉舒适且可持续。',
+    'stepDesc.zone2Conversation': '保持心率在2区，对话强度的配速。',
     'stepDesc.steadyEffort': '稳定发力，比轻松配速稍快。',
     'stepDesc.gradualIncrease': '逐渐提速到节奏配速。',
     'stepDesc.controlledHard': '可控的高强度，有挑战但可持续。',

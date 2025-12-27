@@ -309,6 +309,12 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
             {translateNote(step.notes)}
           </p>
         )}
+        
+        {step.description && (
+          <p className="text-[10px] text-primary/80 mt-1">
+            {step.description}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -424,6 +430,12 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
           {step.notes && !isCircuit && (
             <p className="text-xs text-muted-foreground/80 italic">
               {translateNote(step.notes)}
+            </p>
+          )}
+          
+          {step.description && !isCircuit && (
+            <p className="text-xs text-primary/80 mt-1">
+              {step.description}
             </p>
           )}
         </div>

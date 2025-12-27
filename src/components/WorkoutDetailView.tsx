@@ -245,6 +245,75 @@ const dayMap: Record<string, string> = {
   'Sunday': 'day.sunday',
 };
 
+// Map step descriptions to translation keys
+const descriptionTextMap: Record<string, string> = {
+  'Light jog to warm up muscles and raise heart rate.': 'stepDesc.lightJogWarmup',
+  'Dynamic movements to prepare legs for running.': 'stepDesc.dynamicMovements',
+  'Gradually slow down to lower heart rate.': 'stepDesc.slowDownHR',
+  'Hold each stretch. Relax into it, no bouncing.': 'stepDesc.holdStretch',
+  'Relaxed pace. Should feel comfortable and sustainable.': 'stepDesc.relaxedPace',
+  'Steady effort. Slightly faster than easy pace.': 'stepDesc.steadyEffort',
+  'Gradually increase pace to tempo effort.': 'stepDesc.gradualIncrease',
+  'Controlled hard effort. Challenging but sustainable.': 'stepDesc.controlledHard',
+  'Slow down and recover while still moving.': 'stepDesc.slowRecover',
+  'Fast 400m. Recover with easy jog between.': 'stepDesc.fast400m',
+  'Easy jog to recover before next set.': 'stepDesc.easyJogRecover',
+  'All-out 200m sprints to finish the session.': 'stepDesc.allOut200m',
+  'Start slow. Save energy for later in the run.': 'stepDesc.startSlow',
+  'Settle into steady aerobic pace.': 'stepDesc.settleAerobic',
+  'If feeling good, pick up pace to finish strong.': 'stepDesc.pickUpPace',
+  'Easy warmup jog to settle into the run.': 'stepDesc.easyWarmupJog',
+  'Push hard for 1 minute.': 'stepDesc.pushHard1min',
+  'Slow down and recover.': 'stepDesc.slowRecover2',
+  'Steady tempo pace, controlled effort.': 'stepDesc.steadyTempo',
+  'All-out sprint effort.': 'stepDesc.allOutSprint',
+  'Light activity to raise heart rate and warm muscles.': 'stepDesc.lightActivity',
+  'Move joints through full range of motion.': 'stepDesc.moveJoints',
+  'Light versions of exercises to activate muscles.': 'stepDesc.lightVersions',
+  'Gradually lower heart rate with easy movement.': 'stepDesc.lowerHR',
+  'Roll slowly over muscles. Pause on tender spots.': 'stepDesc.rollSlowly',
+  'Maintain steady pace, control breathing throughout.': 'stepDesc.maintainSteady',
+  'Pull handles down with straight arms. Drive with core and hips.': 'stepDesc.skiErgTechnique',
+  'Drive through legs, keep arms straight. Stay low, push hard.': 'stepDesc.sledPushTechnique',
+  'Hand over hand, pull rope towards you. Lean back, use legs.': 'stepDesc.sledPullTechnique',
+  'Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
+  'Practice moving quickly between stations.': 'stepDesc.transitionPractice',
+  'Light movement to recover, keep blood flowing.': 'stepDesc.lightMovement',
+  'Drive with legs first, then pull with arms. Return controlled.': 'stepDesc.rowTechnique',
+  'Squat deep, throw ball to target. Catch and repeat fluidly.': 'stepDesc.wallBallTechnique',
+  'Shake out arms and legs, stay loose.': 'stepDesc.shakeOut',
+  'Grip heavy weights at sides. Walk tall, shoulders back.': 'stepDesc.farmersCarryTechnique',
+  'Hold weight, step and drop knee. Alternate legs forward.': 'stepDesc.lungeTechnique',
+  'Catch breath, stay focused for next effort.': 'stepDesc.catchBreath',
+  'Easy conversational pace, focus on form.': 'stepDesc.easyConversational',
+  'Hang from bar, pull chest to bar. Lower with control.': 'stepDesc.pullUpTechnique',
+  'Lie flat, press weights up. Keep shoulder blades squeezed.': 'stepDesc.benchPressTechnique',
+  'Hinge at hips, pull weight to hip. Keep back flat.': 'stepDesc.rowBentTechnique',
+  'Press weight overhead. Lock arms at top, core tight.': 'stepDesc.overheadPressTechnique',
+  'Pull rope to face, elbows high. Squeeze shoulder blades.': 'stepDesc.facePullTechnique',
+  'Lower body by bending elbows. Push back up to straight arms.': 'stepDesc.dipTechnique',
+  'Bar on upper back. Sit back and down, knees track toes.': 'stepDesc.squatTechnique',
+  'Hinge at hips, lower bar along legs. Keep back straight.': 'stepDesc.rdlTechnique',
+  'Step forward, drop back knee. Push through front heel.': 'stepDesc.walkingLungeTechnique',
+  'Jump onto box with both feet. Land softly, stand tall.': 'stepDesc.boxJumpTechnique',
+  'Rise onto toes, pause at top. Lower slowly with control.': 'stepDesc.calfRaiseTechnique',
+  'Hold straight line from head to heels. Engage core tight.': 'stepDesc.plankTechnique',
+  'Grip bar, drive through heels. Keep bar close, back flat.': 'stepDesc.deadliftTechnique',
+  'Lower chest to floor/bar. Push up with arms extended.': 'stepDesc.pushUpTechnique',
+  'Hold weight at chest. Squat deep, keep chest up.': 'stepDesc.gobletSquatTechnique',
+  'Hinge and snap hips forward. Let arms swing naturally.': 'stepDesc.kbSwingTechnique',
+  'Pull bar explosively, catch at shoulders. Extend hips fast.': 'stepDesc.powerCleanTechnique',
+  'Lift ball overhead, slam down hard. Use whole body.': 'stepDesc.medBallSlamTechnique',
+  'Swing arms, jump forward max distance. Land soft.': 'stepDesc.broadJumpTechnique',
+  'Explosive push-up, hands leave floor. Land soft, repeat.': 'stepDesc.plyoPushUpTechnique',
+  'Rotate through core exercises with minimal rest.': 'stepDesc.coreCircuitTechnique',
+  'Very light activity. Focus on relaxed breathing.': 'stepDesc.veryLightActivity',
+  'Hold stretches gently. Breathe into tight spots.': 'stepDesc.holdGently',
+  'Move slowly through each position. Feel spine release.': 'stepDesc.moveSlowly',
+  'Gentle movements, focus on range of motion.': 'stepDesc.gentleMovements',
+  'Empty bar or light weight to prime the movement.': 'stepDesc.emptyBar',
+};
+
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
   const translateName = (name: string) => {
     const key = stepNameMap[name];
@@ -256,6 +325,12 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     const key = noteMap[note];
     if (key) return t(key);
     return note;
+  };
+
+  const translateDescription = (desc: string) => {
+    const key = descriptionTextMap[desc];
+    if (key) return t(key);
+    return desc;
   };
 
   const translateIntensity = (intensity: string) => {
@@ -304,15 +379,9 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           )}
         </div>
         
-        {step.notes && (
-          <p className="text-[10px] text-muted-foreground/70 italic mt-0.5">
-            {translateNote(step.notes)}
-          </p>
-        )}
-        
         {step.description && (
-          <p className="text-[10px] text-primary/80 mt-1">
-            {step.description}
+          <p className="text-[10px] text-muted-foreground/70 italic mt-0.5">
+            {translateDescription(step.description)}
           </p>
         )}
       </div>
@@ -341,6 +410,12 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
     const key = noteMap[note];
     if (key) return t(key);
     return note;
+  };
+
+  const translateDescription = (desc: string) => {
+    const key = descriptionTextMap[desc];
+    if (key) return t(key);
+    return desc;
   };
 
   const translateIntensity = (intensity: string) => {
@@ -427,15 +502,9 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
             </div>
           )}
           
-          {step.notes && !isCircuit && (
-            <p className="text-xs text-muted-foreground/80 italic">
-              {translateNote(step.notes)}
-            </p>
-          )}
-          
-          {step.description && !isCircuit && (
-            <p className="text-xs text-primary/80 mt-1">
-              {step.description}
+        {step.description && !isCircuit && (
+            <p className="text-xs text-muted-foreground/70 italic">
+              {translateDescription(step.description)}
             </p>
           )}
         </div>

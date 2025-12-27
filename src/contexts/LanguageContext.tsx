@@ -169,6 +169,7 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.recovery': 'Recovery',
     
     // Run Intensity Labels
+    'run.recovery': 'Recovery (very slow)',
     'run.easy': 'Easy (conversational)',
     'run.aerobic': 'Aerobic (slightly breathless)',
     'run.tempo': 'Tempo (comfortably hard)',
@@ -553,6 +554,7 @@ const translations: Record<Language, Record<string, string>> = {
     'intensity.recovery': '恢复',
     
     // Run Intensity Labels
+    'run.recovery': '恢复（非常慢）',
     'run.easy': '轻松（可对话）',
     'run.aerobic': '有氧（略喘）',
     'run.tempo': '节奏（舒适但吃力）',

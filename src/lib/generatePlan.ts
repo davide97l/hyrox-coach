@@ -4,6 +4,7 @@ import { addDays, startOfDay } from 'date-fns';
 // ===== PACE CALCULATIONS =====
 
 interface TrainingPaces {
+  recovery: string;
   easy: string;
   aerobic: string;
   tempo: string;
@@ -21,6 +22,7 @@ interface ErgPaces {
 }
 
 const runIntensityLabels: Record<string, string> = {
+  recovery: 'Recovery (very slow)',
   easy: 'Easy (conversational)',
   aerobic: 'Aerobic (slightly breathless)',
   tempo: 'Tempo (comfortably hard)',
@@ -48,6 +50,7 @@ function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
   if (!baseSeconds) return null;
   
   return {
+    recovery: `${formatPace(baseSeconds * 1.40)}/km`, // Slower than easy for true recovery
     easy: `${formatPace(baseSeconds * 1.25)}/km`,
     aerobic: `${formatPace(baseSeconds * 1.15)}/km`,
     tempo: `${formatPace(baseSeconds * 1.05)}/km`,
@@ -209,13 +212,19 @@ function buildRunWorkout(
         name: 'Main Set',
         steps: [
           { name: 'Easy running', duration: '3 min', pace: getPace('easy'), intensity: 'easy' },
-          { name: 'Hard surge', duration: '1 min', pace: getPace('threshold'), intensity: 'hard' },
-          { name: 'Recovery', duration: '2 min', pace: getPace('easy'), intensity: 'easy' },
-          { name: 'Tempo effort', duration: '3 min', pace: getPace('tempo'), intensity: 'hard' },
-          { name: 'Recovery', duration: '2 min', pace: getPace('easy'), intensity: 'easy' },
-          { name: 'Sprint', duration: '30s', pace: getPace('anaerobic'), intensity: 'max' },
-          { name: 'Recovery', duration: '90s', pace: getPace('easy'), intensity: 'easy' },
-          { name: 'Repeat cycle', notes: 'Continue alternating until time complete', intensity: 'moderate' },
+          { 
+            name: 'Repeat cycle', 
+            notes: 'Continue alternating until time complete', 
+            intensity: 'moderate',
+            circuitSteps: [
+              { name: 'Hard surge', duration: '1 min', pace: getPace('threshold'), intensity: 'hard' },
+              { name: 'Recovery', duration: '2 min', pace: getPace('recovery'), intensity: 'recovery' },
+              { name: 'Tempo effort', duration: '3 min', pace: getPace('tempo'), intensity: 'hard' },
+              { name: 'Recovery', duration: '2 min', pace: getPace('recovery'), intensity: 'recovery' },
+              { name: 'Sprint', duration: '30s', pace: getPace('anaerobic'), intensity: 'max' },
+              { name: 'Recovery', duration: '90s', pace: getPace('recovery'), intensity: 'recovery' },
+            ]
+          },
         ],
       };
       break;

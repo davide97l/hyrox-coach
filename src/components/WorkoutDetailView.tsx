@@ -126,6 +126,7 @@ const blockNameMap: Record<string, string> = {
 
 // Map pace to translation keys
 const paceMap: Record<string, string> = {
+  'Recovery (very slow)': 'run.recovery',
   'Easy (conversational)': 'run.easy',
   'Aerobic (slightly breathless)': 'run.aerobic',
   'Tempo (comfortably hard)': 'run.tempo',

@@ -502,15 +502,15 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
             </div>
           )}
           
-          {step.notes && !isCircuit && (
-            <p className="text-xs text-foreground/80 font-medium">
-              {translateNote(step.notes)}
+          {step.description && !isCircuit && (
+            <p className="text-xs text-muted-foreground/70 italic">
+              {step.notes ? `${translateNote(step.notes)} - ` : ''}{translateDescription(step.description)}
             </p>
           )}
           
-          {step.description && !isCircuit && (
+          {!step.description && step.notes && !isCircuit && (
             <p className="text-xs text-muted-foreground/70 italic">
-              {translateDescription(step.description)}
+              {translateNote(step.notes)}
             </p>
           )}
         </div>

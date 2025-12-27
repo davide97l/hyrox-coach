@@ -136,7 +136,7 @@ function buildRunWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Steady easy run', duration: `${mainDuration} min`, pace: getPace('easy'), intensity: 'easy', notes: 'Keep heart rate in Zone 2, should be able to hold a conversation', description: 'Relaxed pace. Should feel comfortable and sustainable.' },
+          { name: 'Steady easy run', duration: `${mainDuration} min`, pace: getPace('easy'), intensity: 'easy', description: 'Keep heart rate in Zone 2. Conversational pace.' },
         ],
       };
       break;
@@ -149,7 +149,7 @@ function buildRunWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Aerobic pace run', duration: `${mainDuration} min`, pace: getPace('aerobic'), intensity: 'moderate', notes: 'Slightly faster than easy, controlled breathing', description: 'Steady effort. Slightly faster than easy pace.' },
+          { name: 'Aerobic pace run', duration: `${mainDuration} min`, pace: getPace('aerobic'), intensity: 'moderate', description: 'Controlled breathing. Slightly faster than easy.' },
         ],
       };
       break;
@@ -165,8 +165,8 @@ function buildRunWorkout(
         name: 'Main Set',
         steps: [
           { name: 'Build to tempo', duration: `${easyTime} min`, pace: getPace('aerobic'), intensity: 'moderate', description: 'Gradually increase pace to tempo effort.' },
-          { name: 'Tempo effort', duration: `${tempoTime} min`, pace: getPace('tempo'), intensity: 'hard', notes: 'Comfortably hard - sustainable but challenging', description: 'Controlled hard effort. Challenging but sustainable.' },
-          { name: 'Easy finish', duration: `${easyTime} min`, pace: getPace('easy'), intensity: 'easy', description: 'Slow down and recover while still moving.' },
+          { name: 'Tempo effort', duration: `${tempoTime} min`, pace: getPace('tempo'), intensity: 'hard', description: 'Comfortably hard. Sustainable but challenging.' },
+          { name: 'Easy finish', duration: `${easyTime} min`, pace: getPace('easy'), intensity: 'easy', description: 'Slow down and recover while moving.' },
         ],
       };
       break;
@@ -180,9 +180,9 @@ function buildRunWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: '400m repeats', sets: reps, distance: '400m', pace: getPace('anaerobic'), intensity: 'max', rest: '90s jog recovery', notes: 'Each rep should feel hard but controlled', description: 'Fast 400m. Recover with easy jog between.' },
+          { name: '400m repeats', sets: reps, distance: '400m', pace: getPace('anaerobic'), intensity: 'max', rest: '90s jog recovery', description: 'Fast 400m. Hard but controlled effort.' },
           { name: 'Recovery jog between sets', duration: '2 min', pace: getPace('easy'), intensity: 'easy', description: 'Easy jog to recover before next set.' },
-          { name: '200m finishers', sets: 2, distance: '200m', pace: getPace('anaerobic'), intensity: 'max', rest: '60s walk', description: 'All-out 200m sprints to finish the session.' },
+          { name: '200m finishers', sets: 2, distance: '200m', pace: getPace('anaerobic'), intensity: 'max', rest: '60s walk', description: 'All-out 200m sprints to finish.' },
         ],
       };
       break;
@@ -196,9 +196,9 @@ function buildRunWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Easy start', duration: `${Math.round(mainDuration * 0.3)} min`, pace: getPace('easy'), intensity: 'easy', notes: 'Start conservatively', description: 'Start slow. Save energy for later in the run.' },
+          { name: 'Easy start', duration: `${Math.round(mainDuration * 0.3)} min`, pace: getPace('easy'), intensity: 'easy', description: 'Start conservatively. Save energy for later.' },
           { name: 'Aerobic cruise', duration: `${Math.round(mainDuration * 0.5)} min`, pace: getPace('aerobic'), intensity: 'moderate', description: 'Settle into steady aerobic pace.' },
-          { name: 'Progressive finish', duration: `${progressionTime} min`, pace: getPace('tempo'), intensity: 'hard', notes: 'Optional: build to tempo if feeling good', description: 'If feeling good, pick up pace to finish strong.' },
+          { name: 'Progressive finish', duration: `${progressionTime} min`, pace: getPace('tempo'), intensity: 'hard', description: 'Optional: pick up pace to finish strong.' },
         ],
       };
       break;

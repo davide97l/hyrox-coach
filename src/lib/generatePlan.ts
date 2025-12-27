@@ -317,32 +317,34 @@ interface GymWeights {
 }
 
 function getGymWeights(gender: 'male' | 'female', fitnessLevel: string): GymWeights {
-  // Base weights for intermediate level
+  // Base weights with ranges for gym exercises
   if (gender === 'male') {
-    const multiplier = fitnessLevel === 'beginner' ? 0.7 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.2 : 1;
+    const lowMult = fitnessLevel === 'beginner' ? 0.5 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 0.9 : 0.7;
+    const highMult = fitnessLevel === 'beginner' ? 0.8 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.3 : 1.1;
     return {
-      deadlift: `${Math.round(80 * multiplier)}kg`,
-      squat: `${Math.round(60 * multiplier)}kg`,
-      romanianDeadlift: `${Math.round(50 * multiplier)}kg`,
-      gobletSquat: `${Math.round(20 * multiplier)}kg`,
-      kettlebellSwing: `${Math.round(24 * multiplier)}kg`,
-      benchPress: `${Math.round(50 * multiplier)}kg`,
-      overheadPress: `${Math.round(35 * multiplier)}kg`,
-      bentOverRow: `${Math.round(40 * multiplier)}kg`,
-      powerClean: `${Math.round(50 * multiplier)}kg`,
+      deadlift: `${Math.round(80 * lowMult)}-${Math.round(80 * highMult)}kg`,
+      squat: `${Math.round(60 * lowMult)}-${Math.round(60 * highMult)}kg`,
+      romanianDeadlift: `${Math.round(50 * lowMult)}-${Math.round(50 * highMult)}kg`,
+      gobletSquat: `${Math.round(20 * lowMult)}-${Math.round(20 * highMult)}kg`,
+      kettlebellSwing: `${Math.round(24 * lowMult)}-${Math.round(24 * highMult)}kg`,
+      benchPress: `${Math.round(50 * lowMult)}-${Math.round(50 * highMult)}kg`,
+      overheadPress: `${Math.round(35 * lowMult)}-${Math.round(35 * highMult)}kg`,
+      bentOverRow: `${Math.round(40 * lowMult)}-${Math.round(40 * highMult)}kg`,
+      powerClean: `${Math.round(50 * lowMult)}-${Math.round(50 * highMult)}kg`,
     };
   } else {
-    const multiplier = fitnessLevel === 'beginner' ? 0.7 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.2 : 1;
+    const lowMult = fitnessLevel === 'beginner' ? 0.5 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 0.9 : 0.7;
+    const highMult = fitnessLevel === 'beginner' ? 0.8 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 1.3 : 1.1;
     return {
-      deadlift: `${Math.round(50 * multiplier)}kg`,
-      squat: `${Math.round(35 * multiplier)}kg`,
-      romanianDeadlift: `${Math.round(30 * multiplier)}kg`,
-      gobletSquat: `${Math.round(12 * multiplier)}kg`,
-      kettlebellSwing: `${Math.round(16 * multiplier)}kg`,
-      benchPress: `${Math.round(25 * multiplier)}kg`,
-      overheadPress: `${Math.round(20 * multiplier)}kg`,
-      bentOverRow: `${Math.round(25 * multiplier)}kg`,
-      powerClean: `${Math.round(30 * multiplier)}kg`,
+      deadlift: `${Math.round(50 * lowMult)}-${Math.round(50 * highMult)}kg`,
+      squat: `${Math.round(35 * lowMult)}-${Math.round(35 * highMult)}kg`,
+      romanianDeadlift: `${Math.round(30 * lowMult)}-${Math.round(30 * highMult)}kg`,
+      gobletSquat: `${Math.round(12 * lowMult)}-${Math.round(12 * highMult)}kg`,
+      kettlebellSwing: `${Math.round(16 * lowMult)}-${Math.round(16 * highMult)}kg`,
+      benchPress: `${Math.round(25 * lowMult)}-${Math.round(25 * highMult)}kg`,
+      overheadPress: `${Math.round(20 * lowMult)}-${Math.round(20 * highMult)}kg`,
+      bentOverRow: `${Math.round(25 * lowMult)}-${Math.round(25 * highMult)}kg`,
+      powerClean: `${Math.round(30 * lowMult)}-${Math.round(30 * highMult)}kg`,
     };
   }
 }

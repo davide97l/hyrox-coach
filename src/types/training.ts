@@ -47,6 +47,7 @@ export interface WorkoutStep {
   intensity?: 'easy' | 'moderate' | 'hard' | 'max';
   notes?: string;
   rest?: string;
+  circuitSteps?: WorkoutStep[]; // For AMRAP/circuit - exercises to repeat
 }
 
 export interface WorkoutBlock {

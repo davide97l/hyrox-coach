@@ -49,6 +49,7 @@ export interface WorkoutStep {
   rest?: string;
   description?: string; // Short explanation of how to perform the exercise
   circuitSteps?: WorkoutStep[]; // For AMRAP/circuit - exercises to repeat
+  amrapStations?: string[]; // Flattened stations for AMRAP display
 }
 
 export interface WorkoutBlock {

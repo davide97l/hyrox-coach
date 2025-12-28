@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
-import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat } from 'lucide-react';
+import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -9,6 +9,7 @@ interface WorkoutDetailViewProps {
   workout: Workout;
   onBack: () => void;
   showBackButton?: boolean;
+  onStartWorkout?: (workout: Workout) => void;
 }
 
 const typeConfig = {
@@ -28,7 +29,7 @@ const intensityColors = {
 };
 
 // Map step names to translation keys
-const stepNameMap: Record<string, string> = {
+export const stepNameMap: Record<string, string> = {
   'Easy jog': 'step.easyJog',
   'Dynamic stretches': 'step.dynamicStretches',
   'Static stretching': 'step.staticStretching',
@@ -103,7 +104,7 @@ const stepNameMap: Record<string, string> = {
 };
 
 // Map block names to translation keys
-const blockNameMap: Record<string, string> = {
+export const blockNameMap: Record<string, string> = {
   'Warm-up': 'block.warmup',
   'Main Set': 'block.mainSet',
   'Cool-down': 'block.cooldown',
@@ -125,7 +126,7 @@ const blockNameMap: Record<string, string> = {
 };
 
 // Map pace to translation keys
-const paceMap: Record<string, string> = {
+export const paceMap: Record<string, string> = {
   'Recovery (very slow)': 'run.recovery',
   'Easy (conversational)': 'run.easy',
   'Aerobic (slightly breathless)': 'run.aerobic',
@@ -141,11 +142,11 @@ const paceMap: Record<string, string> = {
   'Max effort': 'pace.max',
 };
 
-const formatDuration = (duration: string, t: (key: string) => string) => duration.replace(/\bmin\b/g, t('workout.min'));
-const formatReps = (reps: string, t: (key: string) => string) => reps.replace(/each leg/gi, t('workout.eachLeg'));
+export const formatDuration = (duration: string, t: (key: string) => string) => duration.replace(/\bmin\b/g, t('workout.min'));
+export const formatReps = (reps: string, t: (key: string) => string) => reps.replace(/each leg/gi, t('workout.eachLeg'));
 
 // Map notes to translation keys
-const noteMap: Record<string, string> = {
+export const noteMap: Record<string, string> = {
   'Leg swings, high knees, butt kicks': 'note.legSwings',
   'Hold each stretch 30s': 'note.holdStretch30s',
   'Keep heart rate in Zone 2, should be able to hold a conversation': 'note.zone2Conversation',
@@ -195,7 +196,7 @@ const noteMap: Record<string, string> = {
 };
 
 // Map workout titles to translation keys
-const titleMap: Record<string, string> = {
+export const titleMap: Record<string, string> = {
   'Easy Recovery Run': 'workout.easyRun',
   'Aerobic Base Run': 'workout.aerobicRun',
   'Tempo Run': 'workout.tempoRun',
@@ -220,7 +221,7 @@ const titleMap: Record<string, string> = {
 };
 
 // Map descriptions to translation keys
-const descriptionMap: Record<string, string> = {
+export const descriptionMap: Record<string, string> = {
   'Zone 2 aerobic maintenance': 'desc.zone2',
   'Building aerobic engine': 'desc.aerobicEngine',
   'Lactate threshold training': 'desc.lactate',
@@ -256,7 +257,7 @@ const dayMap: Record<string, string> = {
 };
 
 // Map step descriptions to translation keys
-const descriptionTextMap: Record<string, string> = {
+export const descriptionTextMap: Record<string, string> = {
   'Light jog to warm up muscles and raise heart rate.': 'stepDesc.lightJogWarmup',
   'Dynamic movements to prepare legs for running.': 'stepDesc.dynamicMovements',
   'Gradually slow down to lower heart rate.': 'stepDesc.slowDownHR',
@@ -611,7 +612,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
   );
 }
 
-export function WorkoutDetailView({ workout, onBack, showBackButton = true }: WorkoutDetailViewProps) {
+export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout }: WorkoutDetailViewProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
@@ -698,6 +699,15 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true }: Wo
       <p className="text-sm text-muted-foreground">
         {translateDescription(workout.description)}
       </p>
+
+      {onStartWorkout && workout.type !== 'rest' && (
+        <div className="pt-2">
+          <Button className="w-full" size="lg" onClick={() => onStartWorkout(workout)}>
+            <Play className="w-4 h-4 mr-2" />
+            {t('workout.start')}
+          </Button>
+        </div>
+      )}
       
       {/* Workout content */}
       {hasBlocks ? (

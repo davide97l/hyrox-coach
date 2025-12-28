@@ -8,6 +8,7 @@ import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { ChevronLeft, ChevronRight, Moon, Dumbbell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { WorkoutPlayer } from '@/components/WorkoutPlayer';
 
 interface WorkoutsViewProps {
   activePlan: SavedTrainingPlan | null;
@@ -18,6 +19,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(startOfDay(new Date()));
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
+  const [activePlayerWorkout, setActivePlayerWorkout] = useState<Workout | null>(null);
 
   // Get all dates from the plan
   const getAllDates = (): Date[] => {
@@ -49,6 +51,11 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
   };
 
   const currentWorkout = getWorkoutForDate(selectedDate);
+
+  const handleStartWorkout = (workout: Workout) => {
+    setSelectedWorkout(workout);
+    setActivePlayerWorkout(workout);
+  };
 
   // Scroll to today on mount
   useEffect(() => {
@@ -89,12 +96,22 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
     );
   }
 
+  if (activePlayerWorkout) {
+    return (
+      <WorkoutPlayer
+        workout={activePlayerWorkout}
+        onExit={() => setActivePlayerWorkout(null)}
+      />
+    );
+  }
+
   if (selectedWorkout) {
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 
-        onBack={() => setSelectedWorkout(null)}
+        onBack={() => { setSelectedWorkout(null); setActivePlayerWorkout(null); }}
         showBackButton={false}
+        onStartWorkout={handleStartWorkout}
       />
     );
   }
@@ -194,6 +211,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
                 workout={currentWorkout}
                 index={0}
                 onClick={() => setSelectedWorkout(currentWorkout)}
+                onStart={() => handleStartWorkout(currentWorkout)}
               />
             )
           ) : (

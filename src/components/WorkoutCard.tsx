@@ -1,13 +1,15 @@
 import { motion } from 'framer-motion';
 import { Workout } from '@/types/training';
-import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight } from 'lucide-react';
+import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Button } from '@/components/ui/button';
 
 interface WorkoutCardProps {
   workout: Workout;
   index: number;
   onClick?: () => void;
+  onStart?: () => void;
 }
 
 const typeConfig = {
@@ -94,7 +96,7 @@ const paceMap: Record<string, string> = {
   'Anaerobic (max effort)': 'run.anaerobic',
 };
 
-export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
+export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
@@ -181,14 +183,32 @@ export function WorkoutCard({ workout, index, onClick }: WorkoutCardProps) {
       </div>
 
       {/* View details indicator */}
-      {hasDetails && onClick && (
-        <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between">
-          <span className="text-[10px] text-muted-foreground">
-            {t('workout.sections', { n: workout.blocks!.length })} • {t('workout.tapForDetails')}
-          </span>
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-        </div>
-      )}
+      <div className="mt-3">
+        {hasDetails && onClick && (
+          <div className="pt-2.5 border-t border-border/50 flex items-center justify-between">
+            <span className="text-[10px] text-muted-foreground">
+              {t('workout.sections', { n: workout.blocks!.length })} • {t('workout.tapForDetails')}
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+          </div>
+        )}
+
+        {onStart && (
+          <div className="mt-3">
+            <Button
+              size="sm"
+              className="w-full"
+              onClick={(e) => {
+                e.stopPropagation();
+                onStart();
+              }}
+            >
+              <Play className="w-4 h-4 mr-1" />
+              {t('workout.start')}
+            </Button>
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 }

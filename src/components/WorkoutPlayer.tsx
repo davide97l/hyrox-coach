@@ -1,0 +1,746 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Workout, WorkoutStep, Exercise } from '@/types/training';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react';
+import { blockNameMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
+
+interface PlayerStep {
+  id: string;
+  name: string;
+  blockName?: string;
+  durationSec: number | null;
+  reps?: string;
+  distance?: string;
+  note?: string;
+  description?: string;
+  amrapStations?: string[];
+  pace?: string;
+  intensity?: 'easy' | 'moderate' | 'hard' | 'max' | 'recovery';
+  round?: number;
+  roundTotal?: number;
+  parentName?: string;
+}
+
+const parseDurationToSeconds = (duration?: string | number | null): number | null => {
+  if (duration === null || duration === undefined) return null;
+
+  // Handle numeric durations (assume minutes)
+  if (typeof duration === 'number' && !Number.isNaN(duration)) {
+    return Math.round(duration * 60);
+  }
+
+  const lower = (duration as string).toLowerCase();
+  const numbers = lower.match(/(\d+(?:\.\d+)?)/g);
+  if (!numbers || numbers.length === 0) return null;
+  const first = parseFloat(numbers[0]);
+  const isMinutes = lower.includes('min');
+  // If pattern like "1 min hard / 1 min easy", sum the first two numbers
+  if (lower.includes('/') && numbers.length >= 2) {
+    const second = parseFloat(numbers[1]);
+    return Math.round((first + second) * (isMinutes ? 60 : 1));
+  }
+  return Math.round(first * (isMinutes ? 60 : 1));
+};
+
+const translateStepName = (name: string, t: (key: string) => string) => {
+  if (name.startsWith('AMRAP')) {
+    const mins = name.match(/\d+/)?.[0] || '20';
+    return t('step.amrap').replace('{n}', mins);
+  }
+  if (name.startsWith('Repeat cycle')) {
+    const reps = name.match(/×(\d+)/)?.[1] || '3';
+    return t('step.repeatCycle').replace('{n}', reps);
+  }
+  const key = stepNameMap[name];
+  return key ? t(key) : name;
+};
+
+const translateBlockName = (name?: string, t?: (key: string) => string) => {
+  if (!name || !t) return name || '';
+  const key = blockNameMap[name];
+  return key ? t(key) : name;
+};
+
+const extractAmrapMinutes = (name: string): number | null => {
+  const match = name.match(/amrap\s*(\d+(?:\.\d+)?)\s*min/i);
+  if (!match) return null;
+  const mins = parseFloat(match[1]);
+  return Number.isNaN(mins) ? null : mins;
+};
+
+const translateNote = (note: string, t: (key: string) => string) => {
+  if (!note) return '';
+  
+  // Handle notes with multiple parts separated by ' - '
+  if (note.includes(' - ')) {
+    const parts = note.split(' - ');
+    return parts.map(part => {
+      const trimmedPart = part.trim();
+      if (trimmedPart.includes('unbroken if possible')) {
+        return trimmedPart.replace('unbroken if possible', t('note.unbrokenIfPossible'));
+      }
+      const restMatch = trimmedPart.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+      if (restMatch) {
+        return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
+      }
+      const key = noteMap[trimmedPart];
+      return key ? t(key) : trimmedPart;
+    }).join(' - ');
+  }
+  
+  // Handle single note
+  if (note.includes('unbroken if possible')) {
+    return note.replace('unbroken if possible', t('note.unbrokenIfPossible'));
+  }
+  const restMatch = note.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+  if (restMatch) {
+    return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
+  }
+  const key = noteMap[note];
+  if (key) return t(key);
+  return note;
+};
+
+const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
+  const steps: PlayerStep[] = [];
+
+  const buildCircuitSummary = (items: WorkoutStep[]) =>
+    items
+      .map((cs) => {
+        const parts: string[] = [cs.name];
+        if (cs.reps) parts.push(cs.reps);
+        else if (cs.distance) parts.push(cs.distance);
+        else if (cs.duration) parts.push(cs.duration);
+        return parts.join(' - ');
+      })
+      .join(' | ');
+
+  const buildCircuitStations = (items: WorkoutStep[]) =>
+    items.map((cs) => {
+      const parts: string[] = [cs.name];
+      if (cs.reps) {
+        const raw = cs.reps.trim();
+        // if it's a plain number like '15' or '10 x' treat as reps
+        if (/^\d+\s*x?$/i.test(raw)) {
+          const num = raw.replace(/x$/i, '').trim();
+          parts.push(`${num} reps`);
+        } else {
+          parts.push(raw);
+        }
+      } else if (cs.distance) {
+        parts.push(cs.distance);
+      } else if (cs.duration) {
+        parts.push(cs.duration ?? '');
+      }
+      return parts.filter(Boolean).join(' · ');
+    });
+
+  const pushStep = (
+    data: WorkoutStep | Exercise,
+    meta: { blockName?: string; round?: number; roundTotal?: number; parentName?: string }
+  ) => {
+    steps.push({
+      id: `${meta.blockName || 'block'}-${steps.length}`,
+      name: data.name,
+      blockName: meta.blockName,
+      durationSec: parseDurationToSeconds((data as WorkoutStep).duration ?? (data as Exercise).duration ?? null),
+      reps: (data as WorkoutStep).reps ?? (data as Exercise).reps,
+      distance: (data as WorkoutStep).distance,
+      note: (data as WorkoutStep).notes ?? (data as Exercise).notes,
+      description: (data as WorkoutStep).description,
+      amrapStations: (data as any).amrapStations,
+      pace: (data as WorkoutStep).pace,
+      intensity: (data as WorkoutStep).intensity,
+      round: meta.round,
+      roundTotal: meta.roundTotal,
+      parentName: meta.parentName,
+    });
+  };
+
+  if (workout.blocks && workout.blocks.length > 0) {
+    workout.blocks.forEach((block) => {
+      block.steps.forEach((step) => {
+        if (step.circuitSteps && step.circuitSteps.length > 0) {
+          // AMRAP: show as single timed block with total countdown
+          if (step.name.startsWith('AMRAP')) {
+            const summary = buildCircuitSummary(step.circuitSteps);
+            const stations = buildCircuitStations(step.circuitSteps);
+            const amrapMins = extractAmrapMinutes(step.name);
+            const durationStr = step.duration ?? (amrapMins ? `${amrapMins} min` : undefined);
+            pushStep(
+              {
+                ...step,
+                duration: durationStr,
+                // Use guidance (notes) as description; keep stations separately. Fallback to summary only if nothing else.
+                description: step.notes ?? step.description ?? summary,
+                notes: undefined,
+                circuitSteps: undefined,
+                amrapStations: stations,
+              },
+              { blockName: block.name }
+            );
+          } else {
+            const repeats = step.sets ?? 1;
+            for (let round = 0; round < repeats; round++) {
+              step.circuitSteps.forEach((circuitStep) => {
+                pushStep(circuitStep, {
+                  blockName: block.name,
+                  round: repeats > 1 ? round + 1 : undefined,
+                  roundTotal: repeats > 1 ? repeats : undefined,
+                  parentName: step.name,
+                });
+              });
+            }
+          }
+        } else {
+          const repeats = step.sets && (step.reps || step.distance || step.duration) ? step.sets : 1;
+          if (repeats > 1) {
+            for (let setIndex = 0; setIndex < repeats; setIndex++) {
+              pushStep(step, {
+                blockName: block.name,
+                round: setIndex + 1,
+                roundTotal: repeats,
+              });
+            }
+          } else {
+            pushStep(step, { blockName: block.name });
+          }
+        }
+      });
+    });
+  } else if (workout.exercises && workout.exercises.length > 0) {
+    workout.exercises.forEach((exercise) => {
+      const repeats = exercise.sets && (exercise.reps || exercise.duration) ? exercise.sets : 1;
+      if (repeats > 1) {
+        for (let setIndex = 0; setIndex < repeats; setIndex++) {
+          pushStep(exercise, { round: setIndex + 1, roundTotal: repeats });
+        }
+      } else {
+        pushStep(exercise, {});
+      }
+    });
+  }
+
+  return steps;
+};
+
+const formatClock = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.max(seconds % 60, 0);
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
+
+interface WorkoutPlayerProps {
+  workout: Workout;
+  onExit: () => void;
+}
+
+export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
+  const { t } = useLanguage();
+  const steps = useMemo(() => buildPlayerSteps(workout), [workout]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [remaining, setRemaining] = useState<number>(steps[0]?.durationSec ?? 0);
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const countdownAnnounced = useRef<Set<number>>(new Set());
+
+  const currentStep = steps[currentIndex];
+  const nextStep = steps[currentIndex + 1];
+
+  const speak = useCallback((text: string) => {
+    if (typeof window === 'undefined') return;
+    if (!('speechSynthesis' in window) || !(window as Window & typeof globalThis & { SpeechSynthesisUtterance?: any }).SpeechSynthesisUtterance) {
+      return;
+    }
+    const Utterance = (window as any).SpeechSynthesisUtterance;
+    if (!Utterance) return;
+    const utterance = new Utterance(text);
+    window.speechSynthesis!.cancel();
+    window.speechSynthesis!.speak(utterance);
+  }, []);
+
+  const announceStep = useCallback(
+    (step: PlayerStep | undefined) => {
+      if (!step) return;
+      const parts: string[] = [];
+      parts.push(translateStepName(step.name, t));
+      if (step.round && step.roundTotal) {
+        parts.push(`${step.round}/${step.roundTotal}`);
+      }
+      if (step.durationSec) {
+        const mins = Math.round(step.durationSec / 60);
+        if (mins >= 1) {
+          parts.push(`${mins} ${t('workout.min')}`);
+        } else {
+          parts.push(`${step.durationSec} s`);
+        }
+      } else if (step.reps) {
+        parts.push(formatReps(step.reps, t));
+      } else if (step.distance) {
+        parts.push(step.distance);
+      }
+      if (step.pace) {
+        const paceLabel = getPaceLabel(step.pace, t);
+        if (paceLabel) {
+          // Strip units like /km, /500m for cleaner voice announcement
+          const paceValue = paceLabel.replace(/\/\w+/g, '').trim();
+          parts.push(`${t('workout.paceLabel')}, ${paceValue}`);
+        }
+      }
+      speak(parts.join(', '));
+    },
+    [speak, t]
+  );
+
+  useEffect(() => {
+    if (!currentStep) return;
+    countdownAnnounced.current.clear();
+    setRemaining(currentStep.durationSec ?? 0);
+    announceStep(currentStep);
+    setIsPaused(false);
+  }, [currentStep, announceStep]);
+
+  const advanceStep = useCallback(() => {
+    setCurrentIndex((prev) => {
+      const nextIndex = prev + 1;
+      if (nextIndex >= steps.length) {
+        setFinished(true);
+        speak(t('workout.workoutComplete'));
+        return prev;
+      }
+      return nextIndex;
+    });
+  }, [steps.length, speak, t]);
+
+  useEffect(() => {
+    if (!currentStep || !currentStep.durationSec || isPaused || finished) return;
+    const interval = setInterval(() => {
+      setRemaining((prev) => {
+        const nextVal = prev - 1;
+        const safeNext = Math.max(nextVal, 0);
+        if (safeNext <= 5 && safeNext > 0 && !countdownAnnounced.current.has(safeNext)) {
+          countdownAnnounced.current.add(safeNext);
+          speak(`${safeNext}`);
+        }
+        if (nextVal <= 0) {
+          clearInterval(interval);
+          advanceStep();
+          return 0;
+        }
+        return safeNext;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [advanceStep, currentStep, finished, isPaused, speak]);
+
+  const currentProgress = useMemo(() => {
+    if (!steps.length) return 0;
+    const stepPortion = currentStep?.durationSec
+      ? 1 - (remaining / Math.max(currentStep.durationSec, 1))
+      : 0;
+    return Math.min(100, ((currentIndex + stepPortion) / steps.length) * 100);
+  }, [currentIndex, currentStep, remaining, steps.length]);
+
+  const handleManualNext = () => {
+    setRemaining(0);
+    // If this step is part of a multi-set (rounds), complete all remaining rounds when user taps Done
+    if (currentStep && currentStep.round && currentStep.roundTotal) {
+      const lastIndexForSet = steps.reduce((acc, s, idx) => {
+        if (
+          s.name === currentStep.name &&
+          s.blockName === currentStep.blockName &&
+          s.roundTotal === currentStep.roundTotal
+        ) {
+          return idx;
+        }
+        return acc;
+      }, -1 as number);
+      if (lastIndexForSet >= 0) {
+        const nextIdx = lastIndexForSet + 1;
+        if (nextIdx >= steps.length) {
+          setFinished(true);
+          speak(t('workout.workoutComplete'));
+          return;
+        }
+        setCurrentIndex(nextIdx);
+        return;
+      }
+    }
+    advanceStep();
+  };
+
+  const handleManualPrevious = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(prev => prev - 1);
+    }
+  };
+
+  const formatRepLabel = (step?: PlayerStep) => {
+    if (!step) return '';
+    const pieces: string[] = [];
+    if (step.round && step.roundTotal) {
+      pieces.push(`${step.round}/${step.roundTotal}`);
+    }
+    if (step.durationSec) {
+      const mins = Math.floor(step.durationSec / 60);
+      const secs = step.durationSec % 60;
+      if (secs === 0) {
+        pieces.push(`${mins} min`);
+      } else {
+        pieces.push(formatClock(step.durationSec));
+      }
+    }
+    if (step.reps) {
+      const formattedReps = formatReps(step.reps, t);
+      // Add "reps" label if the string is just a number or ends with "x"
+      if (/^\d+$/.test(formattedReps.trim()) || /^\d+\s*x$/i.test(formattedReps.trim())) {
+        pieces.push(`${formattedReps.replace(/x$/i, '').trim()} reps`);
+      } else {
+        pieces.push(formattedReps);
+      }
+    }
+    if (step.distance) {
+      pieces.push(step.distance);
+    }
+    if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {
+      pieces.push(t('workout.tapDone'));
+    }
+    return pieces.join(' • ');
+  };
+
+  const getPaceLabel = (pace: string | undefined, t: (key: string) => string) => {
+    if (!pace) return null;
+    const key = paceMap[pace];
+    return key ? t(key) : pace;
+  };
+
+  if (!steps.length) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-xl text-foreground">{t('workouts.title')}</h2>
+          <Button variant="ghost" size="icon" onClick={onExit}>
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+        <div className="rounded-2xl border border-border/50 p-6 text-muted-foreground bg-secondary/30">
+          <p>{t('workouts.noWorkout')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (finished) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-xl text-foreground">{t('workout.workoutComplete')}</h2>
+        </div>
+        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card space-y-3 text-center">
+          <Check className="w-10 h-10 text-primary mx-auto" />
+          <p className="text-muted-foreground">{t('workout.leave')}</p>
+          <Button onClick={onExit} className="w-full">
+            {t('workout.leave')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const getIntensityConfig = (intensity?: string) => {
+    switch (intensity) {
+      case 'recovery':
+        return { label: t('intensity.recovery'), color: 'bg-purple-500/20 text-purple-400 border-purple-500/30' };
+      case 'easy':
+        return { label: t('intensity.easy'), color: 'bg-green-500/20 text-green-400 border-green-500/30' };
+      case 'moderate':
+        return { label: t('intensity.moderate'), color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' };
+      case 'hard':
+        return { label: t('intensity.hard'), color: 'bg-orange-500/20 text-orange-400 border-orange-500/30' };
+      case 'max':
+        return { label: t('intensity.max'), color: 'bg-red-500/20 text-red-400 border-red-500/30' };
+      default:
+        return null;
+    }
+  };
+
+  const currentIntensity = getIntensityConfig(currentStep.intensity);
+
+  const getDisplayDescription = (step: PlayerStep) => {
+    const parts: string[] = [];
+    const seen = new Set<string>();
+
+    const addPart = (text?: string) => {
+      if (!text) return;
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const normalized = trimmed.replace(/[.!?]+$/g, '').toLowerCase();
+      if (seen.has(normalized)) return;
+      seen.add(normalized);
+      parts.push(trimmed);
+    };
+
+    addPart(step.description);
+    if (step.note) {
+      addPart(translateNote(step.note, t));
+    }
+
+    if (parts.length === 0) return '';
+    const combined = parts.join(' ');
+    const trimmedCombined = combined.trim();
+    if (/[.!?]$/.test(trimmedCombined)) return trimmedCombined;
+    return `${trimmedCombined}.`;
+  };
+
+  const currentDescription = getDisplayDescription(currentStep);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+            {t('workout.stepCounter', { n: currentIndex + 1, total: steps.length })}
+          </p>
+          <h2 className="font-heading text-xl text-foreground truncate">{translateStepName(currentStep.name, t)}</h2>
+          {currentStep.parentName && (
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">
+              {translateStepName(currentStep.parentName, t)}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          {currentStep.durationSec && (
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => setIsPaused((prev) => !prev)}
+              className="h-9 w-9"
+            >
+              {isPaused ? (
+                <Play className="w-4 h-4" />
+              ) : (
+                <Pause className="w-4 h-4" />
+              )}
+            </Button>
+          )}
+          <Button 
+            variant="ghost" 
+            size="icon"
+            onClick={() => setShowLeaveDialog(true)}
+            className="h-9 w-9 text-muted-foreground hover:text-foreground"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      <Progress value={currentProgress} className="h-2" />
+
+      <div className="gradient-card rounded-2xl border border-border/50 p-5 shadow-card space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-sm text-muted-foreground">{translateBlockName(currentStep.blockName, t)}</span>
+            {currentStep.pace && (
+              <>
+                <span className="text-muted-foreground">•</span>
+                <div className="flex items-center gap-1.5">
+                  <Gauge className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                  <span className="text-xs font-medium text-primary">{getPaceLabel(currentStep.pace, t)}</span>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {currentIntensity && (
+              <span className={`text-xs px-2 py-1 rounded-full border ${currentIntensity.color}`}>
+                {currentIntensity.label}
+              </span>
+            )}
+            {currentStep.round && currentStep.roundTotal && (
+              <span className="text-xs font-medium text-primary flex-shrink-0">
+                {currentStep.round}/{currentStep.roundTotal}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center justify-center py-4">
+          {currentStep.durationSec ? (
+            <>
+              {isPaused && (
+                <p className="text-xs uppercase text-muted-foreground tracking-wide mb-1">{t('workout.paused')}</p>
+              )}
+              <div className="flex items-center gap-2 text-5xl font-bold text-foreground">
+                <Timer className="w-8 h-8 text-primary" />
+                <span>{formatClock(remaining)}</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">{t('workout.timeRemaining')}</p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-3xl font-semibold text-foreground">
+                <Check className="w-7 h-7 text-primary" />
+                <span>{translateStepName(currentStep.name, t)}</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">{formatRepLabel(currentStep)}</p>
+              <p className="text-xs text-muted-foreground">{t('workout.tapDone')}</p>
+            </>
+          )}
+        </div>
+
+
+        {(currentDescription || (currentStep.amrapStations && currentStep.amrapStations.length > 0)) && (
+          <div className="rounded-lg bg-secondary/50 border border-border/50 p-3 text-sm text-muted-foreground space-y-3">
+            {currentStep.amrapStations && currentStep.amrapStations.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Stations</p>
+                <div className="space-y-1.5">
+                  {currentStep.amrapStations.map((station, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      <span className="h-6 w-6 rounded-full bg-primary/10 border border-primary/30 text-primary text-[11px] font-semibold flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <p className="text-sm text-foreground leading-tight">{station}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {currentDescription && (
+              <p className="leading-relaxed text-foreground/80">{currentDescription}</p>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleManualPrevious}
+            disabled={currentIndex === 0}
+          >
+            <ChevronLeft className="w-4 h-4 mr-1" />
+            {t('workout.previousStep')}
+          </Button>
+          <Button size="sm" onClick={handleManualNext}>
+            {currentStep.durationSec ? (
+              <>
+                {t('workout.nextStep')}
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </>
+            ) : (
+              <>
+                {t('workout.markDone')}
+                <Check className="w-4 h-4 ml-1" />
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Next steps */}
+      {currentIndex < steps.length - 1 && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('workout.upNext')}</p>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {steps.slice(currentIndex + 1, Math.min(currentIndex + 6, steps.length)).map((step) => {
+              const stepIntensity = getIntensityConfig(step.intensity);
+              return (
+                <div key={step.id} className="rounded-lg border border-border/50 p-2.5 bg-secondary/30 flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">{translateStepName(step.name, t)}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-xs text-muted-foreground">{formatRepLabel(step)}</p>
+                      {step.pace && (
+                        <>
+                          <span className="text-muted-foreground">•</span>
+                          <div className="flex items-center gap-1">
+                            <Gauge className="w-3 h-3 text-primary flex-shrink-0" />
+                            <span className="text-xs text-primary">{getPaceLabel(step.pace, t)}</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {stepIntensity && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full border flex-shrink-0 ${stepIntensity.color}`}>
+                      {stepIntensity.label}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Completed steps */}
+      {currentIndex > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('workout.previousSteps')}</p>
+          <div className="space-y-2 max-h-40 overflow-y-auto">
+            {steps.slice(Math.max(0, currentIndex - 5), currentIndex).map((step) => {
+              const stepIntensity = getIntensityConfig(step.intensity);
+              return (
+                <div key={step.id} className="rounded-lg border border-border/30 p-2.5 bg-secondary/20 opacity-60 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <Check className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground">{translateStepName(step.name, t)}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-xs text-muted-foreground">{formatRepLabel(step)}</p>
+                        {step.pace && (
+                          <>
+                            <span className="text-muted-foreground">•</span>
+                            <div className="flex items-center gap-1">
+                              <Gauge className="w-3 h-3 text-primary flex-shrink-0" />
+                              <span className="text-xs text-primary">{getPaceLabel(step.pace, t)}</span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {stepIntensity && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full border flex-shrink-0 ${stepIntensity.color}`}>
+                      {stepIntensity.label}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <AlertDialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('workout.leaveConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('workout.leaveConfirmDescription')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('workout.keepGoing')}</AlertDialogCancel>
+            <AlertDialogAction onClick={onExit}>{t('workout.confirmLeave')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

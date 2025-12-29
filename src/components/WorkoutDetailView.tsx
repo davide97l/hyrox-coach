@@ -143,7 +143,10 @@ export const paceMap: Record<string, string> = {
 };
 
 export const formatDuration = (duration: string, t: (key: string) => string) => duration.replace(/\bmin\b/g, t('workout.min'));
-export const formatReps = (reps: string, t: (key: string) => string) => reps.replace(/each leg/gi, t('workout.eachLeg'));
+export const formatReps = (reps: string, t: (key: string) => string) =>
+  reps
+    .replace(/each leg/gi, t('workout.eachLeg'))
+    .replace(/each arm/gi, t('workout.eachArm'));
 
 // Map notes to translation keys
 export const noteMap: Record<string, string> = {
@@ -267,6 +270,8 @@ export const descriptionTextMap: Record<string, string> = {
   'Steady effort. Slightly faster than easy pace.': 'stepDesc.steadyEffort',
   'Gradually increase pace to tempo effort.': 'stepDesc.gradualIncrease',
   'Controlled hard effort. Challenging but sustainable.': 'stepDesc.controlledHard',
+  'Controlled breathing. Slightly faster than easy.': 'desc.controlledBreathing',
+  'Comfortably hard. Sustainable but challenging.': 'desc.tempoEffort',
   'Slow down and recover while still moving.': 'stepDesc.slowRecover',
   'Fast 400m. Recover with easy jog between.': 'stepDesc.fast400m',
   'Easy jog to recover before next set.': 'stepDesc.easyJogRecover',
@@ -274,9 +279,12 @@ export const descriptionTextMap: Record<string, string> = {
   'Start slow. Save energy for later in the run.': 'stepDesc.startSlow',
   'Settle into steady aerobic pace.': 'stepDesc.settleAerobic',
   'If feeling good, pick up pace to finish strong.': 'stepDesc.pickUpPace',
+  'Start conservatively. Save energy for later.': 'desc.startConservatively',
+  'Optional: pick up pace to finish strong.': 'desc.finishStrong',
   'Easy warmup jog to settle into the run.': 'stepDesc.easyWarmupJog',
   'Push hard for 1 minute.': 'stepDesc.pushHard1min',
   'Slow down and recover.': 'stepDesc.slowRecover2',
+  'Slow down and recover while moving.': 'desc.easyFinishRecover',
   'Steady tempo pace, controlled effort.': 'stepDesc.steadyTempo',
   'All-out sprint effort.': 'stepDesc.allOutSprint',
   'Light activity to raise heart rate and warm muscles.': 'stepDesc.lightActivity',
@@ -295,6 +303,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Squat deep, throw ball to target. Catch and repeat fluidly.': 'stepDesc.wallBallTechnique',
   'Shake out arms and legs, stay loose.': 'stepDesc.shakeOut',
   'Grip heavy weights at sides. Walk tall, shoulders back.': 'stepDesc.farmersCarryTechnique',
+  '2x24kg, unbroken if possible': 'stepDesc.farmersCarry2x24kg',
   'Hold weight, step and drop knee. Alternate legs forward.': 'stepDesc.lungeTechnique',
   'Catch breath, stay focused for next effort.': 'stepDesc.catchBreath',
   'Easy conversational pace, focus on form.': 'stepDesc.easyConversational',
@@ -725,7 +734,7 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
         {workout.paceGuidance && (
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
             <Activity className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-primary">{workout.paceGuidance}</span>
+            <span className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</span>
           </div>
         )}
       </div>

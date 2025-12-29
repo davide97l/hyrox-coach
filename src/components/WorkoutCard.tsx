@@ -94,6 +94,7 @@ const paceMap: Record<string, string> = {
   'Tempo (comfortably hard)': 'run.tempo',
   'Threshold (race effort)': 'run.threshold',
   'Anaerobic (max effort)': 'run.anaerobic',
+  'Mixed paces': 'pace.mixed',
 };
 
 export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardProps) {

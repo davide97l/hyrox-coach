@@ -54,6 +54,17 @@ const formatRestForSpeech = (rest: string, language: string) => {
   return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
 };
 
+const chooseVoice = (language: string, voices: SpeechSynthesisVoice[]) => {
+  if (!voices || voices.length === 0) return undefined;
+  const langPrefix = language === 'zh' ? 'zh' : 'en';
+  const matching = voices.filter((v) => v.lang?.toLowerCase().startsWith(langPrefix));
+  if (matching.length) {
+    const preferred = matching.find((v) => /google|microsoft|chinese|mandarin/i.test(v.name));
+    return preferred || matching[0];
+  }
+  return voices.find((v) => v.default) || voices[0];
+};
+
 const parseDurationToSeconds = (duration?: string | number | null): number | null => {
   if (duration === null || duration === undefined) return null;
 
@@ -95,6 +106,18 @@ const translateDetailText = (detail: string, t: (key: string, params?: Record<st
   // translate minutes unit
   result = result.replace(/(\d+(?:\.\d+)?)\s*min\b/gi, (_, n) => `${n} ${t('workout.min')}`);
   return result;
+};
+
+const appendRepUnit = (text: string, t: (key: string) => string) => {
+  const unit = t('workout.reps');
+  const trimmed = text.trim();
+  if (/^\d+(\s*-\s*\d+)?$/.test(trimmed)) {
+    return `${trimmed} ${unit}`;
+  }
+  if (/^\d+\s*x$/i.test(trimmed)) {
+    return `${trimmed.replace(/x$/i, '').trim()} ${unit}`;
+  }
+  return trimmed;
 };
 
 const translateBlockName = (name?: string, t?: (key: string) => string) => {
@@ -236,27 +259,44 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
             );
           } else {
             const repeats = step.sets ?? 1;
-            for (let round = 0; round < repeats; round++) {
-              step.circuitSteps.forEach((circuitStep) => {
-                pushStep(circuitStep, {
-                  blockName: block.name,
-                  round: repeats > 1 ? round + 1 : undefined,
-                  roundTotal: repeats > 1 ? repeats : undefined,
-                  parentName: step.name,
+            // For mixed-pace repeat cycles, show each part individually in the player
+            if (step.name.startsWith('Repeat cycle')) {
+              for (let round = 0; round < repeats; round++) {
+                step.circuitSteps.forEach((circuitStep) => {
+                  pushStep(circuitStep, {
+                    blockName: block.name,
+                    round: round + 1,
+                    roundTotal: repeats,
+                    parentName: step.name,
+                  });
                 });
-              });
+              }
+            } else {
+              // Otherwise keep the single summary for circuit-style steps
+              const summary = buildCircuitSummary(step.circuitSteps);
+              const stations = buildCircuitStations(step.circuitSteps);
+              pushStep(
+                {
+                  name: step.name,
+                  duration: step.duration,
+                  reps: step.reps,
+                  distance: step.distance,
+                  rest: step.rest,
+                  note: step.notes,
+                  description: step.notes ?? step.description ?? summary,
+                  amrapStations: stations,
+                  pace: step.pace,
+                  intensity: step.intensity,
+                } as any,
+                { blockName: block.name, roundTotal: repeats > 1 ? repeats : undefined, parentName: undefined }
+              );
             }
           }
         } else {
           const repeats = step.sets && (step.reps || step.distance || step.duration) ? step.sets : 1;
           if (repeats > 1) {
-            for (let setIndex = 0; setIndex < repeats; setIndex++) {
-              pushStep(step, {
-                blockName: block.name,
-                round: setIndex + 1,
-                roundTotal: repeats,
-              });
-            }
+            // Push a single step that represents the set group (shows total sets)
+            pushStep(step, { blockName: block.name, roundTotal: repeats });
           } else {
             pushStep(step, { blockName: block.name });
           }
@@ -267,9 +307,8 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
     workout.exercises.forEach((exercise) => {
       const repeats = exercise.sets && (exercise.reps || exercise.duration) ? exercise.sets : 1;
       if (repeats > 1) {
-        for (let setIndex = 0; setIndex < repeats; setIndex++) {
-          pushStep(exercise, { round: setIndex + 1, roundTotal: repeats });
-        }
+        // Represent the exercise as a single grouped step showing the total number of sets
+        pushStep(exercise, { roundTotal: repeats });
       } else {
         pushStep(exercise, {});
       }
@@ -303,6 +342,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
 
   const currentStep = steps[currentIndex];
   const nextStep = steps[currentIndex + 1];
+  const remainingCount = Math.max(0, steps.length - (currentIndex + 1));
+  const completedCount = Math.max(0, currentIndex);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -326,15 +367,17 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       if (!Utterance) return;
       const utterance = new Utterance(text);
 
-      // Prefer a voice that matches the active UI language
-      const langPrefix = language === 'zh' ? 'zh' : 'en';
-      const matchingVoice = voicesRef.current.find((v) => v.lang?.toLowerCase().startsWith(langPrefix));
-      if (matchingVoice) {
-        utterance.voice = matchingVoice;
-        utterance.lang = matchingVoice.lang;
+      // Prefer a clearer voice that matches the active UI language
+      const voice = chooseVoice(language, voicesRef.current);
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
       } else {
         utterance.lang = language === 'zh' ? 'zh-CN' : 'en-US';
       }
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.volume = 1;
 
       window.speechSynthesis!.cancel();
       window.speechSynthesis!.speak(utterance);
@@ -347,9 +390,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       if (!step) return;
       const parts: string[] = [];
       parts.push(translateStepName(step.name, t));
-      const isMultiSet = step.round && step.roundTotal;
       const hasReps = Boolean(step.reps);
-      if (isMultiSet && hasReps) {
+      const isMultiSet = Boolean(step.roundTotal) && hasReps && !step.parentName?.startsWith('Repeat cycle');
+      if (isMultiSet) {
         const repsText = formatReps(step.reps!, t);
         parts.push(
           t('workout.setsOfReps', {
@@ -358,7 +401,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           })
         );
       } else {
-        if (step.round && step.roundTotal) {
+        if (step.round && step.roundTotal && !step.parentName?.startsWith('Repeat cycle')) {
           parts.push(`${step.round}/${step.roundTotal}`);
         }
         if (step.durationSec) {
@@ -391,11 +434,15 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     [language, speak, t]
   );
 
+  const lastAnnouncedStep = useRef<string | null>(null);
   useEffect(() => {
     if (!currentStep) return;
     countdownAnnounced.current.clear();
     setRemaining(currentStep.durationSec ?? 0);
-    announceStep(currentStep);
+    if (lastAnnouncedStep.current !== currentStep.id) {
+      announceStep(currentStep);
+      lastAnnouncedStep.current = currentStep.id;
+    }
     setIsPaused(false);
   }, [currentStep, announceStep]);
 
@@ -435,40 +482,19 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
 
   const handleManualNext = () => {
     setRemaining(0);
-    // If this step is part of a multi-set (rounds), complete all remaining rounds when user taps Done
-    if (currentStep && currentStep.round && currentStep.roundTotal) {
-      const lastIndexForSet = steps.reduce((acc, s, idx) => {
-        if (
-          s.name === currentStep.name &&
-          s.blockName === currentStep.blockName &&
-          s.roundTotal === currentStep.roundTotal
-        ) {
-          return idx;
-        }
-        return acc;
-      }, -1 as number);
-      if (lastIndexForSet >= 0) {
-        const nextIdx = lastIndexForSet + 1;
-        if (nextIdx >= steps.length) {
-          setFinished(true);
-          speak(t('workout.workoutComplete'));
-          return;
-        }
-        setCurrentIndex(nextIdx);
-        return;
-      }
-    }
     advanceStep();
   };
 
   const getGroupingStart = (index: number) => {
     if (index <= 0) return 0;
     const step = steps[index];
+    if (step?.parentName?.startsWith('Repeat cycle')) return index;
     if (!step?.round || !step.roundTotal) return index;
     let start = index;
     while (start > 0) {
       const prev = steps[start - 1];
       if (
+        !prev?.parentName?.startsWith('Repeat cycle') &&
         prev?.name === step.name &&
         prev.blockName === step.blockName &&
         prev.roundTotal === step.roundTotal
@@ -492,8 +518,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       const sameGroup =
         step.roundTotal &&
         prev.roundTotal &&
+        !step.parentName?.startsWith('Repeat cycle') &&
+        !prev.parentName?.startsWith('Repeat cycle') &&
         step.name === prev.name &&
-        step.blockName === prev.blockName &&
+        prev.blockName === prev.blockName &&
         step.roundTotal === prev.roundTotal;
       if (!sameGroup) {
         starts.push(idx);
@@ -536,6 +564,16 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     const pieces: string[] = [];
     if (step.round && step.roundTotal) {
       pieces.push(`${step.round}/${step.roundTotal}`);
+    }
+    // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps • rest
+    if (!step.round && step.roundTotal && step.reps && !step.parentName?.startsWith('Repeat cycle')) {
+      const repsText = formatReps(step.reps, t).trim();
+      const withUnit = appendRepUnit(repsText, t);
+      pieces.push(`${step.roundTotal} × ${withUnit}`);
+      if (step.rest) {
+        pieces.push(`${t('step.rest')}: ${step.rest}`);
+      }
+      return pieces.join(' • ');
     }
     if (step.durationSec) {
       const mins = Math.floor(step.durationSec / 60);
@@ -762,7 +800,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           <div className="rounded-lg bg-secondary/50 border border-border/50 p-3 text-sm text-muted-foreground space-y-3">
             {currentStep.amrapStations && currentStep.amrapStations.length > 0 && (
               <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Stations</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('workout.stations')}</p>
                 <div className="space-y-1.5">
                   {currentStep.amrapStations.map((station, idx) => (
                     <div key={idx} className="flex items-start gap-2">
@@ -815,9 +853,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       {/* Next steps */}
       {currentIndex < steps.length - 1 && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('workout.upNext')}</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+            {t('workout.upNext')}
+            <span className="ml-2 text-xs font-medium text-primary">{`(${remainingCount})`}</span>
+          </p>
           <div className="space-y-2 max-h-48 overflow-y-auto">
-            {steps.slice(currentIndex + 1, Math.min(currentIndex + 6, steps.length)).map((step) => {
+            {steps.slice(currentIndex + 1).map((step) => {
               const stepIntensity = getIntensityConfig(step.intensity);
               return (
                 <div key={step.id} className="rounded-lg border border-border/50 p-2.5 bg-secondary/30 flex items-start justify-between gap-2">
@@ -851,9 +892,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       {/* Completed steps */}
       {currentIndex > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('workout.previousSteps')}</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+            {t('workout.previousSteps')}
+            <span className="ml-2 text-xs font-medium text-primary">{`(${completedCount})`}</span>
+          </p>
           <div className="space-y-2 max-h-40 overflow-y-auto">
-            {steps.slice(Math.max(0, currentIndex - 5), currentIndex).map((step) => {
+            {steps.slice(0, currentIndex).map((step) => {
               const stepIntensity = getIntensityConfig(step.intensity);
               return (
                 <div key={step.id} className="rounded-lg border border-border/30 p-2.5 bg-secondary/20 opacity-60 flex items-start justify-between gap-2">

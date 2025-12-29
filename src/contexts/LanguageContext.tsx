@@ -149,6 +149,7 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Workout Card
     'workout.sections': '{n} sections',
+    'workout.stations': 'Stations',
     'workout.tapForDetails': 'Tap for full workout',
     'workout.rest': 'Rest Day',
     'workout.restDescription': 'Complete rest for optimal recovery',
@@ -163,6 +164,7 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.paceLabel': 'Pace',
     'workout.reps': 'reps',
     'workout.eachLeg': 'each leg',
+    'workout.eachArm': 'each arm',
     'workout.start': 'Start workout',
     'workout.pause': 'Pause',
     'workout.resume': 'Resume',
@@ -276,6 +278,8 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.generalStrength': 'General strength work',
     'desc.mixedHyrox': 'Mixed Hyrox workout',
     'desc.raceDay': 'Give it your all - this is what you trained for!',
+    // Farmers carry specific note
+    'stepDesc.farmersCarry2x24kg': '2x24kg, unbroken if possible',
     'desc.preRaceRest': 'Complete rest - save energy for race day',
     'desc.easyTaper': 'Light movement to stay fresh for race day',
     
@@ -461,6 +465,7 @@ const translations: Record<Language, Record<string, string>> = {
     'stepDesc.wallBallTechnique': 'Squat deep, throw ball to target. Catch and repeat fluidly.',
     'stepDesc.shakeOut': 'Shake out arms and legs, stay loose.',
     'stepDesc.farmersCarryTechnique': 'Grip heavy weights at sides. Walk tall, shoulders back.',
+    'stepDesc.farmersCarry2x24kg': '2x24kg, unbroken if possible',
     'stepDesc.lungeTechnique': 'Hold weight, step and drop knee. Alternate legs forward.',
     'stepDesc.catchBreath': 'Catch breath, stay focused for next effort.',
     'stepDesc.easyConversational': 'Easy conversational pace, focus on form.',
@@ -669,6 +674,7 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Workout Card
     'workout.sections': '{n} 个部分',
+    'workout.stations': '站点',
     'workout.tapForDetails': '点击查看完整训练',
     'workout.rest': '休息日',
     'workout.restDescription': '完全休息以达到最佳恢复',
@@ -913,6 +919,7 @@ const translations: Record<Language, Record<string, string>> = {
     'note.racePace': '比赛配速',
     'note.racePaceEffort': '比赛配速强度',
     'note.unbrokenIfPossible': '尽可能不间断',
+    'workout.eachArm': '每侧手臂',
     'note.completeRounds': '尽可能完成更多轮',
     'note.completeRoundsRest': '尽可能完成更多轮。每轮间按需休息{s}秒。',
     'note.catchBreath': '调整呼吸，保持专注',
@@ -981,6 +988,7 @@ const translations: Record<Language, Record<string, string>> = {
     'stepDesc.wallBallTechnique': '深蹲，将球抛向目标，流畅接球重复。',
     'stepDesc.shakeOut': '甩动手臂和腿，保持放松。',
     'stepDesc.farmersCarryTechnique': '双手握重物在身侧，挺胸走路。',
+    'stepDesc.farmersCarry2x24kg': '2×24kg，尽可能不间断',
     'stepDesc.lungeTechnique': '持重量，向前迈步屈膝，交替前进。',
     'stepDesc.catchBreath': '调整呼吸，保持专注准备下一轮。',
     'stepDesc.easyConversational': '轻松可对话配速，注意姿势。',

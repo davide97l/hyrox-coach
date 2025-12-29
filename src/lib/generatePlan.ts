@@ -109,7 +109,7 @@ function buildRunWorkout(
     name: 'Warm-up',
     steps: [
       { name: 'Easy jog', duration: `${warmupDuration} min`, pace: getPace('easy'), intensity: 'recovery', description: 'Light jog to warm up muscles and raise heart rate.' },
-      { name: 'Dynamic stretches', duration: '3 min', notes: 'Leg swings, high knees, butt kicks', intensity: 'recovery', description: 'Dynamic movements to prepare legs for running.' },
+      { name: 'Dynamic stretches', duration: '3 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.' },
     ],
   };
   
@@ -117,7 +117,7 @@ function buildRunWorkout(
     name: 'Cool-down',
     steps: [
       { name: 'Easy jog', duration: `${cooldownDuration} min`, pace: getPace('easy'), intensity: 'recovery', description: 'Gradually slow down to lower heart rate.' },
-      { name: 'Static stretching', duration: '5 min', notes: 'Hold each stretch 30s', intensity: 'recovery', description: 'Hold each stretch. Relax into it, no bouncing.' },
+      { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.' },
     ],
   };
   
@@ -381,8 +381,8 @@ function buildHyroxWorkout(
     name: 'Warm-up',
     steps: [
       { name: 'Easy jog / bike', duration: '5 min', intensity: 'recovery', description: 'Light activity to raise heart rate and warm muscles.' },
-      { name: 'Dynamic mobility', duration: '5 min', notes: 'Hip circles, arm circles, leg swings, torso twists', intensity: 'recovery', description: 'Move joints through full range of motion.' },
-      { name: 'Movement prep', duration: '5 min', notes: '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy)', intensity: 'easy', description: 'Light versions of exercises to activate muscles.' },
+      { name: 'Dynamic mobility', duration: '5 min', intensity: 'recovery', description: 'Hip circles, arm circles, leg swings, torso twists - Move joints through full range of motion.' },
+      { name: 'Movement prep', duration: '5 min', intensity: 'easy', description: '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy) - Light versions of exercises to activate muscles.' },
     ],
   };
   
@@ -390,8 +390,8 @@ function buildHyroxWorkout(
     name: 'Cool-down',
     steps: [
       { name: 'Easy walk/jog', duration: '5 min', intensity: 'recovery', description: 'Gradually lower heart rate with easy movement.' },
-      { name: 'Foam rolling', duration: '5 min', notes: 'Quads, hamstrings, calves, back', intensity: 'recovery', description: 'Roll slowly over muscles. Pause on tender spots.' },
-      { name: 'Static stretching', duration: '5 min', notes: 'Focus on hips and shoulders', intensity: 'recovery', description: 'Hold each stretch. Relax into it, no bouncing.' },
+      { name: 'Foam rolling', duration: '5 min', intensity: 'recovery', description: 'Quads, hamstrings, calves, back - Roll slowly over muscles. Pause on tender spots.' },
+      { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Focus on hips and shoulders - Hold each stretch. Relax into it, no bouncing.' },
     ],
   };
   
@@ -407,14 +407,14 @@ function buildHyroxWorkout(
         name: 'Main Set - Race Simulation',
         steps: [
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('hard'), intensity: 'hard', notes: 'Focus on consistent pulls', description: 'Pull handles down with straight arms. Drive with core and hips.' },
+          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('hard'), intensity: 'hard', description: 'Focus on consistent pulls - Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Sled Push', distance: '50m', notes: weights.sledPush, intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Sled Push', distance: '50m', intensity: 'max', description: `${weights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Sled Pull', distance: '50m', notes: weights.sledPull, intensity: 'max', description: 'Hand over hand, pull rope towards you. Lean back, use legs.' },
+          { name: 'Sled Pull', distance: '50m', intensity: 'max', description: `${weights.sledPull} - Hand over hand, pull rope towards you. Lean back, use legs.` },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Burpee Broad Jumps', reps: '80', notes: 'Pace yourself, maintain rhythm', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
-          { name: 'Transition practice', duration: '2 min', notes: 'Rest and recover, practice quick transitions', intensity: 'recovery', description: 'Practice moving quickly between stations.' },
+          { name: 'Burpee Broad Jumps', reps: '80', intensity: 'hard', description: 'Pace yourself, maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
+          { name: 'Transition practice', duration: '2 min', intensity: 'recovery', description: 'Rest and recover, practice quick transitions - Practice moving quickly between stations.' },
         ],
       };
       break;
@@ -429,10 +429,10 @@ function buildHyroxWorkout(
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
           { name: 'Row intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
-          { name: 'Wall Balls', sets: 4, reps: '25', notes: weights.wallBall, rest: '45s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
-          { name: 'Active recovery', duration: '2 min', notes: 'Shake out arms', intensity: 'recovery', description: 'Shake out arms and legs, stay loose.' },
-          { name: 'Farmers Carry', sets: 3, distance: '100m', notes: weights.farmersCarry, rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-          { name: 'Lunges', sets: 3, distance: '50m', notes: weights.lunges, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
+          { name: 'Wall Balls', sets: 4, reps: '25', rest: '45s', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+          { name: 'Active recovery', duration: '2 min', intensity: 'recovery', description: 'Shake out arms - Shake out arms and legs, stay loose.' },
+          { name: 'Farmers Carry', sets: 3, distance: '100m', rest: '60s', intensity: 'hard', description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
+          { name: 'Lunges', sets: 3, distance: '50m', rest: '60s', intensity: 'hard', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
         ],
       };
       break;
@@ -443,14 +443,14 @@ function buildHyroxWorkout(
       mainBlock = {
         name: 'Main Set - Race Pace Work',
         steps: [
-          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Race pace effort', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Ski Erg', distance: '500m', pace: getSkiPace('max'), intensity: 'max', notes: 'Race pace', description: 'Pull handles down with straight arms. Drive with core and hips.' },
+          { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Race pace effort - Maintain steady pace, control breathing throughout.' },
+          { name: 'Ski Erg', distance: '500m', pace: getSkiPace('max'), intensity: 'max', description: 'Race pace - Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
-          { name: 'Row', distance: '500m', pace: getRowPace('max'), intensity: 'max', notes: 'Race pace', description: 'Drive with legs first, then pull with arms. Return controlled.' },
+          { name: 'Row', distance: '500m', pace: getRowPace('max'), intensity: 'max', description: 'Race pace - Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
-          { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', notes: 'Race pace', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
+          { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', description: 'Race pace - Drop to floor, chest down. Jump up and forward, repeat.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
-          { name: 'Wall Balls', reps: '50', notes: `${weights.wallBall}, race pace`, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+          { name: 'Wall Balls', reps: '50', intensity: 'hard', description: `${weights.wallBall}, race pace - Squat deep, throw ball to target. Catch and repeat fluidly.` },
         ],
       };
       break;
@@ -467,15 +467,15 @@ function buildHyroxWorkout(
         steps: [
           { 
             name: `AMRAP ${amrapDuration} min`, 
-            notes: `Complete as many rounds as possible. Rest ${restBetweenRounds}s between rounds as needed.`, 
+            description: `AMRAP_DESC:${restBetweenRounds}`, 
             intensity: 'hard',
             circuitSteps: [
               { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard', description: 'Pull handles down with straight arms. Drive with core and hips.' },
-              { name: 'Wall Balls', reps: '15', notes: weights.wallBall, intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
+              { name: 'Wall Balls', reps: '15', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
               { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
               { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
-              { name: 'Farmers Carry', distance: '50m', notes: weights.farmersCarry, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-              { name: 'Lunges', reps: '20', notes: weights.lunges, intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
+              { name: 'Farmers Carry', distance: '50m', intensity: 'hard', description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
+              { name: 'Lunges', reps: '20', intensity: 'hard', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
             ]
           },
         ],
@@ -488,13 +488,13 @@ function buildHyroxWorkout(
       mainBlock = {
         name: 'Main Set - Endurance Mix',
         steps: [
-          { name: 'Run', distance: '2km', pace: getRunPace('easy'), intensity: 'moderate', notes: 'Steady aerobic effort', description: 'Easy conversational pace, focus on form.' },
+          { name: 'Run', distance: '2km', pace: getRunPace('easy'), intensity: 'moderate', description: 'Steady aerobic effort - Easy conversational pace, focus on form.' },
           { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('easy'), intensity: 'moderate', description: 'Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
           { name: 'Row', distance: '1000m', pace: getRowPace('easy'), intensity: 'moderate', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Run', distance: '1km', pace: getRunPace('easy'), intensity: 'moderate', description: 'Easy conversational pace, focus on form.' },
-          { name: 'Wall Balls', sets: 2, reps: '30', notes: weights.wallBall, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
-          { name: 'Farmers Carry', distance: '200m', notes: `${weights.farmersCarry}, unbroken if possible`, intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Wall Balls', sets: 2, reps: '30', rest: '60s', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+          { name: 'Farmers Carry', distance: '200m', intensity: 'hard', description: `${weights.farmersCarry}, unbroken if possible - Grip heavy weights at sides. Walk tall, shoulders back.` },
         ],
       };
       break;
@@ -523,9 +523,9 @@ function buildStrengthWorkout(
   const warmupBlock: WorkoutBlock = {
     name: 'Warm-up',
     steps: [
-      { name: 'Cardio', duration: '5 min', notes: 'Row, bike, or jump rope', intensity: 'recovery', description: 'Light activity to raise heart rate and warm muscles.' },
-      { name: 'Dynamic stretching', duration: '5 min', notes: "Target muscles for today's session", intensity: 'recovery', description: 'Move joints through full range of motion.' },
-      { name: 'Activation', duration: '5 min', notes: 'Light sets of main movements', intensity: 'easy', description: 'Empty bar or light weight to prime the movement.' },
+      { name: 'Cardio', duration: '5 min', intensity: 'recovery', description: 'Row, bike, or jump rope - Light activity to raise heart rate and warm muscles.' },
+      { name: 'Dynamic stretching', duration: '5 min', intensity: 'recovery', description: "Target muscles for today's session - Move joints through full range of motion." },
+      { name: 'Activation', duration: '5 min', intensity: 'easy', description: 'Light sets of main movements - Empty bar or light weight to prime the movement.' },
     ],
   };
   
@@ -533,7 +533,7 @@ function buildStrengthWorkout(
     name: 'Cool-down',
     steps: [
       { name: 'Light cardio', duration: '5 min', intensity: 'recovery', description: 'Gradually lower heart rate with easy movement.' },
-      { name: 'Static stretching', duration: '5-10 min', notes: 'Hold each stretch 30-60s', intensity: 'recovery', description: 'Hold each stretch. Relax into it, no bouncing.' },
+      { name: 'Static stretching', duration: '8 min', intensity: 'recovery', description: 'Hold each stretch 30-60s - Hold each stretch. Relax into it, no bouncing.' },
     ],
   };
   
@@ -548,11 +548,11 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', notes: 'Full range of motion', intensity: 'hard', description: 'Hang from bar, pull chest to bar. Lower with control.' },
-          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', notes: gymWeights.benchPress, intensity: 'hard', description: 'Lie flat, press weights up. Keep shoulder blades squeezed.' },
-          { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', notes: gymWeights.bentOverRow, intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
-          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s', notes: gymWeights.overheadPress, intensity: 'hard', description: 'Press weight overhead. Lock arms at top, core tight.' },
-          { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', notes: 'Shoulder health', intensity: 'moderate', description: 'Pull rope to face, elbows high. Squeeze shoulder blades.' },
+          { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', intensity: 'hard', description: 'Full range of motion - Hang from bar, pull chest to bar. Lower with control.' },
+          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', intensity: 'hard', description: `${gymWeights.benchPress} - Lie flat, press weights up. Keep shoulder blades squeezed.` },
+          { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', intensity: 'moderate', description: `${gymWeights.bentOverRow} - Hinge at hips, pull weight to hip. Keep back flat.` },
+          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s', intensity: 'hard', description: `${gymWeights.overheadPress} - Press weight overhead. Lock arms at top, core tight.` },
+          { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', intensity: 'moderate', description: 'Shoulder health - Pull rope to face, elbows high. Squeeze shoulder blades.' },
           { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s', intensity: 'moderate', description: 'Lower body by bending elbows. Push back up to straight arms.' },
         ],
       };
@@ -564,12 +564,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', notes: gymWeights.squat, intensity: 'hard', description: 'Bar on upper back. Sit back and down, knees track toes.' },
-          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', notes: gymWeights.romanianDeadlift, intensity: 'hard', description: 'Hinge at hips, lower bar along legs. Keep back straight.' },
-          { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', notes: hyroxWeights.lunges, intensity: 'moderate', description: 'Step forward, drop back knee. Push through front heel.' },
-          { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', notes: 'Step down, explode up', intensity: 'hard', description: 'Jump onto box with both feet. Land softly, stand tall.' },
-          { name: 'Calf Raises', sets: 4, reps: '15', rest: '45s', intensity: 'moderate', description: 'Rise onto toes, pause at top. Lower slowly with control.' },
-          { name: 'Core - Plank', sets: 3, duration: '45-60s', rest: '30s', intensity: 'moderate', description: 'Hold straight line from head to heels. Engage core tight.' },
+          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', intensity: 'hard', description: `${gymWeights.squat} - Bar on upper back. Sit back and down, knees track toes.` },
+          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', intensity: 'hard', description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs. Keep back straight.` },
+          { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', intensity: 'moderate', description: `${hyroxWeights.lunges} - Step forward, drop back knee. Push through front heel.` },
+          { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', intensity: 'hard', description: 'Step down, explode up - Jump onto box with both feet. Land softly, stand tall.' },
+          { name: 'Calf Raises', sets: 4, reps: '15 each leg', rest: '45s', intensity: 'moderate', description: 'Rise onto toes, pause at top. Lower slowly with control.' },
+          { name: 'Core - Plank', duration: '60s', intensity: 'moderate', description: 'Hold straight line from head to heels. Engage core tight.' },
         ],
       };
       break;
@@ -580,12 +580,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', notes: gymWeights.deadlift, intensity: 'hard', description: 'Grip bar, drive through heels. Keep bar close, back flat.' },
-          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s', notes: gymWeights.benchPress, intensity: 'moderate', description: 'Lower chest to floor/bar. Push up with arms extended.' },
-          { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s', notes: gymWeights.gobletSquat, intensity: 'moderate', description: 'Hold weight at chest. Squat deep, keep chest up.' },
-          { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', notes: gymWeights.kettlebellSwing, intensity: 'hard', description: 'Hinge and snap hips forward. Let arms swing naturally.' },
-          { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s', notes: gymWeights.bentOverRow, intensity: 'moderate', description: 'Hinge at hips, pull weight to hip. Keep back flat.' },
-          { name: 'Farmers Carry', sets: 3, distance: '40m', notes: hyroxWeights.farmersCarry, rest: '60s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
+          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', intensity: 'hard', description: `${gymWeights.deadlift} - Grip bar, drive through heels. Keep bar close, back flat.` },
+          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s', intensity: 'moderate', description: `${gymWeights.benchPress} - Lower chest to floor/bar. Push up with arms extended.` },
+          { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s', intensity: 'moderate', description: `${gymWeights.gobletSquat} - Hold weight at chest. Squat deep, keep chest up.` },
+          { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', intensity: 'hard', description: `${gymWeights.kettlebellSwing} - Hinge and snap hips forward. Let arms swing naturally.` },
+          { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s', intensity: 'moderate', description: `${gymWeights.bentOverRow} - Hinge at hips, pull weight to hip. Keep back flat.` },
+          { name: 'Farmers Carry', sets: 3, distance: '40m', rest: '60s', intensity: 'hard', description: `${hyroxWeights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
         ],
       };
       break;
@@ -596,12 +596,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Power Cleans', sets: 4, reps: '5', rest: '2 min', notes: gymWeights.powerClean, intensity: 'max', description: 'Pull bar explosively, catch at shoulders. Extend hips fast.' },
-          { name: 'Box Jumps', sets: 4, reps: '6', rest: '90s', notes: 'Maximum height, step down', intensity: 'hard', description: 'Jump onto box with both feet. Land softly, stand tall.' },
+          { name: 'Power Cleans', sets: 4, reps: '5', rest: '2 min', intensity: 'max', description: `${gymWeights.powerClean} - Pull bar explosively, catch at shoulders. Extend hips fast.` },
+          { name: 'Box Jumps', sets: 4, reps: '6', rest: '90s', intensity: 'hard', description: 'Maximum height, step down - Jump onto box with both feet. Land softly, stand tall.' },
           { name: 'Medicine Ball Slams', sets: 4, reps: '10', rest: '60s', intensity: 'hard', description: 'Lift ball overhead, slam down hard. Use whole body.' },
           { name: 'Broad Jumps', sets: 4, reps: '5', rest: '60s', intensity: 'hard', description: 'Swing arms, jump forward max distance. Land soft.' },
           { name: 'Plyo Push-ups', sets: 3, reps: '8', rest: '60s', intensity: 'hard', description: 'Explosive push-up, hands leave floor. Land soft, repeat.' },
-          { name: 'Sled Push', sets: 4, distance: '25m', notes: hyroxWeights.sledPush, rest: '90s', intensity: 'max', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
+          { name: 'Sled Push', sets: 4, distance: '25m', rest: '90s', intensity: 'max', description: `${hyroxWeights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
         ],
       };
       break;
@@ -612,12 +612,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Farmers Carry', sets: 4, distance: '100m', notes: hyroxWeights.farmersCarry, rest: '90s', intensity: 'hard', description: 'Grip heavy weights at sides. Walk tall, shoulders back.' },
-          { name: 'Wall Balls', sets: 4, reps: '20', notes: hyroxWeights.wallBall, rest: '60s', intensity: 'hard', description: 'Squat deep, throw ball to target. Catch and repeat fluidly.' },
-          { name: 'Weighted Lunges', sets: 4, distance: '25m', notes: hyroxWeights.lunges, rest: '60s', intensity: 'hard', description: 'Hold weight, step and drop knee. Alternate legs forward.' },
-          { name: 'Sled Push technique', sets: 3, distance: '25m', notes: hyroxWeights.sledPush, rest: '90s', intensity: 'hard', description: 'Drive through legs, keep arms straight. Stay low, push hard.' },
-          { name: 'Burpee Broad Jump practice', sets: 3, reps: '15', rest: '60s', notes: 'Maintain rhythm', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
-          { name: 'Core circuit', sets: 2, notes: '30s plank, 30s side plank each side, 20 hollow rocks', rest: '60s', intensity: 'moderate', description: 'Rotate through core exercises with minimal rest.' },
+          { name: 'Farmers Carry', sets: 4, distance: '100m', rest: '90s', intensity: 'hard', description: `${hyroxWeights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
+          { name: 'Wall Balls', sets: 4, reps: '20', rest: '60s', intensity: 'hard', description: `${hyroxWeights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+          { name: 'Weighted Lunges', sets: 4, distance: '25m', rest: '60s', intensity: 'hard', description: `${hyroxWeights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
+          { name: 'Sled Push technique', sets: 3, distance: '25m', rest: '90s', intensity: 'hard', description: `${hyroxWeights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
+          { name: 'Burpee Broad Jump practice', sets: 3, reps: '15', rest: '60s', intensity: 'hard', description: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
+          { name: 'Core circuit', sets: 2, rest: '60s', intensity: 'moderate', description: '30s plank, 30s side plank each side, 20 hollow rocks - Rotate through core exercises with minimal rest.' },
         ],
       };
       break;
@@ -639,22 +639,22 @@ function buildRecoveryWorkout(): { blocks: WorkoutBlock[]; title: string; descri
       {
         name: 'Movement',
         steps: [
-          { name: 'Easy walk or bike', duration: '15-20 min', intensity: 'recovery', notes: 'Keep heart rate very low', description: 'Very light activity. Focus on relaxed breathing.' },
+          { name: 'Easy walk or bike', duration: '20 min', intensity: 'recovery', description: 'Keep heart rate very low - Very light activity. Focus on relaxed breathing.' },
         ],
       },
       {
         name: 'Mobility',
         steps: [
-          { name: 'Hip openers', duration: '5 min', notes: '90/90 stretch, pigeon pose', intensity: 'recovery', description: 'Hold stretches gently. Breathe into tight spots.' },
-          { name: 'Thoracic spine mobility', duration: '5 min', notes: 'Cat-cow, thread the needle', intensity: 'recovery', description: 'Move slowly through each position. Feel spine release.' },
-          { name: 'Shoulder mobility', duration: '5 min', notes: 'Wall slides, band pull-aparts', intensity: 'recovery', description: 'Gentle movements, focus on range of motion.' },
+          { name: 'Hip openers', duration: '5 min', intensity: 'recovery', description: '90/90 stretch, pigeon pose - Hold stretches gently. Breathe into tight spots.' },
+          { name: 'Thoracic spine mobility', duration: '5 min', intensity: 'recovery', description: 'Cat-cow, thread the needle - Move slowly through each position. Feel spine release.' },
+          { name: 'Shoulder mobility', duration: '5 min', intensity: 'recovery', description: 'Wall slides, band pull-aparts - Gentle movements, focus on range of motion.' },
         ],
       },
       {
         name: 'Recovery',
         steps: [
-          { name: 'Foam rolling', duration: '10 min', notes: 'Target tight areas: quads, IT band, back', intensity: 'recovery', description: 'Roll slowly over muscles. Pause on tender spots.' },
-          { name: 'Static stretching', duration: '10 min', notes: 'Hold each stretch 60s, breathe deeply', intensity: 'recovery', description: 'Hold each stretch. Relax into it, no bouncing.' },
+          { name: 'Foam rolling', duration: '10 min', intensity: 'recovery', description: 'Target tight areas: quads, IT band, back - Roll slowly over muscles. Pause on tender spots.' },
+          { name: 'Static stretching', duration: '10 min', intensity: 'recovery', description: 'Hold each stretch 60s, breathe deeply - Hold each stretch. Relax into it, no bouncing.' },
         ],
       },
     ],
@@ -686,50 +686,50 @@ function buildRaceDayWorkout(
       {
         name: 'Pre-Race Warm-up',
         steps: [
-          { name: 'Light jog', duration: '10 min', pace: getRunPace('easy'), intensity: 'recovery', notes: 'Get blood flowing, stay relaxed' },
-          { name: 'Dynamic stretching', duration: '5 min', notes: 'Leg swings, arm circles, hip rotations', intensity: 'recovery' },
-          { name: 'Movement activation', duration: '5 min', notes: '10 air squats, 5 lunges each leg, 5 push-ups', intensity: 'easy' },
-          { name: 'Short accelerations', duration: '3 min', notes: '3x20m build-ups to race pace, full recovery between', intensity: 'moderate' },
-          { name: 'Mental focus', duration: '2 min', notes: 'Deep breathing, visualize your race plan and pacing', intensity: 'recovery' },
+          { name: 'Light jog', duration: '10 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Get blood flowing, stay relaxed.' },
+          { name: 'Dynamic stretching', duration: '5 min', intensity: 'recovery', description: 'Leg swings, arm circles, hip rotations.' },
+          { name: 'Movement activation', duration: '5 min', intensity: 'easy', description: '10 air squats, 5 lunges each leg, 5 push-ups.' },
+          { name: 'Short accelerations', duration: '3 min', intensity: 'moderate', description: '3x20m build-ups to race pace, full recovery between.' },
+          { name: 'Mental focus', duration: '2 min', intensity: 'recovery', description: 'Deep breathing, visualize your race plan and pacing.' },
         ],
       },
       {
         name: 'Race',
         steps: [
-          { name: 'Run 1', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', notes: 'Start controlled, find your rhythm' },
-          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace(), intensity: 'hard', notes: 'Consistent pulls, drive with hips' },
+          { name: 'Run 1', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Start controlled, find your rhythm.' },
+          { name: 'Ski Erg', distance: '1000m', pace: getSkiPace(), intensity: 'hard', description: 'Consistent pulls, drive with hips.' },
           { name: 'Run 2', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Push', distance: '50m', notes: weights.sledPush, intensity: 'max' },
+          { name: 'Sled Push', distance: '50m', intensity: 'max', description: weights.sledPush },
           { name: 'Run 3', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Pull', distance: '50m', notes: weights.sledPull, intensity: 'max' },
+          { name: 'Sled Pull', distance: '50m', intensity: 'max', description: weights.sledPull },
           { name: 'Run 4', distance: '1km', intensity: 'hard' },
-          { name: 'Burpee Broad Jumps', reps: '80m', intensity: 'hard', notes: 'Steady rhythm, control your breathing' },
+          { name: 'Burpee Broad Jumps', reps: '80m', intensity: 'hard', description: 'Steady rhythm, control your breathing.' },
           { name: 'Run 5', distance: '1km', intensity: 'hard' },
-          { name: 'Rowing', distance: '1000m', intensity: 'hard', notes: 'Power through the legs, stay efficient' },
+          { name: 'Rowing', distance: '1000m', intensity: 'hard', description: 'Power through the legs, stay efficient.' },
           { name: 'Run 6', distance: '1km', intensity: 'hard' },
-          { name: 'Farmers Carry', distance: '200m', notes: weights.farmersCarry, intensity: 'hard' },
+          { name: 'Farmers Carry', distance: '200m', intensity: 'hard', description: weights.farmersCarry },
           { name: 'Run 7', distance: '1km', intensity: 'hard' },
-          { name: 'Sandbag Lunges', distance: '100m', notes: weights.lunges, intensity: 'hard' },
-          { name: 'Run 8 - Final Push', distance: '1km', intensity: 'max', notes: 'Leave it all on the course!' },
-          { name: 'Wall Balls', reps: '100', notes: weights.wallBall, intensity: 'max', rest: 'Finish strong!' },
+          { name: 'Sandbag Lunges', distance: '100m', intensity: 'hard', description: weights.lunges },
+          { name: 'Run 8 - Final Push', distance: '1km', intensity: 'max', description: 'Leave it all on the course!' },
+          { name: 'Wall Balls', reps: '100', intensity: 'max', rest: 'Finish strong!', description: weights.wallBall },
         ],
       },
       {
         name: 'Post-Race Cool-down',
         steps: [
-          { name: 'Walk', duration: '10 min', intensity: 'recovery', notes: 'Keep moving, let heart rate settle' },
-          { name: 'Hydrate & refuel', notes: 'Drink water/electrolytes, eat carbs + protein within 30 min', intensity: 'recovery' },
-          { name: 'Light stretching', duration: '10 min', notes: 'Gentle stretches for legs, back, shoulders', intensity: 'recovery' },
+          { name: 'Walk', duration: '10 min', intensity: 'recovery', description: 'Keep moving, let heart rate settle.' },
+          { name: 'Hydrate & refuel', intensity: 'recovery', description: 'Drink water/electrolytes, eat carbs + protein within 30 min.' },
+          { name: 'Light stretching', duration: '10 min', intensity: 'recovery', description: 'Gentle stretches for legs, back, shoulders.' },
         ],
       },
       {
         name: 'Race Strategy Tips',
         steps: [
-          { name: 'Pacing', notes: 'Start conservative - you have 8 runs! Save energy for second half.', intensity: 'recovery' },
-          { name: 'Transitions', notes: 'Practice quick transitions. Have a plan for each station.', intensity: 'recovery' },
-          { name: 'Mental game', notes: 'Break race into segments. Focus only on current station.', intensity: 'recovery' },
-          { name: 'Nutrition', notes: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.', intensity: 'recovery' },
-          { name: 'Equipment', notes: 'Wear tested shoes and clothes. Bring extra socks if needed.', intensity: 'recovery' },
+          { name: 'Pacing', intensity: 'recovery', description: 'Start conservative - you have 8 runs! Save energy for second half.' },
+          { name: 'Transitions', intensity: 'recovery', description: 'Practice quick transitions. Have a plan for each station.' },
+          { name: 'Mental game', intensity: 'recovery', description: 'Break race into segments. Focus only on current station.' },
+          { name: 'Nutrition', intensity: 'recovery', description: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.' },
+          { name: 'Equipment', intensity: 'recovery', description: 'Wear tested shoes and clothes. Bring extra socks if needed.' },
         ],
       },
     ],
@@ -753,10 +753,10 @@ function buildTaperWorkout(
         {
           name: 'Rest Day',
           steps: [
-          { name: 'Complete rest', notes: 'No training today. Focus on mental preparation.', intensity: 'recovery' },
-          { name: 'Light walking only', duration: '15-20 min', notes: 'If you feel restless, a gentle walk is fine', intensity: 'recovery' },
-          { name: 'Race prep', notes: 'Prepare race gear, review race plan, visualize success', intensity: 'recovery' },
-          { name: 'Early sleep', notes: 'Get to bed early, aim for 8+ hours of sleep', intensity: 'recovery' },
+          { name: 'Complete rest', intensity: 'recovery', description: 'No training today. Focus on mental preparation.' },
+          { name: 'Light walking only', duration: '20 min', intensity: 'recovery', description: 'If you feel restless, a gentle walk is fine.' },
+          { name: 'Race prep', intensity: 'recovery', description: 'Prepare race gear, review race plan, visualize success.' },
+          { name: 'Early sleep', intensity: 'recovery', description: 'Get to bed early, aim for 8+ hours of sleep.' },
           ],
         },
       ],
@@ -770,9 +770,9 @@ function buildTaperWorkout(
       {
         name: 'Easy Session',
         steps: [
-          { name: 'Very easy jog', duration: '20-25 min', pace: getRunPace(), intensity: 'recovery', notes: 'Keep effort very light' },
-          { name: 'Dynamic stretches', duration: '5 min', notes: 'Light leg swings, easy mobility', intensity: 'recovery' },
-          { name: 'Strides', sets: 3, distance: '80m', notes: 'Relaxed accelerations at 80% effort', rest: 'Full recovery walk back', intensity: 'moderate' },
+          { name: 'Very easy jog', duration: '22 min', pace: getRunPace(), intensity: 'recovery', description: 'Keep effort very light.' },
+          { name: 'Dynamic stretches', duration: '5 min', intensity: 'recovery', description: 'Light leg swings, easy mobility.' },
+          { name: 'Strides', sets: 3, distance: '80m', rest: 'Full recovery walk back', intensity: 'moderate', description: 'Relaxed accelerations at 80% effort.' },
           { name: 'Cool-down walk', duration: '5 min', intensity: 'recovery' },
         ],
       },
@@ -1004,8 +1004,8 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
             {
               name: 'Rest & Recovery',
               steps: [
-                { name: 'Complete rest', notes: 'No structured training. Focus on sleep, nutrition, and hydration.' },
-                { name: 'Optional light walking', duration: '20-30 min', notes: 'Only if you feel restless' },
+                { name: 'Complete rest', description: 'No structured training. Focus on sleep, nutrition, and hydration.' },
+                { name: 'Optional light walking', duration: '25 min', description: 'Only if you feel restless' },
               ],
             },
           ],
@@ -1024,8 +1024,8 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
             {
               name: 'Rest & Recovery',
               steps: [
-                { name: 'Complete rest', notes: 'No structured training. Focus on sleep, nutrition, and hydration.' },
-                { name: 'Optional light walking', duration: '20-30 min', notes: 'Only if you feel restless' },
+                { name: 'Complete rest', description: 'No structured training. Focus on sleep, nutrition, and hydration.' },
+                { name: 'Optional light walking', duration: '25 min', description: 'Only if you feel restless' },
               ],
             },
           ],
@@ -1180,7 +1180,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           duration: 0,
           description: 'Complete rest',
           intensity: 'low',
-          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
+          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', description: 'No training today.' }] }],
         };
       } else {
         // Default to rest for unrecognized types
@@ -1193,7 +1193,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
           duration: 0,
           description: 'Complete rest',
           intensity: 'low',
-          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', notes: 'No training today' }] }],
+          blocks: [{ name: 'Rest', steps: [{ name: 'Complete rest', description: 'No training today.' }] }],
         };
       }
       

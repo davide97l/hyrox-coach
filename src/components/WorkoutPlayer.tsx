@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react';
-import { blockNameMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
+import { blockNameMap, descriptionTextMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
 
 interface PlayerStep {
   id: string;
@@ -23,15 +23,36 @@ interface PlayerStep {
   durationSec: number | null;
   reps?: string;
   distance?: string;
+  rest?: string;
   note?: string;
   description?: string;
-  amrapStations?: string[];
+  amrapStations?: { name: string; detail?: string }[];
   pace?: string;
   intensity?: 'easy' | 'moderate' | 'hard' | 'max' | 'recovery';
   round?: number;
   roundTotal?: number;
   parentName?: string;
 }
+
+const formatRestForSpeech = (rest: string, language: string) => {
+  const lower = rest.toLowerCase();
+  const match = lower.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return rest;
+  const value = match[1];
+
+  const isMinutes = lower.includes('min');
+  const isSeconds = !isMinutes && lower.includes('s');
+
+  if (language === 'zh') {
+    if (isMinutes) return `${value} 分钟`;
+    if (isSeconds) return `${value} 秒`;
+    return `${value} 秒`;
+  }
+
+  if (isMinutes) return `${value} ${Number(value) === 1 ? 'minute' : 'minutes'}`;
+  if (isSeconds) return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
+  return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
+};
 
 const parseDurationToSeconds = (duration?: string | number | null): number | null => {
   if (duration === null || duration === undefined) return null;
@@ -54,7 +75,7 @@ const parseDurationToSeconds = (duration?: string | number | null): number | nul
   return Math.round(first * (isMinutes ? 60 : 1));
 };
 
-const translateStepName = (name: string, t: (key: string) => string) => {
+const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string) => {
   if (name.startsWith('AMRAP')) {
     const mins = name.match(/\d+/)?.[0] || '20';
     return t('step.amrap').replace('{n}', mins);
@@ -67,11 +88,21 @@ const translateStepName = (name: string, t: (key: string) => string) => {
   return key ? t(key) : name;
 };
 
+const translateDetailText = (detail: string, t: (key: string, params?: Record<string, string | number>) => string) => {
+  let result = detail;
+  // translate reps unit
+  result = result.replace(/\breps\b/gi, t('workout.reps'));
+  // translate minutes unit
+  result = result.replace(/(\d+(?:\.\d+)?)\s*min\b/gi, (_, n) => `${n} ${t('workout.min')}`);
+  return result;
+};
+
 const translateBlockName = (name?: string, t?: (key: string) => string) => {
   if (!name || !t) return name || '';
   const key = blockNameMap[name];
   return key ? t(key) : name;
 };
+
 
 const extractAmrapMinutes = (name: string): number | null => {
   const match = name.match(/amrap\s*(\d+(?:\.\d+)?)\s*min/i);
@@ -80,7 +111,7 @@ const extractAmrapMinutes = (name: string): number | null => {
   return Number.isNaN(mins) ? null : mins;
 };
 
-const translateNote = (note: string, t: (key: string) => string) => {
+const translateNote = (note: string, t: (key: string, params?: Record<string, string | number>) => string) => {
   if (!note) return '';
   
   // Handle notes with multiple parts separated by ' - '
@@ -88,6 +119,11 @@ const translateNote = (note: string, t: (key: string) => string) => {
     const parts = note.split(' - ');
     return parts.map(part => {
       const trimmedPart = part.trim();
+      // Handle AMRAP description with dynamic rest value
+      if (trimmedPart.startsWith('AMRAP_DESC:')) {
+        const restSeconds = trimmedPart.split(':')[1];
+        return t('step.amrapDescription', { rest: restSeconds });
+      }
       if (trimmedPart.includes('unbroken if possible')) {
         return trimmedPart.replace('unbroken if possible', t('note.unbrokenIfPossible'));
       }
@@ -98,6 +134,12 @@ const translateNote = (note: string, t: (key: string) => string) => {
       const key = noteMap[trimmedPart];
       return key ? t(key) : trimmedPart;
     }).join(' - ');
+  }
+  
+  // Handle AMRAP description with dynamic rest value
+  if (note.startsWith('AMRAP_DESC:')) {
+    const restSeconds = note.split(':')[1];
+    return t('step.amrapDescription', { rest: restSeconds });
   }
   
   // Handle single note
@@ -129,22 +171,22 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
 
   const buildCircuitStations = (items: WorkoutStep[]) =>
     items.map((cs) => {
-      const parts: string[] = [cs.name];
+      const details: string[] = [];
       if (cs.reps) {
         const raw = cs.reps.trim();
         // if it's a plain number like '15' or '10 x' treat as reps
         if (/^\d+\s*x?$/i.test(raw)) {
           const num = raw.replace(/x$/i, '').trim();
-          parts.push(`${num} reps`);
+          details.push(`${num} reps`);
         } else {
-          parts.push(raw);
+          details.push(raw);
         }
       } else if (cs.distance) {
-        parts.push(cs.distance);
+        details.push(cs.distance);
       } else if (cs.duration) {
-        parts.push(cs.duration ?? '');
+        details.push(cs.duration ?? '');
       }
-      return parts.filter(Boolean).join(' · ');
+      return { name: cs.name, detail: details.filter(Boolean).join(' · ') };
     });
 
   const pushStep = (
@@ -158,6 +200,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       durationSec: parseDurationToSeconds((data as WorkoutStep).duration ?? (data as Exercise).duration ?? null),
       reps: (data as WorkoutStep).reps ?? (data as Exercise).reps,
       distance: (data as WorkoutStep).distance,
+      rest: (data as WorkoutStep).rest,
       note: (data as WorkoutStep).notes ?? (data as Exercise).notes,
       description: (data as WorkoutStep).description,
       amrapStations: (data as any).amrapStations,
@@ -248,7 +291,7 @@ interface WorkoutPlayerProps {
 }
 
 export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const steps = useMemo(() => buildPlayerSteps(workout), [workout]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -256,41 +299,80 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [finished, setFinished] = useState(false);
   const countdownAnnounced = useRef<Set<number>>(new Set());
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   const currentStep = steps[currentIndex];
   const nextStep = steps[currentIndex + 1];
 
-  const speak = useCallback((text: string) => {
-    if (typeof window === 'undefined') return;
-    if (!('speechSynthesis' in window) || !(window as Window & typeof globalThis & { SpeechSynthesisUtterance?: any }).SpeechSynthesisUtterance) {
-      return;
-    }
-    const Utterance = (window as any).SpeechSynthesisUtterance;
-    if (!Utterance) return;
-    const utterance = new Utterance(text);
-    window.speechSynthesis!.cancel();
-    window.speechSynthesis!.speak(utterance);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis!.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
   }, []);
+
+  const speak = useCallback(
+    (text: string) => {
+      if (typeof window === 'undefined') return;
+      if (!('speechSynthesis' in window) || !(window as Window & typeof globalThis & { SpeechSynthesisUtterance?: any }).SpeechSynthesisUtterance) {
+        return;
+      }
+      const Utterance = (window as any).SpeechSynthesisUtterance;
+      if (!Utterance) return;
+      const utterance = new Utterance(text);
+
+      // Prefer a voice that matches the active UI language
+      const langPrefix = language === 'zh' ? 'zh' : 'en';
+      const matchingVoice = voicesRef.current.find((v) => v.lang?.toLowerCase().startsWith(langPrefix));
+      if (matchingVoice) {
+        utterance.voice = matchingVoice;
+        utterance.lang = matchingVoice.lang;
+      } else {
+        utterance.lang = language === 'zh' ? 'zh-CN' : 'en-US';
+      }
+
+      window.speechSynthesis!.cancel();
+      window.speechSynthesis!.speak(utterance);
+    },
+    [language]
+  );
 
   const announceStep = useCallback(
     (step: PlayerStep | undefined) => {
       if (!step) return;
       const parts: string[] = [];
       parts.push(translateStepName(step.name, t));
-      if (step.round && step.roundTotal) {
-        parts.push(`${step.round}/${step.roundTotal}`);
-      }
-      if (step.durationSec) {
-        const mins = Math.round(step.durationSec / 60);
-        if (mins >= 1) {
-          parts.push(`${mins} ${t('workout.min')}`);
-        } else {
-          parts.push(`${step.durationSec} s`);
+      const isMultiSet = step.round && step.roundTotal;
+      const hasReps = Boolean(step.reps);
+      if (isMultiSet && hasReps) {
+        const repsText = formatReps(step.reps!, t);
+        parts.push(
+          t('workout.setsOfReps', {
+            sets: step.roundTotal,
+            reps: repsText,
+          })
+        );
+      } else {
+        if (step.round && step.roundTotal) {
+          parts.push(`${step.round}/${step.roundTotal}`);
         }
-      } else if (step.reps) {
-        parts.push(formatReps(step.reps, t));
-      } else if (step.distance) {
-        parts.push(step.distance);
+        if (step.durationSec) {
+          const mins = Math.round(step.durationSec / 60);
+          if (mins >= 1) {
+            parts.push(`${mins} ${t('workout.min')}`);
+          } else {
+            parts.push(`${step.durationSec} s`);
+          }
+        } else if (step.reps) {
+          parts.push(formatReps(step.reps, t));
+        } else if (step.distance) {
+          parts.push(step.distance);
+        }
       }
       if (step.pace) {
         const paceLabel = getPaceLabel(step.pace, t);
@@ -300,9 +382,13 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           parts.push(`${t('workout.paceLabel')}, ${paceValue}`);
         }
       }
+      if (step.rest) {
+        const restSpoken = formatRestForSpeech(step.rest, language);
+        parts.push(t('workout.withRest', { rest: restSpoken }));
+      }
       speak(parts.join(', '));
     },
-    [speak, t]
+    [language, speak, t]
   );
 
   useEffect(() => {
@@ -347,14 +433,6 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     return () => clearInterval(interval);
   }, [advanceStep, currentStep, finished, isPaused, speak]);
 
-  const currentProgress = useMemo(() => {
-    if (!steps.length) return 0;
-    const stepPortion = currentStep?.durationSec
-      ? 1 - (remaining / Math.max(currentStep.durationSec, 1))
-      : 0;
-    return Math.min(100, ((currentIndex + stepPortion) / steps.length) * 100);
-  }, [currentIndex, currentStep, remaining, steps.length]);
-
   const handleManualNext = () => {
     setRemaining(0);
     // If this step is part of a multi-set (rounds), complete all remaining rounds when user taps Done
@@ -383,10 +461,74 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     advanceStep();
   };
 
-  const handleManualPrevious = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(prev => prev - 1);
+  const getGroupingStart = (index: number) => {
+    if (index <= 0) return 0;
+    const step = steps[index];
+    if (!step?.round || !step.roundTotal) return index;
+    let start = index;
+    while (start > 0) {
+      const prev = steps[start - 1];
+      if (
+        prev?.name === step.name &&
+        prev.blockName === step.blockName &&
+        prev.roundTotal === step.roundTotal
+      ) {
+        start -= 1;
+      } else {
+        break;
+      }
     }
+    return start;
+  };
+
+  const groupStarts = useMemo(() => {
+    const starts: number[] = [];
+    steps.forEach((step, idx) => {
+      if (idx === 0) {
+        starts.push(0);
+        return;
+      }
+      const prev = steps[idx - 1];
+      const sameGroup =
+        step.roundTotal &&
+        prev.roundTotal &&
+        step.name === prev.name &&
+        step.blockName === prev.blockName &&
+        step.roundTotal === prev.roundTotal;
+      if (!sameGroup) {
+        starts.push(idx);
+      }
+    });
+    return starts;
+  }, [steps]);
+
+  const currentGroupStart = getGroupingStart(currentIndex);
+  const displayIndex = useMemo(() => {
+    const pos = groupStarts.indexOf(currentGroupStart);
+    return pos >= 0 ? pos + 1 : currentIndex + 1;
+  }, [currentGroupStart, currentIndex, groupStarts]);
+  const displayTotal = useMemo(() => groupStarts.length || steps.length, [groupStarts.length, steps.length]);
+
+  const currentProgress = useMemo(() => {
+    if (!displayTotal) return 0;
+    const stepPortion = currentStep?.durationSec
+      ? 1 - (remaining / Math.max(currentStep.durationSec, 1))
+      : 0;
+    
+    const setsInGroup = currentStep?.roundTotal || 1;
+    const currentSetInGroup = (currentStep?.round || 1) - 1;
+    
+    const progressInGroup = (currentSetInGroup + stepPortion) / setsInGroup;
+    
+    return Math.min(100, ((displayIndex - 1 + progressInGroup) / displayTotal) * 100);
+  }, [currentStep, remaining, displayIndex, displayTotal]);
+
+  const handleManualPrevious = () => {
+    if (currentIndex === 0) return;
+    const currentGroupStart = getGroupingStart(currentIndex);
+    const targetIndex = Math.max(0, currentGroupStart - 1);
+    const previousGroupStart = getGroupingStart(targetIndex);
+    setCurrentIndex(previousGroupStart);
   };
 
   const formatRepLabel = (step?: PlayerStep) => {
@@ -399,22 +541,26 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       const mins = Math.floor(step.durationSec / 60);
       const secs = step.durationSec % 60;
       if (secs === 0) {
-        pieces.push(`${mins} min`);
+        pieces.push(`${mins} ${t('workout.min')}`);
       } else {
         pieces.push(formatClock(step.durationSec));
       }
     }
     if (step.reps) {
-      const formattedReps = formatReps(step.reps, t);
-      // Add "reps" label if the string is just a number or ends with "x"
-      if (/^\d+$/.test(formattedReps.trim()) || /^\d+\s*x$/i.test(formattedReps.trim())) {
-        pieces.push(`${formattedReps.replace(/x$/i, '').trim()} reps`);
+      const formattedReps = formatReps(step.reps, t).trim();
+      if (/^\d+(\s*-\s*\d+)?$/.test(formattedReps)) {
+        pieces.push(`${formattedReps} ${t('workout.reps')}`);
+      } else if (/^\d+\s*x$/i.test(formattedReps)) {
+        pieces.push(`${formattedReps.replace(/x$/i, '').trim()} ${t('workout.reps')}`);
       } else {
         pieces.push(formattedReps);
       }
     }
     if (step.distance) {
       pieces.push(step.distance);
+    }
+    if (step.rest) {
+      pieces.push(`${t('step.rest')}: ${step.rest}`);
     }
     if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {
       pieces.push(t('workout.tapDone'));
@@ -480,30 +626,38 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
 
   const currentIntensity = getIntensityConfig(currentStep.intensity);
 
-  const getDisplayDescription = (step: PlayerStep) => {
-    const parts: string[] = [];
-    const seen = new Set<string>();
-
-    const addPart = (text?: string) => {
-      if (!text) return;
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const normalized = trimmed.replace(/[.!?]+$/g, '').toLowerCase();
-      if (seen.has(normalized)) return;
-      seen.add(normalized);
-      parts.push(trimmed);
-    };
-
-    addPart(step.description);
-    if (step.note) {
-      addPart(translateNote(step.note, t));
+  const translateDescriptionText = (description?: string) => {
+    if (!description) return '';
+    
+    // Handle AMRAP description with dynamic rest value (new format)
+    if (description.startsWith('AMRAP_DESC:')) {
+      const restSeconds = description.split(':')[1];
+      return t('step.amrapDescription', { rest: restSeconds });
     }
 
-    if (parts.length === 0) return '';
-    const combined = parts.join(' ');
-    const trimmedCombined = combined.trim();
-    if (/[.!?]$/.test(trimmedCombined)) return trimmedCombined;
-    return `${trimmedCombined}.`;
+    // Handle legacy AMRAP description text that may exist in saved plans
+    const restMatch = description.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+    if (restMatch) {
+      return t('step.amrapDescription', { rest: restMatch[1] });
+    }
+
+    const translatePart = (part: string) => {
+      const key = descriptionTextMap[part] || noteMap[part];
+      return key ? t(key) : part;
+    };
+
+    if (description.includes(' - ')) {
+      return description
+        .split(' - ')
+        .map((part) => translatePart(part.trim()))
+        .join(' - ');
+    }
+
+    return translatePart(description);
+  };
+
+  const getDisplayDescription = (step: PlayerStep) => {
+    return step.description ? translateDescriptionText(step.description) : '';
   };
 
   const currentDescription = getDisplayDescription(currentStep);
@@ -513,7 +667,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       <div className="flex items-center justify-between">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">
-            {t('workout.stepCounter', { n: currentIndex + 1, total: steps.length })}
+            {t('workout.stepCounter', { n: displayIndex, total: displayTotal })}
           </p>
           <h2 className="font-heading text-xl text-foreground truncate">{translateStepName(currentStep.name, t)}</h2>
           {currentStep.parentName && (
@@ -570,7 +724,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                 {currentIntensity.label}
               </span>
             )}
-            {currentStep.round && currentStep.roundTotal && (
+            {/* Show round badge only for non-rep steps (rep steps already show counts in the center) */}
+            {currentStep.round && currentStep.roundTotal && !currentStep.reps && (
               <span className="text-xs font-medium text-primary flex-shrink-0">
                 {currentStep.round}/{currentStep.roundTotal}
               </span>
@@ -614,7 +769,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                       <span className="h-6 w-6 rounded-full bg-primary/10 border border-primary/30 text-primary text-[11px] font-semibold flex items-center justify-center">
                         {idx + 1}
                       </span>
-                      <p className="text-sm text-foreground leading-tight">{station}</p>
+                      <p className="text-sm text-foreground leading-tight">
+                        <span>{translateStepName(station.name, t)}</span>
+                        {station.detail ? (
+                          <span className="text-muted-foreground"> · {translateDetailText(station.detail, t)}</span>
+                        ) : null}
+                      </p>
                     </div>
                   ))}
                 </div>

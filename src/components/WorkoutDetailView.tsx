@@ -347,9 +347,29 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
   };
 
   const translateDescription = (desc: string) => {
-    const key = descriptionTextMap[desc];
-    if (key) return t(key);
-    return desc;
+    // Handle AMRAP descriptions with dynamic rest values
+    if (desc.startsWith('AMRAP_DESC:')) {
+      const restSeconds = desc.split(':')[1];
+      return t('step.amrapDescription', { rest: restSeconds });
+    }
+    const restMatch = desc.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
+    if (restMatch) {
+      return t('step.amrapDescription', { rest: restMatch[1] });
+    }
+
+    const translatePart = (part: string) => {
+      const key = descriptionTextMap[part] || noteMap[part];
+      return key ? t(key) : part;
+    };
+
+    if (desc.includes(' - ')) {
+      return desc
+        .split(' - ')
+        .map((part) => translatePart(part.trim()))
+        .join(' - ');
+    }
+
+    return translatePart(desc);
   };
 
   const translateIntensity = (intensity: string) => {
@@ -409,6 +429,17 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
 }
 
 function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
+  const appendRepUnit = (text: string) => {
+    const unit = t('workout.reps');
+    const trimmed = text.trim();
+    if (/^\d+(\s*-\s*\d+)?$/.test(trimmed)) {
+      return `${trimmed} ${unit}`;
+    }
+    if (/^\d+\s*x$/i.test(trimmed)) {
+      return `${trimmed.replace(/x$/i, '').trim()} ${unit}`;
+    }
+    return trimmed;
+  };
   const translateName = (name: string) => {
     // Check if it starts with AMRAP
     if (name.startsWith('AMRAP')) {
@@ -439,9 +470,19 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
   };
 
   const translateDescription = (desc: string) => {
-    const key = descriptionTextMap[desc];
-    if (key) return t(key);
-    return desc;
+    const translatePart = (part: string) => {
+      const key = descriptionTextMap[part] || noteMap[part];
+      return key ? t(key) : part;
+    };
+
+    if (desc.includes(' - ')) {
+      return desc
+        .split(' - ')
+        .map((part) => translatePart(part.trim()))
+        .join(' - ');
+    }
+
+    return translatePart(desc);
   };
 
   const translateIntensity = (intensity: string) => {
@@ -506,7 +547,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
               {step.sets && step.reps && (
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
-                  {step.sets} × {formatReps(step.reps, t)}
+                  {step.sets} × {appendRepUnit(formatReps(step.reps, t))}
                 </span>
               )}
               {step.sets && !step.reps && step.distance && (
@@ -530,13 +571,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
           
           {step.description && !isCircuit && (
             <p className="text-xs text-muted-foreground/70 italic">
-              {step.notes ? `${translateNote(step.notes)} - ` : ''}{translateDescription(step.description)}
-            </p>
-          )}
-          
-          {!step.description && step.notes && !isCircuit && (
-            <p className="text-xs text-muted-foreground/70 italic">
-              {translateNote(step.notes)}
+              {translateDescription(step.description)}
             </p>
           )}
         </div>

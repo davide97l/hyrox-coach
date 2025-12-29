@@ -722,16 +722,6 @@ function buildRaceDayWorkout(
           { name: 'Light stretching', duration: '10 min', intensity: 'recovery', description: 'Gentle stretches for legs, back, shoulders.' },
         ],
       },
-      {
-        name: 'Race Strategy Tips',
-        steps: [
-          { name: 'Pacing', intensity: 'recovery', description: 'Start conservative - you have 8 runs! Save energy for second half.' },
-          { name: 'Transitions', intensity: 'recovery', description: 'Practice quick transitions. Have a plan for each station.' },
-          { name: 'Mental game', intensity: 'recovery', description: 'Break race into segments. Focus only on current station.' },
-          { name: 'Nutrition', intensity: 'recovery', description: 'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.' },
-          { name: 'Equipment', intensity: 'recovery', description: 'Wear tested shoes and clothes. Bring extra socks if needed.' },
-        ],
-      },
     ],
   };
 }

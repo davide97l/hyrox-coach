@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react';
-import { blockNameMap, descriptionTextMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
+import { blockNameMap, descriptionTextMap, descriptionMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
 
 interface PlayerStep {
   id: string;
@@ -54,6 +54,20 @@ const formatRestForSpeech = (rest: string, language: string) => {
   return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
 };
 
+const translateString = (text: string, t: (key: string, params?: Record<string, string | number>) => string) => {
+  if (!text) return text;
+  const trimmed = text.trim();
+  const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
+  if (key) return t(key);
+  const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+  if (foundDesc) return t(descriptionTextMap[foundDesc]);
+  const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+  if (foundDescMap) return t(descriptionMap[foundDescMap]);
+  const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+  if (foundNote) return t(noteMap[foundNote]);
+  return trimmed;
+};
+
 const chooseVoice = (language: string, voices: SpeechSynthesisVoice[]) => {
   if (!voices || voices.length === 0) return undefined;
   const langPrefix = language === 'zh' ? 'zh' : 'en';
@@ -87,16 +101,20 @@ const parseDurationToSeconds = (duration?: string | number | null): number | nul
 };
 
 const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string) => {
-  if (name.startsWith('AMRAP')) {
-    const mins = name.match(/\d+/)?.[0] || '20';
+  const value = name.trim();
+  if (value.startsWith('AMRAP')) {
+    const mins = value.match(/\d+/)?.[0] || '20';
     return t('step.amrap').replace('{n}', mins);
   }
-  if (name.startsWith('Repeat cycle')) {
-    const reps = name.match(/×(\d+)/)?.[1] || '3';
+  if (value.startsWith('Repeat cycle')) {
+    const reps = value.match(/×(\d+)/)?.[1] || '3';
     return t('step.repeatCycle').replace('{n}', reps);
   }
-  const key = stepNameMap[name];
-  return key ? t(key) : name;
+  const key = stepNameMap[value];
+  if (key) return t(key);
+  const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
+  if (found) return t(stepNameMap[found]);
+  return value;
 };
 
 const translateDetailText = (detail: string, t: (key: string, params?: Record<string, string | number>) => string) => {
@@ -426,7 +444,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
         }
       }
       if (step.rest) {
-        const restSpoken = formatRestForSpeech(step.rest, language);
+        const translatedRest = translateString(step.rest, t);
+        const restSpoken = formatRestForSpeech(translatedRest, language);
         parts.push(t('workout.withRest', { rest: restSpoken }));
       }
       speak(parts.join(', '));
@@ -571,7 +590,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       const withUnit = appendRepUnit(repsText, t);
       pieces.push(`${step.roundTotal} × ${withUnit}`);
       if (step.rest) {
-        pieces.push(`${t('step.rest')}: ${step.rest}`);
+        pieces.push(`${t('step.rest')}: ${translateString(step.rest, t)}`);
       }
       return pieces.join(' • ');
     }
@@ -598,7 +617,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       pieces.push(step.distance);
     }
     if (step.rest) {
-      pieces.push(`${t('step.rest')}: ${step.rest}`);
+      pieces.push(`${t('step.rest')}: ${translateString(step.rest, t)}`);
     }
     if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {
       pieces.push(t('workout.tapDone'));
@@ -679,10 +698,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       return t('step.amrapDescription', { rest: restMatch[1] });
     }
 
-    const translatePart = (part: string) => {
-      const key = descriptionTextMap[part] || noteMap[part];
-      return key ? t(key) : part;
-    };
+    const translatePart = (part: string) => translateString(part, t);
 
     if (description.includes(' - ')) {
       return description
@@ -691,7 +707,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
         .join(' - ');
     }
 
-    return translatePart(description);
+    return translatePart(description.trim());
   };
 
   const getDisplayDescription = (step: PlayerStep) => {

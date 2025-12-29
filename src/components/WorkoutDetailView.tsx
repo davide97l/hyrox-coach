@@ -31,6 +31,7 @@ const intensityColors = {
 // Map step names to translation keys
 export const stepNameMap: Record<string, string> = {
   'Easy jog': 'step.easyJog',
+  'Light jog': 'step.lightJog',
   'Dynamic stretches': 'step.dynamicStretches',
   'Static stretching': 'step.staticStretching',
   'Steady easy run': 'step.steadyEasyRun',
@@ -53,6 +54,7 @@ export const stepNameMap: Record<string, string> = {
   'Ski Erg': 'step.skiErg',
   'Ski Erg intervals': 'step.skiErgIntervals',
   'Row': 'step.row',
+  'Rowing': 'step.rowing',
   'Row intervals': 'step.rowIntervals',
   'Sled Push': 'step.sledPush',
   'Sled Pull': 'step.sledPull',
@@ -68,6 +70,7 @@ export const stepNameMap: Record<string, string> = {
   'Transition practice': 'step.transitionPractice',
   'Dynamic mobility': 'step.dynamicMobility',
   'Movement prep': 'step.movementPrep',
+  'Movement activation': 'step.movementActivation',
   'Easy walk/jog': 'step.easyWalkJog',
   'Foam rolling': 'step.foamRolling',
   'Rest between rounds': 'step.restBetweenRounds',
@@ -101,6 +104,25 @@ export const stepNameMap: Record<string, string> = {
   'Thoracic spine mobility': 'step.thoracicSpine',
   'Shoulder mobility': 'step.shoulderMobility',
   'Easy jog / bike': 'step.cardio',
+  'Pacing': 'step.pacing',
+  'Transitions': 'step.transitions',
+  'Mental game': 'step.mentalGame',
+  'Nutrition': 'step.nutrition',
+  'Equipment': 'step.equipment',
+  'Short accelerations': 'step.shortAccelerations',
+  'Mental focus': 'step.mentalFocus',
+  'Run 1': 'step.run1',
+  'Run 2': 'step.run2',
+  'Run 3': 'step.run3',
+  'Run 4': 'step.run4',
+  'Run 5': 'step.run5',
+  'Run 6': 'step.run6',
+  'Run 7': 'step.run7',
+  'Run 8 - Final Push': 'step.run8FinalPush',
+  'Sandbag Lunges': 'step.sandbagLunges',
+  'Walk': 'step.walk',
+  'Hydrate & refuel': 'step.hydrateRefuel',
+  'Light stretching': 'step.lightStretching',
 };
 
 // Map block names to translation keys
@@ -216,6 +238,7 @@ export const titleMap: Record<string, string> = {
   'Full Body Strength': 'workout.fullStrength',
   'Power & Explosiveness': 'workout.powerExplosive',
   'Hyrox Functional Strength': 'workout.hyroxStrength',
+  'Race Day': 'workout.raceDay',
   'Active Recovery': 'workout.activeRecovery',
   'Rest Day': 'workout.restDay',
   'Run': 'workout.run',
@@ -246,6 +269,24 @@ export const descriptionMap: Record<string, string> = {
   'Running workout': 'desc.running',
   'General strength work': 'desc.generalStrength',
   'Mixed Hyrox workout': 'desc.mixedHyrox',
+  'Give it your all - this is what you trained for!': 'desc.raceDay',
+  'Start conservative - you have 8 runs! Save energy for second half.': 'desc.pacingTip',
+  'Practice quick transitions. Have a plan for each station.': 'desc.transitionsTip',
+  'Break race into segments. Focus only on current station.': 'desc.mentalGameTip',
+  'Light breakfast 2-3h before. Caffeine 30-45min before if used to it.': 'desc.nutritionTip',
+  'Wear tested shoes and clothes. Bring extra socks if needed.': 'desc.equipmentTip',
+  '10 air squats, 5 lunges each leg, 5 push-ups.': 'desc.movementActivationDetail',
+  '3x20m build-ups to race pace, full recovery between.': 'desc.shortAccelerationsDetail',
+  'Deep breathing, visualize your race plan and pacing.': 'desc.mentalFocusDetail',
+  'Start controlled, find your rhythm.': 'desc.startControlled',
+  'Consistent pulls, drive with hips.': 'desc.consistentPulls',
+  'Steady rhythm, control your breathing.': 'desc.steadyRhythm',
+  'Power through the legs, stay efficient.': 'desc.powerThroughLegs',
+  'Leave it all on the course!': 'desc.leaveItAll',
+  'Finish strong!': 'desc.finishStrong',
+  'Keep moving, let heart rate settle.': 'desc.keepMoving',
+  'Drink water/electrolytes, eat carbs + protein within 30 min.': 'desc.hydrateRefuelDetail',
+  'Gentle stretches for legs, back, shoulders.': 'desc.gentleStretches',
 };
 
 // Map day names
@@ -282,6 +323,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Start conservatively. Save energy for later.': 'desc.startConservatively',
   'Optional: pick up pace to finish strong.': 'desc.finishStrong',
   'Easy warmup jog to settle into the run.': 'stepDesc.easyWarmupJog',
+  'Get blood flowing, stay relaxed.': 'desc.getBloodFlowing',
   'Push hard for 1 minute.': 'stepDesc.pushHard1min',
   'Slow down and recover.': 'stepDesc.slowRecover2',
   'Slow down and recover while moving.': 'desc.easyFinishRecover',
@@ -299,6 +341,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
   'Practice moving quickly between stations.': 'stepDesc.transitionPractice',
   'Light movement to recover, keep blood flowing.': 'stepDesc.lightMovement',
+  'Leg swings, arm circles, hip rotations.': 'desc.legSwingsArmCirclesHipRotations',
   'Drive with legs first, then pull with arms. Return controlled.': 'stepDesc.rowTechnique',
   'Squat deep, throw ball to target. Catch and repeat fluidly.': 'stepDesc.wallBallTechnique',
   'Shake out arms and legs, stay loose.': 'stepDesc.shakeOut',
@@ -337,9 +380,12 @@ export const descriptionTextMap: Record<string, string> = {
 
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
   const translateName = (name: string) => {
-    const key = stepNameMap[name];
+    const value = name.trim();
+    const key = stepNameMap[value];
     if (key) return t(key);
-    return name;
+    const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) return t(stepNameMap[found]);
+    return value;
   };
 
   const translateNote = (note: string) => {
@@ -367,8 +413,17 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     }
 
     const translatePart = (part: string) => {
-      const key = descriptionTextMap[part] || noteMap[part];
-      return key ? t(key) : part;
+      const trimmed = part.trim();
+      const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
+      if (key) return t(key);
+      // Case-insensitive fallback for all maps
+      const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundDesc) return t(descriptionTextMap[foundDesc]);
+      const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundDescMap) return t(descriptionMap[foundDescMap]);
+      const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundNote) return t(noteMap[foundNote]);
+      return trimmed;
     };
 
     if (desc.includes(' - ')) {
@@ -460,9 +515,12 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
       const reps = name.match(/×(\d+)/)?.[1] || '3';
       return t('step.repeatCycle').replace('{n}', reps);
     }
-    const key = stepNameMap[name];
+    const value = name.trim();
+    const key = stepNameMap[value];
     if (key) return t(key);
-    return name;
+    const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) return t(stepNameMap[found]);
+    return value;
   };
 
   const translateNote = (note: string) => {
@@ -480,8 +538,17 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
 
   const translateDescription = (desc: string) => {
     const translatePart = (part: string) => {
-      const key = descriptionTextMap[part] || noteMap[part];
-      return key ? t(key) : part;
+      const trimmed = part.trim();
+      const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
+      if (key) return t(key);
+      // Case-insensitive fallback for all maps
+      const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundDesc) return t(descriptionTextMap[foundDesc]);
+      const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundDescMap) return t(descriptionMap[foundDescMap]);
+      const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundNote) return t(noteMap[foundNote]);
+      return trimmed;
     };
 
     if (desc.includes(' - ')) {
@@ -572,7 +639,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
               )}
               {step.rest && (
                 <span className="text-muted-foreground/70">
-                  {t('step.rest')}: {step.rest}
+                  {t('step.rest')}: {translateDescription(step.rest)}
                 </span>
               )}
             </div>
@@ -669,13 +736,23 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
   };
 
   const translateTitle = (title: string) => {
-    const key = titleMap[title];
-    return key ? t(key) : title;
+    const value = title.trim();
+    const key = titleMap[value];
+    if (key) return t(key);
+    // case-insensitive fallback
+    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) return t(titleMap[found]);
+    return value;
   };
 
   const translateDescription = (desc: string) => {
-    const key = descriptionMap[desc];
-    return key ? t(key) : desc;
+    const value = desc.trim();
+    const key = descriptionMap[value];
+    if (key) return t(key);
+    // case-insensitive fallback for descriptions
+    const found = Object.keys(descriptionMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) return t(descriptionMap[found]);
+    return value;
   };
 
   const translateDay = (day: string) => {

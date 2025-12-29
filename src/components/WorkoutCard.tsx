@@ -121,7 +121,10 @@ export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardPro
 
   const translateTitle = (title: string) => {
     const key = titleMap[title];
-    return key ? t(key) : title;
+    if (key) return t(key);
+    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === title.toLowerCase());
+    if (found) return t(titleMap[found]);
+    return title;
   };
 
   const translateDescription = (desc: string) => {

@@ -37,6 +37,16 @@
   padding: 2em;
 }
 
+/* Safe area helpers for iOS notch/home indicator */
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+  padding-top: constant(safe-area-inset-top);
+}
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: constant(safe-area-inset-bottom);
+}
+
 .read-the-docs {
   color: #888;
 }

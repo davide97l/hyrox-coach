@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HyroXpert</string>
+    <string name="title_activity_main">HyroXpert</string>
+    <string name="package_name">com.hyrox.coach</string>
+    <string name="custom_url_scheme">com.hyrox.coach</string>
+</resources>

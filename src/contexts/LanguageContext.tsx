@@ -297,8 +297,6 @@ const translations: Record<Language, Record<string, string>> = {
     'desc.generalStrength': 'General strength work',
     'desc.mixedHyrox': 'Mixed Hyrox workout',
     'desc.raceDay': 'Give it your all - this is what you trained for!',
-    // Farmers carry specific note
-    'stepDesc.farmersCarry2x24kg': '2x24kg, unbroken if possible',
     'desc.preRaceRest': 'Complete rest - save energy for race day',
     'desc.easyTaper': 'Light movement to stay fresh for race day',
     
@@ -890,7 +888,6 @@ const translations: Record<Language, Record<string, string>> = {
     'step.dynamicStretches': '动态拉伸',
     'step.staticStretching': '静态拉伸',
     'step.lightJog': '轻松慢跑',
-    'step.lightJog': '轻松慢跑',
     'step.run': '跑步',
     'step.skiErg': '滑雪机',
     'step.skiErgIntervals': '滑雪机间歇',
@@ -947,7 +944,6 @@ const translations: Record<Language, Record<string, string>> = {
     'step.walk': '走路',
     'step.hydrateRefuel': '补水与补充能量',
     'step.lightStretching': '轻度拉伸',
-    'step.movementActivation': '动作激活',
     'step.easyWalkJog': '轻松走/慢跑',
     'step.foamRolling': '泡沫轴放松',
     'step.amrap': '{n}分钟尽可能多轮',

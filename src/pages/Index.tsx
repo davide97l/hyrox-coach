@@ -10,6 +10,8 @@ import { WorkoutsView } from '@/components/WorkoutsView';
 import { CalendarView } from '@/components/CalendarView';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { generateTrainingPlan } from '@/lib/generatePlan';
+import { classifyTrainingPlans } from '@/lib/planStatus';
+import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types/training';
 import { Flame } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -21,6 +23,8 @@ const Index = () => {
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('plans');
   const [isOnboarding, setIsOnboarding] = useState(true);
+  const { activePlans } = classifyTrainingPlans(savedPlans);
+  const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -78,6 +82,10 @@ const Index = () => {
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {
     if (!profile) return;
+    if (activePlanLimitReached) {
+      setActiveTab('plans');
+      return;
+    }
 
     const startDate = startOfDay(new Date());
     const weeksToGenerate = Math.min(config.weeksUntilRace || 12, 16);
@@ -211,6 +219,7 @@ const Index = () => {
                 onCreatePlan={handleCreatePlan}
                 onSelectPlan={setActivePlanId}
                 onDeletePlan={handleDeletePlan}
+                maxActivePlans={MAX_ACTIVE_PLANS}
               />
             </motion.div>
           )}

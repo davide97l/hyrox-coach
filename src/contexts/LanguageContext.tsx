@@ -17,7 +17,6 @@ const translations: Record<Language, Record<string, string>> = {
     'hero.badge': 'Hyrox Training',
     'hero.title1': 'Train',
     'hero.title2': 'Like a Pro',
-    'hero.description': 'Generate personalized training plans tailored to your fitness level, available time, and race goals. Prepare to crush your next Hyrox.',
     'hero.feature1': 'Race-Specific Training',
     'hero.feature2': 'Personalized Intensity',
     'hero.feature3': 'Goal-Oriented Plans',
@@ -45,6 +44,9 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.raceDay': 'Race Day!',
     'plans.archive': 'Archive',
     'plans.archiveEmpty': 'No completed plans yet',
+    'plans.limitDialogTitle': 'Training plan limit reached',
+    'plans.limitDialogDescription': 'You can have at most {n} ongoing training plans at a time. Finish them before planning your next cycle. We recommend following one training plan at a time — mixing multiple plans increases the risk of overtraining and often leads to suboptimal results.',
+    'plans.limitDialogClose': 'Understood',
     
     // Workouts
     'workouts.title': "Today's Workout",
@@ -609,6 +611,9 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.raceDay': '比赛日!',
     'plans.archive': '历史计划',
     'plans.archiveEmpty': '暂无已完成的计划',
+    'plans.limitDialogTitle': '达到训练计划限制',
+    'plans.limitDialogDescription': '最多只能同时进行 {n} 个训练计划。请在创建新周期前先完成它们。建议一次只专注于一个训练计划——同时进行多个计划会增加过度训练的风险，并可能导致训练效果不佳。',
+    'plans.limitDialogClose': '知道了',
     
     // Workouts
     'workouts.title': '今日训练',

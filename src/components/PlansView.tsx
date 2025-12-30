@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, differenceInDays, addDays } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
 import { zhCN, enUS } from 'date-fns/locale';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types/training';
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Plus, Calendar, Trash2, Check, Trophy, ChevronDown, Archive } from 'lucide-react';
+import { classifyTrainingPlans } from '@/lib/planStatus';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface PlansViewProps {
   profile: UserProfile;
@@ -17,6 +19,7 @@ interface PlansViewProps {
   onCreatePlan: (config: TrainingPlanConfig) => void;
   onSelectPlan: (planId: string) => void;
   onDeletePlan: (planId: string) => void;
+  maxActivePlans: number;
 }
 
 export function PlansView({ 
@@ -25,40 +28,31 @@ export function PlansView({
   activePlanId,
   onCreatePlan, 
   onSelectPlan,
-  onDeletePlan 
+  onDeletePlan,
+  maxActivePlans,
 }: PlansViewProps) {
   const { t, language } = useLanguage();
   const dateLocale = language === 'zh' ? zhCN : enUS;
   const [showCreateForm, setShowCreateForm] = useState(savedPlans.length === 0);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [limitDialogOpen, setLimitDialogOpen] = useState(false);
 
-  // Separate active plans from archived (completed) plans
-  const { activePlans, archivedPlans } = useMemo(() => {
-    const today = new Date();
-    const active: SavedTrainingPlan[] = [];
-    const archived: SavedTrainingPlan[] = [];
+  const { activePlans, archivedPlans } = useMemo(() => classifyTrainingPlans(savedPlans), [savedPlans]);
+  const limitReached = activePlans.length >= maxActivePlans;
 
-    savedPlans.forEach((plan) => {
-      // Find the last workout day of the plan
-      const lastWeek = plan.weeks[plan.weeks.length - 1];
-      const lastWorkoutWithDate = [...lastWeek.workouts]
-        .reverse()
-        .find((w) => w.date);
-      
-      // Plan is archived if today is past the last day of training
-      const lastDay = lastWorkoutWithDate?.date 
-        ? new Date(lastWorkoutWithDate.date) 
-        : new Date(plan.raceDate);
-      
-      if (today > addDays(lastDay, 1)) {
-        archived.push(plan);
-      } else {
-        active.push(plan);
-      }
-    });
+  useEffect(() => {
+    if (limitReached) {
+      setShowCreateForm(false);
+    }
+  }, [limitReached]);
 
-    return { activePlans: active, archivedPlans: archived };
-  }, [savedPlans]);
+  const handleNewPlanAttempt = () => {
+    if (limitReached) {
+      setLimitDialogOpen(true);
+      return;
+    }
+    setShowCreateForm(true);
+  };
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {
     onCreatePlan(config);
@@ -89,7 +83,12 @@ export function PlansView({
           {t('plans.title')}
         </h2>
         {!showCreateForm && savedPlans.length > 0 && (
-          <Button onClick={() => setShowCreateForm(true)} variant="outline" size="sm" className="h-8 text-xs">
+          <Button
+            onClick={handleNewPlanAttempt}
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs"
+          >
             <Plus className="w-3.5 h-3.5 mr-1.5" />
             {t('plans.new')}
           </Button>
@@ -97,7 +96,7 @@ export function PlansView({
       </div>
 
       <AnimatePresence mode="wait">
-        {showCreateForm ? (
+        {showCreateForm && !limitReached ? (
           <motion.div
             key="form"
             initial={{ opacity: 0, y: 20 }}
@@ -124,7 +123,7 @@ export function PlansView({
             {activePlans.length === 0 && archivedPlans.length === 0 ? (
               <div className="text-center py-10 text-muted-foreground space-y-4">
                 <p className="text-sm">{t('plans.empty')}</p>
-                <Button onClick={() => setShowCreateForm(true)} variant="default" size="sm">
+                <Button onClick={handleNewPlanAttempt} variant="default" size="sm">
                   <Plus className="w-4 h-4 mr-2" />
                   {t('plans.new')}
                 </Button>
@@ -277,6 +276,21 @@ export function PlansView({
           </motion.div>
         )}
       </AnimatePresence>
+      <Dialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('plans.limitDialogTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('plans.limitDialogDescription', { n: maxActivePlans })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="default" onClick={() => setLimitDialogOpen(false)}>
+              {t('plans.limitDialogClose')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

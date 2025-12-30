@@ -408,6 +408,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       if (!step) return;
       const parts: string[] = [];
       parts.push(translateStepName(step.name, t));
+      const isAmrapStep = step.name.trim().toLowerCase().startsWith('amrap');
       const hasReps = Boolean(step.reps);
       const isMultiSet = Boolean(step.roundTotal) && hasReps && !step.parentName?.startsWith('Repeat cycle');
       if (isMultiSet) {
@@ -422,7 +423,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
         if (step.round && step.roundTotal && !step.parentName?.startsWith('Repeat cycle')) {
           parts.push(`${step.round}/${step.roundTotal}`);
         }
-        if (step.durationSec) {
+        if (step.durationSec && !isAmrapStep) {
           const mins = Math.round(step.durationSec / 60);
           if (mins >= 1) {
             parts.push(`${mins} ${t('workout.min')}`);

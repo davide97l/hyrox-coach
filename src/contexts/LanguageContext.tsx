@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 export type Language = 'en' | 'zh';
 
@@ -1168,8 +1168,39 @@ const translations: Record<Language, Record<string, string>> = {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const LANGUAGE_STORAGE_KEY = 'hyrox-language';
+
+const getInitialLanguage = (): Language => {
+  try {
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (stored === 'en' || stored === 'zh') return stored;
+  } catch (e) {
+    console.error('Failed to read language from storage', e);
+  }
+
+  const systemLang = (() => {
+    if (typeof navigator === 'undefined') return '';
+    if (navigator.languages?.length) return navigator.languages[0]?.toLowerCase() ?? '';
+    return navigator.language?.toLowerCase() ?? '';
+  })();
+
+  return systemLang.startsWith('zh') ? 'zh' : 'en';
+};
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>(getInitialLanguage());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    } catch (e) {
+      console.error('Failed to persist language to storage', e);
+    }
+  }, [language]);
+
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+  };
 
   const t = (key: string, params?: Record<string, string | number>): string => {
     let text = translations[language][key] || key;

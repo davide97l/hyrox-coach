@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
-import { Crown } from 'lucide-react';
+import { Crown, Trash2 } from 'lucide-react';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -104,7 +105,46 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
         <OnboardingForm onSubmit={onUpdate} initialProfile={profile} />
       </motion.div>
 
-      <div className="flex justify-center">
+      <div className="flex flex-col gap-3">
+        <Drawer>
+          <DrawerTrigger asChild>
+            <Button variant="hero" size="lg" className="h-12 w-full font-heading">
+              {tr('profile.options', 'Options')}
+            </Button>
+          </DrawerTrigger>
+          <DrawerContent className="max-h-[85vh]">
+            <DrawerHeader>
+              <DrawerTitle>{tr('options.title', 'Options')}</DrawerTitle>
+            </DrawerHeader>
+            <ScrollArea className="px-4 pb-6 h-[70vh]">
+              <div className="space-y-4">
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="lg" className="h-12 w-full font-heading">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      {tr('options.resetData', 'Reset Data')}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{tr('options.resetConfirmTitle', 'Reset All Data?')}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {tr('options.resetConfirmDescription', 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.')}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{tr('options.resetConfirmCancel', 'Cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={onResetOnboarding} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                        {tr('options.resetConfirmConfirm', 'Reset Everything')}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </ScrollArea>
+          </DrawerContent>
+        </Drawer>
+
         <Drawer>
           <DrawerTrigger asChild>
             <Button variant="hero" size="lg" className="h-12 w-full font-heading">
@@ -130,24 +170,6 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
           </DrawerContent>
         </Drawer>
       </div>
-
-      {/* Testing button - reset onboarding */}
-      {onResetOnboarding && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="pt-4"
-        >
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full h-12 font-heading text-xs"
-            onClick={onResetOnboarding}
-          >
-            [DEV] Reset Onboarding
-          </Button>
-        </motion.div>
-      )}
     </div>
   );
 }

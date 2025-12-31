@@ -32,6 +32,16 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': 'Your Profile',
     'profile.faq': 'FAQ',
+    'profile.options': 'Options',
+    
+    // Options
+    'options.title': 'Options',
+    'options.resetData': 'Reset Data',
+    'options.resetDataDescription': 'Clear all user data including profile, training plans, and settings',
+    'options.resetConfirmTitle': 'Reset All Data?',
+    'options.resetConfirmDescription': 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.',
+    'options.resetConfirmCancel': 'Cancel',
+    'options.resetConfirmConfirm': 'Reset Everything',
 
     // Onboarding
     'onboarding.startTraining': 'Start Training',
@@ -619,6 +629,16 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': '您的资料',
     'profile.faq': '常见问题',
+    'profile.options': '选项',
+    
+    // Options
+    'options.title': '选项',
+    'options.resetData': '重置数据',
+    'options.resetDataDescription': '清除所有用户数据，包括个人资料、训练计划和设置',
+    'options.resetConfirmTitle': '重置所有数据？',
+    'options.resetConfirmDescription': '这将永久删除您的个人资料、所有训练计划和设置。此操作无法撤销。',
+    'options.resetConfirmCancel': '取消',
+    'options.resetConfirmConfirm': '确认重置',
 
     // Onboarding
     'onboarding.startTraining': '开始训练',

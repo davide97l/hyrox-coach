@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Flame, Zap, Target } from 'lucide-react';
+import { Flame, Zap, Target, CalendarClock } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export function HeroSection() {
@@ -9,6 +9,7 @@ export function HeroSection() {
     { icon: Flame, text: t('hero.feature1') },
     { icon: Zap, text: t('hero.feature2') },
     { icon: Target, text: t('hero.feature3') },
+    { icon: CalendarClock, text: t('hero.feature4') },
   ];
 
   return (
@@ -19,11 +20,6 @@ export function HeroSection() {
         transition={{ duration: 0.6 }}
         className="space-y-4"
       >
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/30">
-          <Flame className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium text-primary uppercase tracking-wider">{t('hero.badge')}</span>
-        </div>
-        
         <h1 className="font-heading text-5xl md:text-7xl lg:text-8xl leading-none">
           <span className="text-foreground">{t('hero.title1')}</span>
           <br />

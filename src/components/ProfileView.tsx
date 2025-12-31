@@ -15,9 +15,10 @@ import { Crown } from 'lucide-react';
 interface ProfileViewProps {
   profile: UserProfile;
   onUpdate: (profile: UserProfile) => void;
+  onResetOnboarding?: () => void;
 }
 
-export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
+export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileViewProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const rc = useRevenueCat();
@@ -129,6 +130,24 @@ export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
           </DrawerContent>
         </Drawer>
       </div>
+
+      {/* Testing button - reset onboarding */}
+      {onResetOnboarding && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="pt-4"
+        >
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full h-12 font-heading text-xs"
+            onClick={onResetOnboarding}
+          >
+            [DEV] Reset Onboarding
+          </Button>
+        </motion.div>
+      )}
     </div>
   );
 }

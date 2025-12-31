@@ -17,9 +17,11 @@ const translations: Record<Language, Record<string, string>> = {
     'hero.badge': 'Hyrox Training',
     'hero.title1': 'Train',
     'hero.title2': 'Like a Pro',
+    'hero.description': 'Generate personalized training plans tailored to your fitness level, available time, and race goals. Get ready for your next Hyrox.',
     'hero.feature1': 'Race-Specific Training',
     'hero.feature2': 'Personalized Intensity',
     'hero.feature3': 'Goal-Oriented Plans',
+    'hero.feature4': 'Adaptive Scheduling',
     
     // Navigation
     'nav.profile': 'Profile',
@@ -30,6 +32,14 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': 'Your Profile',
     'profile.faq': 'FAQ',
+
+    // Onboarding
+    'onboarding.startTraining': 'Start Training',
+    'onboarding.profileTitle': 'Your Fitness Profile',
+    'onboarding.profileSubtitle': 'Tell us about your current fitness level so we can personalize your training plan.',
+    'onboarding.planTitle': 'Training Plan Details',
+    'onboarding.planSubtitle': 'Choose your race category, training frequency, and target race date.',
+    'onboarding.loadingPaywall': 'Loading...',
 
     // Subscriptions
     'subscription.title': 'HyroXpert Pro',
@@ -598,6 +608,7 @@ const translations: Record<Language, Record<string, string>> = {
     'hero.feature1': '比赛专项训练',
     'hero.feature2': '个性化强度',
     'hero.feature3': '目标导向计划',
+    'hero.feature4': '自适应安排',
     
     // Navigation
     'nav.profile': '个人资料',
@@ -608,6 +619,14 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': '您的资料',
     'profile.faq': '常见问题',
+
+    // Onboarding
+    'onboarding.startTraining': '开始训练',
+    'onboarding.profileTitle': '你的体能档案',
+    'onboarding.profileSubtitle': '告诉我们你的当前体能水平，这样我们就能为你打造个性化的训练计划。',
+    'onboarding.planTitle': '训练计划详情',
+    'onboarding.planSubtitle': '选择你的比赛类别、训练频率和目标比赛日期。',
+    'onboarding.loadingPaywall': '加载中...',
 
     // Subscriptions
     'subscription.title': 'HyroXpert Pro',

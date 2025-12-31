@@ -221,7 +221,7 @@ export function PlansView({
                           <Archive className="w-4 h-4" />
                           {t('plans.archive')} ({archivedPlans.length})
                         </span>
-                        <ChevronDown className={`w-4 h-4 transition-transform ${archiveOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`w-4 h-4 text-primary transition-transform ${archiveOpen ? 'rotate-180' : ''}`} />
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-3 mt-2">

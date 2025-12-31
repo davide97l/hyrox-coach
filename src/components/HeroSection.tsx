@@ -35,7 +35,7 @@ export function HeroSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.3 }}
-        className="flex flex-wrap justify-center gap-6"
+        className="grid grid-cols-2 gap-4 max-w-md mx-auto"
       >
         {features.map((feature, index) => (
           <motion.div

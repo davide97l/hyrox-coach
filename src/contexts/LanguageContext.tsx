@@ -30,6 +30,17 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': 'Your Profile',
     'profile.faq': 'FAQ',
+
+    // Subscriptions
+    'subscription.title': 'HyroXpert Pro',
+    'subscription.subtitle': 'Join HyroXpert PRO for unlimited, custom-built Hyrox training plans for athletes who want to unlock their full potential.',
+    'subscription.subscribedMessage': 'Welcome to HyroXpert Pro. Let\'s get race-ready.',
+    'subscription.upgrade': 'Upgrade to Pro',
+    'subscription.nativeOnly': 'Subscriptions are available in the iOS/Android app (not supported in the web preview).',
+    'subscription.toastUnlockedTitle': 'Pro unlocked',
+    'subscription.toastUnlockedDesc': 'Thanks! Your Pro entitlement is now active.',
+    'subscription.toastErrorTitle': 'Purchase error',
+    'subscription.toastErrorDesc': 'Something went wrong. Please try again.',
     
     // Plans
     'plans.title': 'Training Plans',
@@ -597,6 +608,17 @@ const translations: Record<Language, Record<string, string>> = {
     // Profile
     'profile.title': '您的资料',
     'profile.faq': '常见问题',
+
+    // Subscriptions
+    'subscription.title': 'HyroXpert Pro',
+    'subscription.subtitle': '加入 HyroXpert PRO，获得无限制、为运动员量身定制的 Hyrox 训练计划，助你释放全部潜能。',
+    'subscription.subscribedMessage': '欢迎加入 HyroXpert Pro。让我们为比赛做好准备。',
+    'subscription.upgrade': '升级至 Pro',
+    'subscription.nativeOnly': '订阅仅支持 iOS/Android App（网页预览不支持）。',
+    'subscription.toastUnlockedTitle': '已解锁 Pro',
+    'subscription.toastUnlockedDesc': '感谢你！你的 Pro 权限已启用。',
+    'subscription.toastErrorTitle': '购买错误',
+    'subscription.toastErrorDesc': '发生错误，请稍后再试。',
     
     // Plans
     'plans.title': '训练计划',

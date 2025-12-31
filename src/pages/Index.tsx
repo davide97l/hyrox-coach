@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, startOfDay } from 'date-fns';
 import { HeroSection } from '@/components/HeroSection';
@@ -15,16 +15,53 @@ import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types/training';
 import { Flame } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
 
 const Index = () => {
   const { t } = useLanguage();
+  const rc = useRevenueCat();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>([]);
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('plans');
   const [isOnboarding, setIsOnboarding] = useState(true);
+  const [showPaywallAfterOnboarding, setShowPaywallAfterOnboarding] = useState(false);
+  const presentingPaywallRef = useRef(false);
   const { activePlans } = classifyTrainingPlans(savedPlans);
   const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
+
+  useEffect(() => {
+    if (!showPaywallAfterOnboarding) return;
+    if (presentingPaywallRef.current) return;
+
+    const key = 'hyrox-paywall-after-onboarding-shown';
+    if (localStorage.getItem(key) === '1') {
+      setShowPaywallAfterOnboarding(false);
+      return;
+    }
+
+    if (!rc.supported) {
+      // Web preview: just skip and mark as done so it doesn't keep trying.
+      localStorage.setItem(key, '1');
+      setShowPaywallAfterOnboarding(false);
+      return;
+    }
+
+    if (!rc.configured || rc.loading) return;
+
+    presentingPaywallRef.current = true;
+    (async () => {
+      try {
+        await rc.presentPaywallIfNeeded();
+      } catch (e) {
+        console.error('[RevenueCat] Failed to present paywall after onboarding', e);
+      } finally {
+        localStorage.setItem(key, '1');
+        setShowPaywallAfterOnboarding(false);
+        presentingPaywallRef.current = false;
+      }
+    })();
+  }, [showPaywallAfterOnboarding, rc.supported, rc.configured, rc.loading, rc.presentPaywallIfNeeded]);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -78,6 +115,9 @@ const Index = () => {
     setProfile(userProfile);
     setIsOnboarding(false);
     setActiveTab('plans');
+
+    // Show paywall once immediately after first onboarding.
+    setShowPaywallAfterOnboarding(true);
   };
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {

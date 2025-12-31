@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
-// icon removed: keep button text only to avoid symbol
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/lib/revenuecat';
+import { Crown } from 'lucide-react';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -16,6 +19,8 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
   const { t } = useLanguage();
+  const { toast } = useToast();
+  const rc = useRevenueCat();
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
@@ -44,6 +49,52 @@ export function ProfileView({ profile, onUpdate }: ProfileViewProps) {
         <LanguageToggle />
       </div>
       
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card"
+      >
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            {rc.isPro && <Crown className="h-5 w-5 text-primary" />}
+            <h3 className="font-heading text-xl text-foreground">{t('subscription.title')}</h3>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {rc.isPro ? t('subscription.subscribedMessage') : t('subscription.subtitle')}
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-3">
+          {!rc.isPro && rc.supported && (
+            <Button
+              variant="hero"
+              className="h-12 w-full font-heading"
+              disabled={rc.loading || rc.isPro}
+              onClick={async () => {
+                // Double-check Pro status before opening paywall
+                if (rc.isPro) return;
+                
+                try {
+                  await rc.presentPaywall();
+                } catch (e: unknown) {
+                  toast({
+                    title: t('subscription.toastErrorTitle'),
+                    description: getErrorMessage(e, t('subscription.toastErrorDesc')),
+                    variant: 'destructive',
+                  });
+                }
+              }}
+            >
+              {t('subscription.upgrade')}
+            </Button>
+          )}
+
+          {!rc.supported && (
+            <p className="text-xs text-muted-foreground">{t('subscription.nativeOnly')}</p>
+          )}
+        </div>
+      </motion.div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

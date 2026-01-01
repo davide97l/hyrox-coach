@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
-import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play } from 'lucide-react';
+import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -10,6 +10,8 @@ interface WorkoutDetailViewProps {
   onBack: () => void;
   showBackButton?: boolean;
   onStartWorkout?: (workout: Workout) => void;
+  isGenerated?: boolean;
+  onDelete?: () => void;
 }
 
 const typeConfig = {
@@ -723,7 +725,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
   );
 }
 
-export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout }: WorkoutDetailViewProps) {
+export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout, isGenerated, onDelete }: WorkoutDetailViewProps) {
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
@@ -857,6 +859,20 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
         <div className="py-8 text-center text-muted-foreground">
           <Moon className="w-10 h-10 mx-auto mb-3 opacity-50" />
           <p className="text-sm">{t('workout.restDayMessage')}</p>
+        </div>
+      )}
+      
+      {/* Delete button for generated workouts */}
+      {isGenerated && onDelete && (
+        <div className="pt-4">
+          <Button 
+            variant="outline" 
+            onClick={onDelete} 
+            className="w-full text-destructive border-destructive/30 hover:bg-destructive/10"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            {t('generate.deleteButton')}
+          </Button>
         </div>
       )}
       

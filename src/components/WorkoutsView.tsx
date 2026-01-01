@@ -160,12 +160,15 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
   }
 
   if (selectedWorkout) {
+    const isGenerated = 'isGenerated' in selectedWorkout && (selectedWorkout as any).isGenerated === true;
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 
         onBack={() => { setSelectedWorkout(null); setActivePlayerWorkout(null); }}
         showBackButton={false}
         onStartWorkout={handleStartWorkout}
+        isGenerated={isGenerated}
+        onDelete={isGenerated ? () => handleDeleteGenerated(selectedWorkout.id) : undefined}
       />
     );
   }
@@ -249,13 +252,14 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
       </div>
 
 
-      {/* Workout Card - Reuse WorkoutCard component */}
+      {/* Plan Workout Card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={selectedDate.toISOString()}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
+          className="space-y-4"
         >
           {currentWorkout ? (
             currentWorkout.type === 'rest' ? (
@@ -283,6 +287,23 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
               <p>{t('workouts.noWorkout')}</p>
             </div>
           )}
+
+          {/* Generated Workouts for this day */}
+          {generatedWorkouts.map((workout, idx) => (
+            <div key={workout.id} className="relative">
+              <div className="absolute -top-2 right-2 z-10">
+                <span className="px-2 py-0.5 text-xs font-medium bg-primary/20 text-primary rounded-full border border-primary/30">
+                  {t('generate.generatedBadge')}
+                </span>
+              </div>
+              <WorkoutCard
+                workout={workout}
+                index={idx + 1}
+                onClick={() => handleWorkoutCardClick(workout)}
+                onStart={() => handleStartWorkout(workout)}
+              />
+            </div>
+          ))}
         </motion.div>
       </AnimatePresence>
       
@@ -290,6 +311,12 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
         open={offlineDialogOpen} 
         onOpenChange={setOfflineDialogOpen}
         type="feature"
+      />
+
+      <GenerateWorkoutModal
+        open={generateModalOpen}
+        onClose={() => setGenerateModalOpen(false)}
+        onGenerate={handleGenerateWorkout}
       />
     </div>
   );

@@ -214,14 +214,14 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background pb-24">
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
       <div className="safe-area-top h-6 border-b border-border/30" />
 
-      <main className="relative z-10 container mx-auto px-4 py-6 pb-16 max-w-4xl">
+      <main className="relative z-10 container mx-auto px-4 py-6 pb-8 max-w-4xl">
         <AnimatePresence mode="wait">
           {activeTab === 'profile' && profile && (
             <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -253,8 +253,6 @@ const Index = () => {
           )}
         </AnimatePresence>
       </main>
-
-      <div className="safe-area-bottom h-6" />
 
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
     </div>

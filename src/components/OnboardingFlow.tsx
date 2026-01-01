@@ -82,7 +82,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const transition = { type: 'spring' as const, stiffness: 300, damping: 30 };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background min-h-[100dvh]">
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
@@ -90,7 +90,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       {/* Uniform header like other pages - no logo/language on onboarding */}
       <div className="safe-area-top h-6 border-b border-border/30" />
 
-      <main className="relative z-10 container mx-auto px-4 py-6 pb-16 max-w-2xl min-h-screen flex items-center">
+      <main className="relative z-10 container mx-auto px-4 py-6 pb-16 max-w-2xl min-h-[calc(100dvh-3rem)] flex items-center justify-center">
         <AnimatePresence mode="wait">
           {/* Step 1: Welcome */}
           {currentStep === 'welcome' && (
@@ -224,8 +224,6 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
           )}
         </AnimatePresence>
       </main>
-
-      <div className="safe-area-bottom h-6" />
     </div>
   );
 }

@@ -2,22 +2,28 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, isSameDay, addDays, startOfDay, isToday } from 'date-fns';
 import { zhCN, enUS } from 'date-fns/locale';
-import { SavedTrainingPlan, Workout } from '@/types/training';
+import { SavedTrainingPlan, Workout, UserProfile } from '@/types/training';
+import { GeneratedWorkout, GeneratedWorkoutParams } from '@/types/generatedWorkout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { WorkoutCard } from '@/components/WorkoutCard';
-import { ChevronLeft, ChevronRight, Moon, Dumbbell } from 'lucide-react';
+import { GenerateWorkoutModal } from '@/components/GenerateWorkoutModal';
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WorkoutPlayer } from '@/components/WorkoutPlayer';
+import { generateCustomWorkout } from '@/lib/generateCustomWorkout';
+import { getGeneratedWorkoutsForDate, saveGeneratedWorkout, deleteGeneratedWorkout } from '@/lib/generatedWorkoutStorage';
+import { toast } from '@/hooks/use-toast';
 
 interface WorkoutsViewProps {
   activePlan: SavedTrainingPlan | null;
+  userProfile: UserProfile | null;
 }
 
-export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
+export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
   const { t, language } = useLanguage();
   const { isPro, presentPaywall } = useRevenueCat();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -25,6 +31,16 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
   const [activePlayerWorkout, setActivePlayerWorkout] = useState<Workout | null>(null);
   const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
+  const [generatedWorkouts, setGeneratedWorkouts] = useState<GeneratedWorkout[]>([]);
+
+  // Load generated workouts for selected date
+  useEffect(() => {
+    if (activePlan) {
+      const workouts = getGeneratedWorkoutsForDate(activePlan.id, selectedDate);
+      setGeneratedWorkouts(workouts);
+    }
+  }, [activePlan, selectedDate]);
 
   // Get all dates from the plan
   const getAllDates = (): Date[] => {
@@ -56,6 +72,23 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
   };
 
   const currentWorkout = getWorkoutForDate(selectedDate);
+
+  const handleGenerateWorkout = (params: GeneratedWorkoutParams) => {
+    if (!activePlan || !userProfile) return;
+    const workout = generateCustomWorkout(params, userProfile, activePlan.config.category, activePlan.id);
+    saveGeneratedWorkout(workout);
+    setGeneratedWorkouts(prev => [...prev, workout]);
+    toast({ title: t('generate.success'), description: t('generate.successDesc') });
+  };
+
+  const handleDeleteGenerated = (workoutId: string) => {
+    if (!activePlan) return;
+    deleteGeneratedWorkout(activePlan.id, workoutId);
+    setGeneratedWorkouts(prev => prev.filter(w => w.id !== workoutId));
+    setSelectedWorkout(null);
+    toast({ title: t('generate.deleted'), description: t('generate.deletedDesc') });
+  };
+
 
   const handleWorkoutCardClick = async (workout: Workout) => {
     await handleWorkoutDetailAccess(
@@ -139,9 +172,19 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-heading text-2xl text-foreground">
-        {t('workouts.title')}
-      </h2>
+      <div className="flex items-center justify-between">
+        <h2 className="font-heading text-2xl text-foreground">
+          {t('workouts.title')}
+        </h2>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setGenerateModalOpen(true)}
+          className="rounded-full"
+        >
+          <Plus className="w-5 h-5" />
+        </Button>
+      </div>
 
       {/* Horizontal Calendar */}
       <div className="relative">

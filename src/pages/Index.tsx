@@ -243,7 +243,7 @@ const Index = () => {
           )}
           {activeTab === 'workouts' && (
             <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <WorkoutsView activePlan={activePlan} />
+              <WorkoutsView activePlan={activePlan} userProfile={profile} />
             </motion.div>
           )}
           {activeTab === 'calendar' && (

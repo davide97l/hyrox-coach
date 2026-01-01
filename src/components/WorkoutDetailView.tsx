@@ -378,7 +378,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Empty bar or light weight to prime the movement.': 'stepDesc.emptyBar',
 };
 
-function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
+function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {
   const translateName = (name: string) => {
     const value = name.trim();
     const key = stepNameMap[value];

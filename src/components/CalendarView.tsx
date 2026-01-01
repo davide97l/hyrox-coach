@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SavedTrainingPlan, Workout } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';
+import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WeekPlan } from '@/components/WeekPlan';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
+import { WorkoutPlayer } from '@/components/WorkoutPlayer';
 import { Calendar as CalendarIcon } from 'lucide-react';
 
 interface CalendarViewProps {
@@ -12,7 +16,31 @@ interface CalendarViewProps {
 
 export function CalendarView({ activePlan }: CalendarViewProps) {
   const { t } = useLanguage();
+  const { isPro, presentPaywall } = useRevenueCat();
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
+  const [activePlayerWorkout, setActivePlayerWorkout] = useState<Workout | null>(null);
+  const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+
+  const handleWorkoutClick = async (workout: Workout) => {
+    await handleWorkoutDetailAccess(
+      isPro,
+      () => setOfflineDialogOpen(true),
+      presentPaywall,
+      () => setSelectedWorkout(workout)
+    );
+  };
+
+  const handleStartWorkout = async (workout: Workout) => {
+    await handleWorkoutPlayerAccess(
+      isPro,
+      () => setOfflineDialogOpen(true),
+      presentPaywall,
+      () => {
+        setSelectedWorkout(workout);
+        setActivePlayerWorkout(workout);
+      }
+    );
+  };
 
   if (!activePlan) {
     return (
@@ -24,12 +52,28 @@ export function CalendarView({ activePlan }: CalendarViewProps) {
     );
   }
 
+  if (activePlayerWorkout) {
+    return (
+      <WorkoutPlayer
+        workout={activePlayerWorkout}
+        onExit={() => {
+          setActivePlayerWorkout(null);
+          setSelectedWorkout(null);
+        }}
+      />
+    );
+  }
+
   if (selectedWorkout) {
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 
-        onBack={() => setSelectedWorkout(null)} 
+        onBack={() => {
+          setSelectedWorkout(null);
+          setActivePlayerWorkout(null);
+        }} 
         showBackButton={false}
+        onStartWorkout={handleStartWorkout}
       />
     );
   }
@@ -46,10 +90,16 @@ export function CalendarView({ activePlan }: CalendarViewProps) {
           <WeekPlan
             key={week.id}
             week={week}
-            onSelectWorkout={setSelectedWorkout}
+            onSelectWorkout={handleWorkoutClick}
           />
         ))}
       </div>
+      
+      <OfflineAlertDialog 
+        open={offlineDialogOpen} 
+        onOpenChange={setOfflineDialogOpen}
+        type="feature"
+      />
     </div>
   );
 }

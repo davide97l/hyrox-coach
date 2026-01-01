@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import * as React from 'react';
 import { OnboardingForm } from '@/components/OnboardingForm';
 import { UserProfile } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -11,6 +12,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
+import { handleSubscription } from '@/config/features';
+import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Crown, Trash2 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -23,6 +26,7 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
   const { t } = useLanguage();
   const { toast } = useToast();
   const rc = useRevenueCat();
+  const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
@@ -72,20 +76,18 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
               variant="hero"
               className="h-12 w-full font-heading"
               disabled={rc.loading || rc.isPro}
-              onClick={async () => {
-                // Double-check Pro status before opening paywall
-                if (rc.isPro) return;
-                
-                try {
-                  await rc.presentPaywall();
-                } catch (e: unknown) {
+              onClick={() => handleSubscription(
+                rc.isPro,
+                () => setOfflineDialogOpen(true),
+                rc.presentPaywall,
+                (error) => {
                   toast({
                     title: t('subscription.toastErrorTitle'),
-                    description: getErrorMessage(e, t('subscription.toastErrorDesc')),
+                    description: getErrorMessage(error, t('subscription.toastErrorDesc')),
                     variant: 'destructive',
                   });
                 }
-              }}
+              )}
             >
               {t('subscription.upgrade')}
             </Button>
@@ -170,6 +172,12 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
           </DrawerContent>
         </Drawer>
       </div>
+      
+      <OfflineAlertDialog 
+        open={offlineDialogOpen} 
+        onOpenChange={setOfflineDialogOpen}
+        type="subscribe"
+      />
     </div>
   );
 }

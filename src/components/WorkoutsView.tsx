@@ -4,6 +4,9 @@ import { format, isSameDay, addDays, startOfDay, isToday } from 'date-fns';
 import { zhCN, enUS } from 'date-fns/locale';
 import { SavedTrainingPlan, Workout } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';
+import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { ChevronLeft, ChevronRight, Moon, Dumbbell } from 'lucide-react';
@@ -16,10 +19,12 @@ interface WorkoutsViewProps {
 
 export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
   const { t, language } = useLanguage();
+  const { isPro, presentPaywall } = useRevenueCat();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(startOfDay(new Date()));
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
   const [activePlayerWorkout, setActivePlayerWorkout] = useState<Workout | null>(null);
+  const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
 
   // Get all dates from the plan
   const getAllDates = (): Date[] => {
@@ -52,9 +57,25 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
 
   const currentWorkout = getWorkoutForDate(selectedDate);
 
-  const handleStartWorkout = (workout: Workout) => {
-    setSelectedWorkout(workout);
-    setActivePlayerWorkout(workout);
+  const handleWorkoutCardClick = async (workout: Workout) => {
+    await handleWorkoutDetailAccess(
+      isPro,
+      () => setOfflineDialogOpen(true),
+      presentPaywall,
+      () => setSelectedWorkout(workout)
+    );
+  };
+
+  const handleStartWorkout = async (workout: Workout) => {
+    await handleWorkoutPlayerAccess(
+      isPro,
+      () => setOfflineDialogOpen(true),
+      presentPaywall,
+      () => {
+        setSelectedWorkout(workout);
+        setActivePlayerWorkout(workout);
+      }
+    );
   };
 
   // Scroll to today on mount
@@ -210,7 +231,7 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
               <WorkoutCard
                 workout={currentWorkout}
                 index={0}
-                onClick={() => setSelectedWorkout(currentWorkout)}
+                onClick={() => handleWorkoutCardClick(currentWorkout)}
                 onStart={() => handleStartWorkout(currentWorkout)}
               />
             )
@@ -221,6 +242,12 @@ export function WorkoutsView({ activePlan }: WorkoutsViewProps) {
           )}
         </motion.div>
       </AnimatePresence>
+      
+      <OfflineAlertDialog 
+        open={offlineDialogOpen} 
+        onOpenChange={setOfflineDialogOpen}
+        type="feature"
+      />
     </div>
   );
 }

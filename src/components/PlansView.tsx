@@ -5,6 +5,9 @@ import { zhCN, enUS } from 'date-fns/locale';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { handlePlanCreation } from '@/config/features';
+import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -32,10 +35,13 @@ export function PlansView({
   maxActivePlans,
 }: PlansViewProps) {
   const { t, language } = useLanguage();
+  const { isPro, presentPaywall } = useRevenueCat();
   const dateLocale = language === 'zh' ? zhCN : enUS;
   const [showCreateForm, setShowCreateForm] = useState(savedPlans.length === 0);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [limitDialogOpen, setLimitDialogOpen] = useState(false);
+  const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+  const isFirstPlan = savedPlans.length === 0;
 
   const { activePlans, archivedPlans } = useMemo(() => classifyTrainingPlans(savedPlans), [savedPlans]);
   const limitReached = activePlans.length >= maxActivePlans;
@@ -46,12 +52,19 @@ export function PlansView({
     }
   }, [limitReached]);
 
-  const handleNewPlanAttempt = () => {
+  const handleNewPlanAttempt = async () => {
     if (limitReached) {
       setLimitDialogOpen(true);
       return;
     }
-    setShowCreateForm(true);
+    
+    await handlePlanCreation(
+      isFirstPlan,
+      isPro,
+      () => setOfflineDialogOpen(true),
+      presentPaywall,
+      () => setShowCreateForm(true)
+    );
   };
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {
@@ -291,6 +304,12 @@ export function PlansView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <OfflineAlertDialog 
+        open={offlineDialogOpen} 
+        onOpenChange={setOfflineDialogOpen}
+        type="feature"
+      />
     </div>
   );
 }

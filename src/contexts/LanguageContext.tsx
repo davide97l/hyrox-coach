@@ -61,6 +61,11 @@ const translations: Record<Language, Record<string, string>> = {
     'subscription.toastUnlockedDesc': 'Thanks! Your Pro entitlement is now active.',
     'subscription.toastErrorTitle': 'Purchase error',
     'subscription.toastErrorDesc': 'Something went wrong. Please try again.',
+    'subscription.offlineTitle': 'No Internet Connection',
+    'subscription.offlineSubscribeDesc': 'You appear to be offline. Please check your connection and try subscribing again.',
+    'subscription.offlineFeatureDesc': 'This feature requires a subscription. You appear to be offline. Please check your connection and subscribe to access this feature.',
+    'subscription.requiredTitle': 'Subscription Required',
+    'subscription.requiredDesc': 'This feature requires an active HyroXpert Pro subscription. Please subscribe in the native app to access it.',
     
     // Plans
     'plans.title': 'Training Plans',
@@ -658,6 +663,11 @@ const translations: Record<Language, Record<string, string>> = {
     'subscription.toastUnlockedDesc': '感谢你！你的 Pro 权限已启用。',
     'subscription.toastErrorTitle': '购买错误',
     'subscription.toastErrorDesc': '发生错误，请稍后再试。',
+    'subscription.offlineTitle': '无网络连接',
+    'subscription.offlineSubscribeDesc': '您似乎处于离线状态。请检查网络连接后重试订阅。',
+    'subscription.offlineFeatureDesc': '此功能需要订阅。您似乎处于离线状态。请检查网络连接并订阅以访问此功能。',
+    'subscription.requiredTitle': '需要订阅',
+    'subscription.requiredDesc': '此功能需要 HyroXpert Pro 订阅。请在原生应用中订阅以访问该功能。',
     
     // Plans
     'plans.title': '训练计划',

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { APP_NAME, APP_NAME_PRO } from '@/config/appConfig';
 
 export type Language = 'en' | 'zh';
 
@@ -11,7 +12,7 @@ interface LanguageContextType {
 const translations: Record<Language, Record<string, string>> = {
   en: {
     // Header
-    'app.name': 'HyroXpert',
+    'app.name': APP_NAME,
     
     // Hero
     'hero.badge': 'Hyrox Training',
@@ -52,9 +53,9 @@ const translations: Record<Language, Record<string, string>> = {
     'onboarding.loadingPaywall': 'Loading...',
 
     // Subscriptions
-    'subscription.title': 'HyroXpert Pro',
-    'subscription.subtitle': 'Join HyroXpert PRO for unlimited, custom-built Hyrox training plans for athletes who want to unlock their full potential.',
-    'subscription.subscribedMessage': 'Welcome to HyroXpert Pro. Let\'s get race-ready.',
+    'subscription.title': APP_NAME_PRO,
+    'subscription.subtitle': `Join ${APP_NAME} PRO for unlimited, custom-built Hyrox training plans for athletes who want to unlock their full potential.`,
+    'subscription.subscribedMessage': `Welcome to ${APP_NAME_PRO}. Let's get race-ready.`,
     'subscription.upgrade': 'Upgrade to Pro',
     'subscription.nativeOnly': 'Subscriptions are available in the iOS/Android app (not supported in the web preview).',
     'subscription.toastUnlockedTitle': 'Pro unlocked',
@@ -65,7 +66,7 @@ const translations: Record<Language, Record<string, string>> = {
     'subscription.offlineSubscribeDesc': 'You appear to be offline. Please check your connection and try subscribing again.',
     'subscription.offlineFeatureDesc': 'This feature requires a subscription. You appear to be offline. Please check your connection and subscribe to access this feature.',
     'subscription.requiredTitle': 'Subscription Required',
-    'subscription.requiredDesc': 'This feature requires an active HyroXpert Pro subscription. Please subscribe in the native app to access it.',
+    'subscription.requiredDesc': `This feature requires an active ${APP_NAME_PRO} subscription. Please subscribe in the native app to access it.`,
     
     // Plans
     'plans.title': 'Training Plans',
@@ -613,7 +614,7 @@ const translations: Record<Language, Record<string, string>> = {
   },
   zh: {
     // Header
-    'app.name': 'HyroXpert',
+    'app.name': APP_NAME,
     
     // Hero
     'hero.badge': 'Hyrox 训练',
@@ -654,9 +655,9 @@ const translations: Record<Language, Record<string, string>> = {
     'onboarding.loadingPaywall': '加载中...',
 
     // Subscriptions
-    'subscription.title': 'HyroXpert Pro',
-    'subscription.subtitle': '加入 HyroXpert PRO，获得无限制、为运动员量身定制的 Hyrox 训练计划，助你释放全部潜能。',
-    'subscription.subscribedMessage': '欢迎加入 HyroXpert Pro。让我们为比赛做好准备。',
+    'subscription.title': APP_NAME_PRO,
+    'subscription.subtitle': `加入 ${APP_NAME} PRO，获得无限制、为运动员量身定制的 Hyrox 训练计划，助你释放全部潜能。`,
+    'subscription.subscribedMessage': `欢迎加入 ${APP_NAME_PRO}。让我们为比赛做好准备。`,
     'subscription.upgrade': '升级至 Pro',
     'subscription.nativeOnly': '订阅仅支持 iOS/Android App（网页预览不支持）。',
     'subscription.toastUnlockedTitle': '已解锁 Pro',
@@ -667,7 +668,7 @@ const translations: Record<Language, Record<string, string>> = {
     'subscription.offlineSubscribeDesc': '您似乎处于离线状态。请检查网络连接后重试订阅。',
     'subscription.offlineFeatureDesc': '此功能需要订阅。您似乎处于离线状态。请检查网络连接并订阅以访问此功能。',
     'subscription.requiredTitle': '需要订阅',
-    'subscription.requiredDesc': '此功能需要 HyroXpert Pro 订阅。请在原生应用中订阅以访问该功能。',
+    'subscription.requiredDesc': `此功能需要 ${APP_NAME_PRO} 订阅。请在原生应用中订阅以访问该功能。`,
     
     // Plans
     'plans.title': '训练计划',

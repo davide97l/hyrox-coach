@@ -1,5 +1,5 @@
 // Central place for global constants so limits stay easy to adjust.
-export const APP_NAME = 'HyroXpert';
+export const APP_NAME = 'HyXpert';
 export const APP_NAME_PRO = `${APP_NAME} Pro`;
 export const MAX_ACTIVE_PLANS = 3;
 

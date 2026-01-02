@@ -1,4 +1,4 @@
-# Copilot Instructions for HyroXpert
+# Copilot Instructions for HyXpert
 
 ## Big-picture architecture
 - Entry happens in `src/main.tsx` → `App.tsx` wraps the entire UI with `QueryClientProvider`, `LanguageProvider`, shadcn `TooltipProvider`/`Toaster`s, and a `BrowserRouter` that only renders `[src/pages/Index.tsx](src/pages/Index.tsx#L1-L200)` plus a catch-all `NotFound` page.

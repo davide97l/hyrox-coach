@@ -112,20 +112,29 @@ const parseDurationToSeconds = (duration?: string | number | null): number | nul
 };
 
 const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string) => {
-  const value = name.trim();
+  let value = name.trim();
+  
+  // Handle "- SET_LABEL X" suffix for expanded steps
+  let setLabelSuffix = '';
+  const setMatch = value.match(/ - SET_LABEL (\d+)$/);
+  if (setMatch) {
+    value = value.replace(/ - SET_LABEL \d+$/, '');
+    setLabelSuffix = ` - ${t('workout.set')} ${setMatch[1]}`;
+  }
+  
   if (value.startsWith('AMRAP')) {
     const mins = value.match(/\d+/)?.[0] || '20';
-    return t('step.amrap').replace('{n}', mins);
+    return t('step.amrap').replace('{n}', mins) + setLabelSuffix;
   }
   if (value.startsWith('Repeat cycle')) {
     const reps = value.match(/×(\d+)/)?.[1] || '3';
-    return t('step.repeatCycle').replace('{n}', reps);
+    return t('step.repeatCycle').replace('{n}', reps) + setLabelSuffix;
   }
   const key = stepNameMap[value];
-  if (key) return t(key);
+  if (key) return t(key) + setLabelSuffix;
   const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
-  if (found) return t(stepNameMap[found]);
-  return value;
+  if (found) return t(stepNameMap[found]) + setLabelSuffix;
+  return value + setLabelSuffix;
 };
 
 const translateDetailText = (detail: string, t: (key: string, params?: Record<string, string | number>) => string) => {
@@ -243,12 +252,17 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
 
   const pushStep = (
     data: WorkoutStep | Exercise,
-    meta: { blockName?: string; round?: number; roundTotal?: number; parentName?: string }
+    meta: { blockName?: string; round?: number; roundTotal?: number; parentName?: string; appendSetLabel?: boolean }
   ) => {
     const restValue = (data as WorkoutStep).rest;
+    // For expanded sets (not repeat cycle children), append "- Set X" to the name
+    let displayName = data.name;
+    if (meta.appendSetLabel && meta.round && meta.roundTotal && meta.roundTotal > 1) {
+      displayName = `${data.name} - SET_LABEL ${meta.round}`;
+    }
     steps.push({
       id: `${meta.blockName || 'block'}-${steps.length}`,
-      name: data.name,
+      name: displayName,
       blockName: meta.blockName,
       durationSec: parseDurationToSeconds((data as WorkoutStep).duration ?? (data as Exercise).duration ?? null),
       reps: (data as WorkoutStep).reps ?? (data as Exercise).reps,
@@ -328,7 +342,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
           const repeats = step.sets && (step.reps || step.distance || step.duration) ? step.sets : 1;
           if (repeats > 1) {
             for (let rep = 0; rep < repeats; rep++) {
-              pushStep(step, { blockName: block.name, round: rep + 1, roundTotal: repeats });
+              pushStep(step, { blockName: block.name, round: rep + 1, roundTotal: repeats, appendSetLabel: true });
             }
           } else {
             pushStep(step, { blockName: block.name });
@@ -342,7 +356,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       const repeats = exercise.sets && (exercise.reps || exercise.duration) ? exercise.sets : 1;
       if (repeats > 1) {
         for (let rep = 0; rep < repeats; rep++) {
-          pushStep(exercise, { round: rep + 1, roundTotal: repeats });
+          pushStep(exercise, { round: rep + 1, roundTotal: repeats, appendSetLabel: true });
         }
       } else {
         pushStep(exercise, {});
@@ -427,11 +441,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     (step: PlayerStep | undefined) => {
       if (!step) return;
       const parts: string[] = [];
+      // The step name now includes "- Set X" for expanded steps, so just announce the translated name
       parts.push(translateStepName(step.name, t));
       const isAmrapStep = step.name.trim().toLowerCase().startsWith('amrap');
       
-      // Announce repetition if this is a multi-set step (e.g. "repetition 2 of 3")
-      if (step.round && step.roundTotal && !step.parentName?.startsWith('Repeat cycle')) {
+      // For repeat cycles (not expanded set steps), still announce repetition separately
+      if (step.round && step.roundTotal && step.parentName?.startsWith('Repeat cycle')) {
         parts.push(t('workout.repetitionOf', { current: step.round, total: step.roundTotal }));
       }
       
@@ -455,11 +470,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           parts.push(`${t('workout.paceLabel')}, ${paceValue}`);
         }
       }
-      if (step.restLabel) {
-        const translatedRest = translateString(step.restLabel, t);
-        const restSpoken = formatRestForSpeech(translatedRest, language);
-        parts.push(t('workout.withRest', { rest: restSpoken }));
-      }
+      // Don't announce rest - it will be shown as a timer after the step
       speak(parts.join(', '));
     },
     [language, speak, t]
@@ -838,8 +849,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                 {currentIntensity.label}
               </span>
             )}
-            {/* Show round badge only for non-rep steps (rep steps already show counts in the center) */}
-            {currentStep.round && currentStep.roundTotal && !currentStep.reps && (
+            {/* Round badge only for Repeat cycle steps (expanded sets show set number in name) */}
+            {currentStep.round && currentStep.roundTotal && currentStep.parentName?.startsWith('Repeat cycle') && (
               <span className="text-xs font-medium text-primary flex-shrink-0">
                 {currentStep.round}/{currentStep.roundTotal}
               </span>
@@ -863,7 +874,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
               {isPaused && (
                 <p className="text-xs uppercase text-muted-foreground tracking-wide mb-1">{t('workout.paused')}</p>
               )}
-              {currentStep.round && currentStep.roundTotal && (
+              {/* Round badges only for Repeat cycle steps - expanded sets show set in name */}
+              {currentStep.round && currentStep.roundTotal && currentStep.parentName?.startsWith('Repeat cycle') && (
                 <div className="flex items-center gap-2 mb-2">
                   <span className="h-8 w-8 rounded-full bg-primary/20 border border-primary/40 text-primary text-sm font-bold flex items-center justify-center">
                     {currentStep.round}
@@ -882,7 +894,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
             </>
           ) : (
             <>
-              {currentStep.round && currentStep.roundTotal && (
+              {/* Round badges only for Repeat cycle steps - expanded sets show set in name */}
+              {currentStep.round && currentStep.roundTotal && currentStep.parentName?.startsWith('Repeat cycle') && (
                 <div className="flex items-center gap-2 mb-3">
                   <span className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary/50 text-primary text-lg font-bold flex items-center justify-center">
                     {currentStep.round}

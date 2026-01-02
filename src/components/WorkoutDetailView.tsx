@@ -43,8 +43,10 @@ export const stepNameMap: Record<string, string> = {
   'Tempo effort': 'step.tempoEffort',
   'Easy finish': 'step.easyFinish',
   '400m repeats': 'step.repeats400m',
+  '800m repeats': 'step.repeats800m',
   'Recovery jog between sets': 'step.recoveryJog',
   '200m finishers': 'step.finishers200m',
+  '200m sprints': 'step.sprints200m',
   'Easy start': 'step.easyStart',
   'Aerobic cruise': 'step.aerobicCruise',
   'Progressive finish': 'step.progressiveFinish',
@@ -128,6 +130,13 @@ export const stepNameMap: Record<string, string> = {
   'Light stretching': 'step.lightStretching',
   'Strides': 'step.strides',
   'Easy walk': 'step.easyWalk',
+  'Very easy jog': 'step.veryEasyJog',
+  'Cool-down walk': 'step.cooldownWalk',
+  'Complete rest': 'step.completeRest',
+  'Optional light walking': 'step.optionalLightWalking',
+  'Light walking only': 'step.lightWalkingOnly',
+  'Race prep': 'step.racePrep',
+  'Early sleep': 'step.earlySleep',
 };
 
 // Map block names to translation keys
@@ -167,9 +176,17 @@ export const paceMap: Record<string, string> = {
   'Race pace effort': 'pace.racePace',
   'Mixed paces': 'pace.mixed',
   'Max effort': 'pace.max',
+  'Very easy pace': 'pace.veryEasy',
 };
 
-export const formatDuration = (duration: string, t: (key: string) => string) => duration.replace(/\bmin\b/g, t('workout.min'));
+export const formatDuration = (duration: string, t: (key: string, params?: Record<string, string | number>) => string) => {
+  const trimmed = duration.trim();
+  const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min$/i);
+  if (minuteMatch) {
+    return t('workout.durationMinutes', { n: minuteMatch[1] });
+  }
+  return trimmed.replace(/\bmin\b/gi, t('workout.min'));
+};
 export const formatReps = (reps: string, t: (key: string) => string) =>
   reps
     .replace(/each leg/gi, t('workout.eachLeg'))
@@ -213,8 +230,8 @@ export const noteMap: Record<string, string> = {
   'Maximum height, step down': 'note.maxHeight',
   'Focus on form and drive': 'note.focusFormDrive',
   'Maintain rhythm': 'note.maintainRhythm',
-  '30s plank, 30s side plank each side, 20 hollow rocks': 'note.coreCircuitDetails',
   'Keep heart rate very low': 'note.keepHeartRateLow',
+  '30s plank, 30s side plank each side, 20 hollow rocks': 'note.coreCircuitDetails',
   '90/90 stretch, pigeon pose': 'note.hipOpenerDetails',
   'Cat-cow, thread the needle': 'note.thoracicDetails',
   'Wall slides, band pull-aparts': 'note.shoulderDetails',
@@ -223,6 +240,15 @@ export const noteMap: Record<string, string> = {
   'Row, bike, or jump rope': 'note.rowBikeJumpRope',
   'Quads, hamstrings, calves, back': 'note.quadsHamsCalvesBack',
   'Focus on hips and shoulders': 'note.focusHipsShoulder',
+  'Focus on consistent pulls - Pull handles down with straight arms. Drive with core and hips.': 'note.focusConsistentPulls',
+  'Focus on hips and shoulders - Hold each stretch. Relax into it, no bouncing.': 'note.focusHipsShoulder',
+  'Recovery week - reduce intensity and focus on technique. Listen to your body.': 'notes.recovery',
+  'Focus on learning the movements and establishing good habits this week.': 'notes.week1',
+  'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.': 'notes.default',
+  'Base Building': 'focus.base',
+  'Strength & Endurance': 'focus.strength',
+  'Taper & Peak': 'focus.taper',
+  'Race Specific': 'focus.race',
 };
 
 // Map workout titles to translation keys
@@ -244,6 +270,9 @@ export const titleMap: Record<string, string> = {
   'Power & Explosiveness': 'workout.powerExplosive',
   'Hyrox Functional Strength': 'workout.hyroxStrength',
   'Race Day': 'workout.raceDay',
+  'Pre-Race Rest': 'workout.preRaceRest',
+  'Easy Taper Run': 'workout.easyTaper',
+  'Custom Workout': 'workout.custom',
   'Active Recovery': 'workout.activeRecovery',
   'Rest Day': 'workout.restDay',
   'Run': 'workout.run',
@@ -275,6 +304,10 @@ export const descriptionMap: Record<string, string> = {
   'General strength work': 'desc.generalStrength',
   'Mixed Hyrox workout': 'desc.mixedHyrox',
   'Give it your all - this is what you trained for!': 'desc.raceDay',
+  'Recovery run to maintain fitness': 'desc.recoveryRunMaintain',
+  'Light aerobic session': 'desc.lightAerobicSession',
+  'Custom workout': 'desc.customWorkout',
+  'All-out 200m sprints to finish.': 'desc.finishers200m',
   'Start conservative - you have 8 runs! Save energy for second half.': 'desc.pacingTip',
   'Practice quick transitions. Have a plan for each station.': 'desc.transitionsTip',
   'Break race into segments. Focus only on current station.': 'desc.mentalGameTip',
@@ -316,6 +349,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Steady effort. Slightly faster than easy pace.': 'stepDesc.steadyEffort',
   'Gradually increase pace to tempo effort.': 'stepDesc.gradualIncrease',
   'Controlled hard effort. Challenging but sustainable.': 'stepDesc.controlledHard',
+  'Fast 400m. Hard but controlled effort.': 'stepDesc.fast400mHard',
   'Controlled breathing. Slightly faster than easy.': 'desc.controlledBreathing',
   'Comfortably hard. Sustainable but challenging.': 'desc.tempoEffort',
   'Slow down and recover while still moving.': 'stepDesc.slowRecover',
@@ -335,26 +369,54 @@ export const descriptionTextMap: Record<string, string> = {
   'Steady tempo pace, controlled effort.': 'stepDesc.steadyTempo',
   'All-out sprint effort.': 'stepDesc.allOutSprint',
   'Light activity to raise heart rate and warm muscles.': 'stepDesc.lightActivity',
+  // keep single mapping below for this phrase
+  'Keep heart rate very low - Very light activity. Focus on relaxed breathing.': 'note.keepHeartRateLow',
   'Move joints through full range of motion.': 'stepDesc.moveJoints',
+  'Light leg swings, easy mobility.': 'desc.lightLegSwingsMobility',
   'Light versions of exercises to activate muscles.': 'stepDesc.lightVersions',
   'Gradually lower heart rate with easy movement.': 'stepDesc.lowerHR',
   'Roll slowly over muscles. Pause on tender spots.': 'stepDesc.rollSlowly',
   'Maintain steady pace, control breathing throughout.': 'stepDesc.maintainSteady',
   'Pull handles down with straight arms. Drive with core and hips.': 'stepDesc.skiErgTechnique',
+  'Pull handles down with straight arms.': 'stepDesc.skiErgTechnique',
   'Drive through legs, keep arms straight. Stay low, push hard.': 'stepDesc.sledPushTechnique',
   'Hand over hand, pull rope towards you. Lean back, use legs.': 'stepDesc.sledPullTechnique',
   'Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
+  'Pace yourself, maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
+  'Drop to floor, chest down. Jump up and forward.': 'stepDesc.burpeeJump',
   'Practice moving quickly between stations.': 'stepDesc.transitionPractice',
   'Light movement to recover, keep blood flowing.': 'stepDesc.lightMovement',
+  'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.': 'stepDesc.legSwingsHighKnees',
+  'Hip circles, arm circles, leg swings, torso twists - Move joints through full range of motion.': 'stepDesc.moveJoints',
+  '90/90 stretch, pigeon pose - Hold stretches gently. Breathe into tight spots.': 'note.hipOpenerDetails',
+  'Cat-cow, thread the needle - Move slowly through each position. Feel spine release.': 'note.thoracicDetails',
+  'Wall slides, band pull-aparts - Gentle movements, focus on range of motion.': 'note.shoulderDetails',
+  'Light sets of main movements - Empty bar or light weight to prime the movement.': 'stepDesc.lightSetsMainMovements',
+  'Target tight areas: quads, IT band, back - Roll slowly over muscles. Pause on tender spots.': 'note.targetTightAreas',
+  'Quads, hamstrings, calves, back - Roll slowly over muscles. Pause on tender spots.': 'note.quadsHamsCalvesBack',
+  'Light movement to stay fresh for race day': 'desc.easyTaper',
+  'Complete rest - save energy for race day': 'desc.preRaceRest',
+  'Push hard but prioritize recovery. Nutrition and sleep are crucial for adaptation.': 'notes.default',
   'Leg swings, arm circles, hip rotations.': 'desc.legSwingsArmCirclesHipRotations',
   'Drive with legs first, then pull with arms. Return controlled.': 'stepDesc.rowTechnique',
+  'Race pace - Drive with legs first, then pull with arms. Return controlled.': 'stepDesc.rowTechnique',
+  'Drive with legs first, then pull with arms.': 'stepDesc.rowTechnique',
   'Squat deep, throw ball to target. Catch and repeat fluidly.': 'stepDesc.wallBallTechnique',
   'Shake out arms and legs, stay loose.': 'stepDesc.shakeOut',
+  'Shake out arms - Shake out arms and legs, stay loose.': 'note.shakeOutArms',
   'Grip heavy weights at sides. Walk tall, shoulders back.': 'stepDesc.farmersCarryTechnique',
   '2x24kg, unbroken if possible': 'stepDesc.farmersCarry2x24kg',
   'Hold weight, step and drop knee. Alternate legs forward.': 'stepDesc.lungeTechnique',
   'Catch breath, stay focused for next effort.': 'stepDesc.catchBreath',
   'Easy conversational pace, focus on form.': 'stepDesc.easyConversational',
+  'Keep effort very light.': 'desc.keepEffortVeryLight',
+  'Relaxed accelerations at 80% effort.': 'desc.relaxedAccelerations',
+  'No training today. Focus on mental preparation.': 'desc.noTrainingMentalPrep',
+  'If you feel restless, a gentle walk is fine.': 'desc.gentleWalkOk',
+  'Prepare race gear, review race plan, visualize success.': 'desc.prepareGearPlan',
+  'Get to bed early, aim for 8+ hours of sleep.': 'desc.earlySleep',
+  'No structured training. Focus on sleep, nutrition, and hydration.': 'desc.noStructuredTraining',
+  'Only if you feel restless': 'desc.onlyIfRestless',
   'Hang from bar, pull chest to bar. Lower with control.': 'stepDesc.pullUpTechnique',
   'Lie flat, press weights up. Keep shoulder blades squeezed.': 'stepDesc.benchPressTechnique',
   'Hinge at hips, pull weight to hip. Keep back flat.': 'stepDesc.rowBentTechnique',
@@ -376,16 +438,34 @@ export const descriptionTextMap: Record<string, string> = {
   'Swing arms, jump forward max distance. Land soft.': 'stepDesc.broadJumpTechnique',
   'Explosive push-up, hands leave floor. Land soft, repeat.': 'stepDesc.plyoPushUpTechnique',
   'Rotate through core exercises with minimal rest.': 'stepDesc.coreCircuitTechnique',
+  '30s plank, 30s side plank each side, 20 hollow rocks - Rotate through core exercises with minimal rest.': 'stepDesc.coreCircuitFull',
   'Very light activity. Focus on relaxed breathing.': 'stepDesc.veryLightActivity',
+  'Full recovery walk back': 'stepDesc.fullRecoveryWalkBack',
+  'Steady aerobic effort - Easy conversational pace, focus on form.': 'stepDesc.easyConversational',
   'Hold stretches gently. Breathe into tight spots.': 'stepDesc.holdGently',
   'Move slowly through each position. Feel spine release.': 'stepDesc.moveSlowly',
   'Gentle movements, focus on range of motion.': 'stepDesc.gentleMovements',
   'Empty bar or light weight to prime the movement.': 'stepDesc.emptyBar',
+  'Full range of motion - Hang from bar, pull chest to bar. Lower with control.': 'stepDesc.pullUpTechnique',
+  'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.': 'stepDesc.holdStretch30s',
+  'Hold each stretch 30-60s - Hold each stretch. Relax into it, no bouncing.': 'stepDesc.holdStretch3060s',
+  'Hold each stretch 60s, breathe deeply - Hold each stretch. Relax into it, no bouncing.': 'note.holdBreatheDeeply',
+  'Maximum height, step down - Jump onto box with both feet. Land softly, stand tall.': 'stepDesc.boxJumpTechnique',
+  'Race pace - Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
+  'Race pace - Pull handles down with straight arms. Drive with core and hips.': 'stepDesc.skiErgTechnique',
+  'Race pace effort - Maintain steady pace, control breathing throughout.': 'stepDesc.maintainSteady',
+  'Rest and recover, practice quick transitions - Practice moving quickly between stations.': 'note.restRecover',
+  'Shoulder health - Pull rope to face, elbows high. Squeeze shoulder blades.': 'stepDesc.facePullTechnique',
+  'Step down, explode up - Jump onto box with both feet. Land softly, stand tall.': 'stepDesc.boxJumpTechnique',
   // Generated workout descriptions
   'Light activity to raise heart rate.': 'stepDesc.lightActivityHR',
   'Hip circles, arm circles, leg swings.': 'stepDesc.hipCirclesArmCircles',
   '10 air squats, 10 lunges, 10 push-ups.': 'stepDesc.movementPrepDetail',
+  'Row, bike, or jump rope - Light activity to raise heart rate and warm muscles.': 'stepDesc.rowBikeJumpRope',
   'Gradually lower heart rate.': 'stepDesc.lowerHRGradually',
+  '60s walk': 'stepDesc.walk60s',
+  '90s jog recovery': 'stepDesc.jogRecovery90s',
+  '2 min jog recovery': 'stepDesc.jogRecovery2min',
   'Hold each stretch 30s.': 'stepDesc.holdStretch30s',
   'Fast but controlled. Focus on form.': 'stepDesc.fastControlledForm',
   'Gradual accelerations to prepare for speed work.': 'stepDesc.gradualAccelerations',
@@ -397,16 +477,65 @@ export const descriptionTextMap: Record<string, string> = {
   'Row, bike, or jump rope.': 'stepDesc.rowBikeJumpRope',
   'Strides': 'step.strides',
   'Easy walk': 'step.easyWalk',
+  // Short generator descriptions
+  'Rise onto toes, pause at top.': 'stepDesc.calfRaiseShort',
+  'Hold straight line from head to heels.': 'stepDesc.plankShort',
+  'Quads, hamstrings, calves, back.': 'stepDesc.foamRollingMuscles',
+  'Focus on hips and shoulders.': 'stepDesc.focusHipsShouldersShort',
+  'Full range of motion - Hang from bar, pull chest to bar.': 'stepDesc.pullUpFull',
+  'Lie flat, press weights up.': 'stepDesc.benchPressShort',
+  'Hinge at hips, pull weight to hip.': 'stepDesc.rowBentShort',
+  'Press weight overhead. Lock arms at top.': 'stepDesc.overheadPressShort',
+  'Shoulder health - Pull rope to face, elbows high.': 'stepDesc.facePullShort',
+  'Lower body by bending elbows. Push back up.': 'stepDesc.dipShort',
+  'Bar on upper back. Sit back and down.': 'stepDesc.squatShort',
+  'Hinge at hips, lower bar along legs.': 'stepDesc.rdlShort',
+  'Step forward, drop back knee.': 'stepDesc.lungeShort',
+  'Step down, explode up - Jump onto box with both feet.': 'stepDesc.boxJumpShort',
+  // Short variants reuse main mappings above to avoid duplicate keys
+  'No training today.': 'stepDesc.noTrainingToday',
+  // Duration/res rep literals that may appear directly
+  '1 min': 'duration.1min',
+  '2 min': 'duration.2min',
+  '3 min': 'duration.3min',
+  '5 min': 'duration.5min',
+  '8 min': 'duration.8min',
+  '10 min': 'duration.10min',
+  '20 min': 'duration.20min',
+  '22 min': 'duration.22min',
+  '25 min': 'duration.25min',
+  '10 each arm': 'reps.10eachArm',
+  '12 each leg': 'reps.12eachLeg',
+  '15 each leg': 'reps.15eachLeg',
 };
 
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {
   const translateName = (name: string) => {
-    const value = name.trim();
+    // Handle legacy fraction suffixes like " 1/3"
+    const fractionMatch = name.trim().match(/^(.*)\s+(\d+)\/(\d+)$/);
+    let base = name.trim();
+    let setSuffix = '';
+    if (fractionMatch) {
+      base = fractionMatch[1].trim();
+      const setNum = parseInt(fractionMatch[2], 10);
+      const total = parseInt(fractionMatch[3], 10);
+      setSuffix = ` - ${t('workout.setOf', { current: setNum, total })}`;
+    }
+
+    const value = base;
     const key = stepNameMap[value];
-    if (key) return t(key);
+    if (key) return t(key) + setSuffix;
+    // Case-insensitive exact match
     const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) return t(stepNameMap[found]);
-    return value;
+    if (found) return t(stepNameMap[found]) + setSuffix;
+
+    // Fallback: normalize and try substring matches to handle variants like "Back Squats:" or "Back Squats (heavy)"
+    const normalize = (s: string) => s.trim().replace(/[\u2013\u2014–—:,()]+/g, '').replace(/\s+/g, ' ').toLowerCase();
+    const normValue = normalize(value);
+    const substringFound = Object.keys(stepNameMap).find((k) => normalize(k) === normValue || normValue.includes(normalize(k)) || normalize(k).includes(normValue));
+    if (substringFound) return t(stepNameMap[substringFound]) + setSuffix;
+
+    return value + setSuffix;
   };
 
   const translateNote = (note: string) => {
@@ -432,6 +561,9 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     if (restMatch) {
       return t('step.amrapDescription', { rest: restMatch[1] });
     }
+
+    const directKey = descriptionTextMap[desc] || descriptionMap[desc] || noteMap[desc];
+    if (directKey) return t(directKey);
 
     const translatePart = (part: string) => {
       const trimmed = part.trim();
@@ -536,12 +668,30 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
       const reps = name.match(/×(\d+)/)?.[1] || '3';
       return t('step.repeatCycle').replace('{n}', reps);
     }
-    const value = name.trim();
+    // Handle legacy fraction suffixes like " 1/3" and render as localized "Set X of Y"
+    const fractionMatch = name.trim().match(/^(.*)\s+(\d+)\/(\d+)$/);
+    let base = name.trim();
+    let setSuffix = '';
+    if (fractionMatch) {
+      base = fractionMatch[1].trim();
+      const setNum = parseInt(fractionMatch[2], 10);
+      const total = parseInt(fractionMatch[3], 10);
+      setSuffix = ` - ${t('workout.setOf', { current: setNum, total })}`;
+    }
+
+    const value = base;
     const key = stepNameMap[value];
-    if (key) return t(key);
+    if (key) return t(key) + setSuffix;
     const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) return t(stepNameMap[found]);
-    return value;
+    if (found) return t(stepNameMap[found]) + setSuffix;
+
+    // Robust fallback: normalize and try substring matches to handle variants like "Back Squats:" or "Back Squats (heavy)"
+    const normalize = (s: string) => s.trim().replace(/[\u2013\u2014–—:,()]+/g, '').replace(/\s+/g, ' ').toLowerCase();
+    const normValue = normalize(value);
+    const substringFound = Object.keys(stepNameMap).find((k) => normalize(k) === normValue || normValue.includes(normalize(k)) || normalize(k).includes(normValue));
+    if (substringFound) return t(stepNameMap[substringFound]) + setSuffix;
+
+    return value + setSuffix;
   };
 
   const translateNote = (note: string) => {
@@ -707,41 +857,43 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
 function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string) => string): WorkoutStep[] {
   const expandedSteps: WorkoutStep[] = [];
   
-  for (const step of steps) {
+  for (let si = 0; si < steps.length; si++) {
+    const step = steps[si];
     // Skip circuit steps - they have their own display logic
     if (step.circuitSteps && step.circuitSteps.length > 0) {
       expandedSteps.push(step);
       continue;
     }
-    
+
     // Check if step has sets and rest (needs expansion)
     const setsCount = step.sets ?? 0;
-    const hasRest = step.rest && step.rest.trim() !== '';
-    
+    const hasRest = !!(step.rest && step.rest.trim() !== '');
+
     if (setsCount > 1 && hasRest) {
       // Parse rest duration
       const restSeconds = step.rest?.match(/\d+/)?.[0] || '60';
-      
+
       for (let i = 0; i < setsCount; i++) {
         // Add the exercise step (Set X)
         expandedSteps.push({
           ...step,
-          name: `${step.name} - ${t('workout.set')} ${i + 1}`,
+          name: `${step.name} - ${t('workout.setOf', { current: i + 1, total: setsCount })}`,
           sets: undefined, // Remove sets since we're showing individual
           rest: undefined, // Remove rest since we add it as separate step
         });
-        
+
         // Add rest step after each set except the last one
         if (i < setsCount - 1) {
           expandedSteps.push({
             name: t('step.rest'),
             duration: `${restSeconds}s`,
             intensity: 'recovery' as const,
+            description: 'Catch breath, stay focused for next effort.',
           });
         }
       }
     } else {
-      // Keep step as-is if no expansion needed
+      // Keep step as-is; generator already adds explicit Rest steps between exercises
       expandedSteps.push(step);
     }
   }

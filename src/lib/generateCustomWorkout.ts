@@ -209,23 +209,26 @@ function generateHyroxFunctional(duration: number, intensity: WorkoutIntensity, 
   const expandedSteps: WorkoutStep[] = [];
   baseExercises.forEach((exercise, exIdx) => {
     const exerciseSets = exercise.name === 'Sled Push' || exercise.name === 'Burpee Broad Jumps' ? Math.max(2, sets - 1) : sets;
-    for (let s = 0; s < exerciseSets; s++) {
+
+    // Push one step describing the exercise and its sets; the player will expand sets into individual steps
+    expandedSteps.push({
+      name: exercise.name,
+      sets: exerciseSets,
+      reps: exercise.reps,
+      distance: exercise.distance,
+      intensity: 'hard' as const,
+      rest: exercise.rest,
+      description: exercise.description,
+    });
+
+    // Add an explicit rest step between exercises (but not after the final exercise)
+    if (exIdx < baseExercises.length - 1 && exercise.rest) {
       expandedSteps.push({
-        name: `${exercise.name} ${s + 1}/${exerciseSets}`,
-        distance: exercise.distance,
-        reps: exercise.reps,
-        intensity: 'hard' as const,
-        description: exercise.description,
+        name: 'Rest',
+        duration: exercise.rest,
+        intensity: 'recovery' as const,
+        description: 'Catch breath, stay focused for next effort.',
       });
-      // Add rest after each set except the last set of the last exercise
-      if (s < exerciseSets - 1 || exIdx < baseExercises.length - 1) {
-        expandedSteps.push({
-          name: 'Rest',
-          duration: exercise.rest,
-          intensity: 'recovery' as const,
-          description: 'Catch breath, stay focused for next effort.',
-        });
-      }
     }
   });
 
@@ -288,7 +291,7 @@ function generateUpperStrength(duration: number, intensity: WorkoutIntensity, ge
   const weights = getGymWeights(gender, fitnessLevel);
   const sets = intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3;
 
-  const exercises: WorkoutStep[] = shuffleArray([
+  const baseExercises = shuffleArray([
     { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', intensity: 'hard' as const, description: 'Full range of motion - Hang from bar, pull chest to bar.' },
     { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', intensity: 'hard' as const, description: `${weights.benchPress} - Lie flat, press weights up.` },
     { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', intensity: 'moderate' as const, description: `${weights.bentOverRow} - Hinge at hips, pull weight to hip.` },
@@ -296,6 +299,29 @@ function generateUpperStrength(duration: number, intensity: WorkoutIntensity, ge
     { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', intensity: 'moderate' as const, description: 'Shoulder health - Pull rope to face, elbows high.' },
     { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s', intensity: 'moderate' as const, description: 'Lower body by bending elbows. Push back up.' },
   ]).slice(0, 5);
+
+  // Expand exercises into individual sets with explicit rest steps between exercises
+  const expandedSteps: WorkoutStep[] = [];
+  baseExercises.forEach((exercise, exIdx) => {
+    expandedSteps.push({
+      name: exercise.name,
+      sets: exercise.sets,
+      reps: exercise.reps,
+      intensity: exercise.intensity,
+      rest: exercise.rest,
+      description: exercise.description,
+    });
+
+    // Add an explicit rest step between exercises (but not after the final exercise)
+    if (exIdx < baseExercises.length - 1 && exercise.rest) {
+      expandedSteps.push({
+        name: 'Rest',
+        duration: exercise.rest,
+        intensity: 'recovery' as const,
+        description: 'Catch breath, stay focused for next effort.',
+      });
+    }
+  });
 
   return {
     description: 'Push and pull development',
@@ -305,7 +331,7 @@ function generateUpperStrength(duration: number, intensity: WorkoutIntensity, ge
         { name: 'Dynamic stretching', duration: '5 min', intensity: 'recovery', description: 'Target muscles for session.' },
         { name: 'Activation', duration: '5 min', intensity: 'easy', description: 'Light sets of main movements.' },
       ]},
-      { name: 'Main Set', steps: exercises },
+      { name: 'Main Set', steps: expandedSteps },
       { name: 'Cool-down', steps: [
         { name: 'Light cardio', duration: '5 min', intensity: 'recovery', description: 'Gradually lower heart rate.' },
         { name: 'Static stretching', duration: '8 min', intensity: 'recovery', description: 'Hold each stretch 30-60s.' },
@@ -319,7 +345,7 @@ function generateLowerStrength(duration: number, intensity: WorkoutIntensity, ge
   const hyroxWeights = getHyroxWeights(gender, category);
   const sets = intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3;
 
-  const exercises: WorkoutStep[] = shuffleArray([
+  const baseExercises = shuffleArray([
     { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', intensity: 'hard' as const, description: `${gymWeights.squat} - Bar on upper back. Sit back and down.` },
     { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', intensity: 'hard' as const, description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs.` },
     { name: 'Walking Lunges', sets: Math.max(2, sets - 1), reps: '12 each leg', rest: '60s', intensity: 'moderate' as const, description: `${hyroxWeights.lunges} - Step forward, drop back knee.` },
@@ -327,6 +353,34 @@ function generateLowerStrength(duration: number, intensity: WorkoutIntensity, ge
     { name: 'Calf Raises', sets: 4, reps: '15 each leg', rest: '45s', intensity: 'moderate' as const, description: 'Rise onto toes, pause at top.' },
     { name: 'Core - Plank', duration: '60s', intensity: 'moderate' as const, description: 'Hold straight line from head to heels.' },
   ]).slice(0, 5);
+
+  // Expand exercises into individual sets with explicit rest steps between exercises
+  const expandedSteps: WorkoutStep[] = [];
+  baseExercises.forEach((exercise, exIdx) => {
+    // Core - Plank doesn't use sets, it has duration
+    if (exercise.duration) {
+      expandedSteps.push(exercise);
+    } else {
+      expandedSteps.push({
+        name: exercise.name,
+        sets: exercise.sets,
+        reps: exercise.reps,
+        intensity: exercise.intensity,
+        rest: exercise.rest,
+        description: exercise.description,
+      });
+    }
+
+    // Add an explicit rest step between exercises (but not after the final exercise)
+    if (exIdx < baseExercises.length - 1 && exercise.rest) {
+      expandedSteps.push({
+        name: 'Rest',
+        duration: exercise.rest,
+        intensity: 'recovery' as const,
+        description: 'Catch breath, stay focused for next effort.',
+      });
+    }
+  });
 
   return {
     description: 'Leg strength and explosiveness',
@@ -336,7 +390,7 @@ function generateLowerStrength(duration: number, intensity: WorkoutIntensity, ge
         { name: 'Dynamic stretching', duration: '5 min', intensity: 'recovery', description: 'Target muscles for session.' },
         { name: 'Activation', duration: '5 min', intensity: 'easy', description: 'Light sets of main movements.' },
       ]},
-      { name: 'Main Set', steps: exercises },
+      { name: 'Main Set', steps: expandedSteps },
       { name: 'Cool-down', steps: [
         { name: 'Light cardio', duration: '5 min', intensity: 'recovery', description: 'Gradually lower heart rate.' },
         { name: 'Static stretching', duration: '8 min', intensity: 'recovery', description: 'Hold each stretch 30-60s.' },

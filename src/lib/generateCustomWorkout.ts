@@ -104,16 +104,16 @@ function generateLongRun(duration: number, intensity: WorkoutIntensity): { block
     description: 'Aerobic endurance builder',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '3 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.' },
       ]},
       { name: 'Main Set', steps: [
-        { name: 'Easy start', duration: `${startTime} min`, intensity: 'easy', description: 'Start conservatively. Save energy for later.' },
-        { name: 'Aerobic cruise', duration: `${cruiseTime} min`, intensity: 'moderate', description: 'Settle into steady aerobic pace.' },
-        { name: 'Progressive finish', duration: `${progressionTime} min`, intensity: 'hard', description: 'Optional: pick up pace to finish strong.' },
+        { name: 'Easy start', duration: `${startTime} min`, intensity: 'easy', pace: 'Easy (conversational)', description: 'Start conservatively. Save energy for later.' },
+        { name: 'Aerobic cruise', duration: `${cruiseTime} min`, intensity: 'moderate', pace: 'Aerobic (slightly breathless)', description: 'Settle into steady aerobic pace.' },
+        { name: 'Progressive finish', duration: `${progressionTime} min`, intensity: 'hard', pace: 'Tempo (comfortably hard)', description: 'Optional: pick up pace to finish strong.' },
       ]},
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.' },
       ]},
     ],
@@ -131,16 +131,16 @@ function generateTempoRun(duration: number, intensity: WorkoutIntensity): { bloc
     description: 'Lactate threshold training',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '3 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks.' },
       ]},
       { name: 'Main Set', steps: [
-        { name: 'Build to tempo', duration: `${easyTime} min`, intensity: 'moderate', description: 'Gradually increase pace to tempo effort.' },
-        { name: 'Tempo effort', duration: `${tempoTime} min`, intensity: 'hard', description: 'Comfortably hard. Sustainable but challenging.' },
-        { name: 'Easy finish', duration: `${easyTime} min`, intensity: 'easy', description: 'Slow down and recover while moving.' },
+        { name: 'Build to tempo', duration: `${easyTime} min`, intensity: 'moderate', pace: 'Aerobic (slightly breathless)', description: 'Gradually increase pace to tempo effort.' },
+        { name: 'Tempo effort', duration: `${tempoTime} min`, intensity: 'hard', pace: 'Tempo (comfortably hard)', description: 'Comfortably hard. Sustainable but challenging.' },
+        { name: 'Easy finish', duration: `${easyTime} min`, intensity: 'easy', pace: 'Easy (conversational)', description: 'Slow down and recover while moving.' },
       ]},
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s.' },
       ]},
     ],
@@ -155,19 +155,38 @@ function generateIntervals(duration: number, intensity: WorkoutIntensity): { blo
   ];
   const variation = getRandomElement(variations);
 
+  // Build individual interval steps instead of grouped sets
+  const intervalSteps: WorkoutStep[] = [];
+  for (let i = 0; i < variation.reps; i++) {
+    intervalSteps.push({
+      name: `${variation.name} ${i + 1}/${variation.reps}`,
+      distance: variation.distance,
+      intensity: 'max' as const,
+      pace: 'Anaerobic (max effort)',
+      description: 'Fast but controlled. Focus on form.',
+    });
+    if (i < variation.reps - 1) {
+      intervalSteps.push({
+        name: 'Recovery',
+        duration: variation.rest.includes('min') ? variation.rest : variation.rest.replace('s', ' sec'),
+        intensity: 'recovery' as const,
+        pace: 'Recovery (very slow)',
+        description: 'Easy jog to recover before next set.',
+      });
+    }
+  }
+
   return {
     description: 'VO2max development',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '5 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks.' },
-        { name: 'Strides', sets: 4, distance: '80m', intensity: 'moderate', description: 'Gradual accelerations to prepare for speed work.' },
+        { name: 'Strides', sets: 4, distance: '80m', intensity: 'moderate', pace: 'Tempo (comfortably hard)', description: 'Gradual accelerations to prepare for speed work.' },
       ]},
-      { name: 'Main Set', steps: [
-        { name: variation.name, sets: variation.reps, distance: variation.distance, intensity: 'max', rest: variation.rest, description: 'Fast but controlled. Focus on form.' },
-      ]},
+      { name: 'Main Set', steps: intervalSteps },
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s.' },
       ]},
     ],
@@ -178,13 +197,37 @@ function generateHyroxFunctional(duration: number, intensity: WorkoutIntensity, 
   const weights = getHyroxWeights(gender, category);
   const sets = intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3;
   
-  const exercises: WorkoutStep[] = shuffleArray([
-    { name: 'Farmers Carry', sets, distance: '100m', rest: '90s', intensity: 'hard' as const, description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
-    { name: 'Wall Balls', sets, reps: '20', rest: '60s', intensity: 'hard' as const, description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
-    { name: 'Weighted Lunges', sets, distance: '25m', rest: '60s', intensity: 'hard' as const, description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
-    { name: 'Sled Push', sets: Math.max(2, sets - 1), distance: '25m', rest: '90s', intensity: 'hard' as const, description: `${weights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
-    { name: 'Burpee Broad Jumps', sets: Math.max(2, sets - 1), reps: '15', rest: '60s', intensity: 'hard' as const, description: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
+  const baseExercises = shuffleArray([
+    { name: 'Farmers Carry', distance: '100m', rest: '90s', description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
+    { name: 'Wall Balls', reps: '20', rest: '60s', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+    { name: 'Weighted Lunges', distance: '25m', rest: '60s', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
+    { name: 'Sled Push', distance: '25m', rest: '90s', description: `${weights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
+    { name: 'Burpee Broad Jumps', reps: '15', rest: '60s', description: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
   ]).slice(0, 4);
+
+  // Expand exercises into individual sets
+  const expandedSteps: WorkoutStep[] = [];
+  baseExercises.forEach((exercise, exIdx) => {
+    const exerciseSets = exercise.name === 'Sled Push' || exercise.name === 'Burpee Broad Jumps' ? Math.max(2, sets - 1) : sets;
+    for (let s = 0; s < exerciseSets; s++) {
+      expandedSteps.push({
+        name: `${exercise.name} ${s + 1}/${exerciseSets}`,
+        distance: exercise.distance,
+        reps: exercise.reps,
+        intensity: 'hard' as const,
+        description: exercise.description,
+      });
+      // Add rest after each set except the last set of the last exercise
+      if (s < exerciseSets - 1 || exIdx < baseExercises.length - 1) {
+        expandedSteps.push({
+          name: 'Rest',
+          duration: exercise.rest,
+          intensity: 'recovery' as const,
+          description: 'Catch breath, stay focused for next effort.',
+        });
+      }
+    }
+  });
 
   return {
     description: 'Race-specific functional movements',
@@ -194,7 +237,7 @@ function generateHyroxFunctional(duration: number, intensity: WorkoutIntensity, 
         { name: 'Dynamic mobility', duration: '5 min', intensity: 'recovery', description: 'Hip circles, arm circles, leg swings.' },
         { name: 'Movement prep', duration: '5 min', intensity: 'easy', description: '10 air squats, 10 lunges, 10 push-ups.' },
       ]},
-      { name: 'Main Set', steps: exercises },
+      { name: 'Main Set', steps: expandedSteps },
       { name: 'Cool-down', steps: [
         { name: 'Easy walk', duration: '5 min', intensity: 'recovery', description: 'Gradually lower heart rate.' },
         { name: 'Foam rolling', duration: '5 min', intensity: 'recovery', description: 'Quads, hamstrings, calves, back.' },

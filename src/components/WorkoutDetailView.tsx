@@ -126,6 +126,8 @@ export const stepNameMap: Record<string, string> = {
   'Walk': 'step.walk',
   'Hydrate & refuel': 'step.hydrateRefuel',
   'Light stretching': 'step.lightStretching',
+  'Strides': 'step.strides',
+  'Easy walk': 'step.easyWalk',
 };
 
 // Map block names to translation keys
@@ -379,6 +381,22 @@ export const descriptionTextMap: Record<string, string> = {
   'Move slowly through each position. Feel spine release.': 'stepDesc.moveSlowly',
   'Gentle movements, focus on range of motion.': 'stepDesc.gentleMovements',
   'Empty bar or light weight to prime the movement.': 'stepDesc.emptyBar',
+  // Generated workout descriptions
+  'Light activity to raise heart rate.': 'stepDesc.lightActivityHR',
+  'Hip circles, arm circles, leg swings.': 'stepDesc.hipCirclesArmCircles',
+  '10 air squats, 10 lunges, 10 push-ups.': 'stepDesc.movementPrepDetail',
+  'Gradually lower heart rate.': 'stepDesc.lowerHRGradually',
+  'Hold each stretch 30s.': 'stepDesc.holdStretch30s',
+  'Fast but controlled. Focus on form.': 'stepDesc.fastControlledForm',
+  'Gradual accelerations to prepare for speed work.': 'stepDesc.gradualAccelerations',
+  'Leg swings, high knees, butt kicks.': 'stepDesc.legSwingsHighKnees',
+  'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.maintainRhythmBurpee',
+  'Target muscles for session.': 'stepDesc.targetMusclesSession',
+  'Light sets of main movements.': 'stepDesc.lightSetsMainMovements',
+  'Hold each stretch 30-60s.': 'stepDesc.holdStretch3060s',
+  'Row, bike, or jump rope.': 'stepDesc.rowBikeJumpRope',
+  'Strides': 'step.strides',
+  'Easy walk': 'step.easyWalk',
 };
 
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {

@@ -429,32 +429,23 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       const parts: string[] = [];
       parts.push(translateStepName(step.name, t));
       const isAmrapStep = step.name.trim().toLowerCase().startsWith('amrap');
-      const hasReps = Boolean(step.reps);
-      const isMultiSet = Boolean(step.roundTotal) && hasReps && !step.parentName?.startsWith('Repeat cycle');
-      if (isMultiSet) {
-        const repsText = formatReps(step.reps!, t);
-        parts.push(
-          t('workout.setsOfReps', {
-            sets: step.roundTotal,
-            reps: repsText,
-          })
-        );
-      } else {
-        if (step.round && step.roundTotal && !step.parentName?.startsWith('Repeat cycle')) {
-          parts.push(`${step.round}/${step.roundTotal}`);
+      
+      // Announce repetition if this is a multi-set step (e.g. "repetition 2 of 3")
+      if (step.round && step.roundTotal && !step.parentName?.startsWith('Repeat cycle')) {
+        parts.push(t('workout.repetitionOf', { current: step.round, total: step.roundTotal }));
+      }
+      
+      if (step.durationSec && !isAmrapStep) {
+        const mins = Math.round(step.durationSec / 60);
+        if (mins >= 1) {
+          parts.push(`${mins} ${t('workout.min')}`);
+        } else {
+          parts.push(`${step.durationSec} s`);
         }
-        if (step.durationSec && !isAmrapStep) {
-          const mins = Math.round(step.durationSec / 60);
-          if (mins >= 1) {
-            parts.push(`${mins} ${t('workout.min')}`);
-          } else {
-            parts.push(`${step.durationSec} s`);
-          }
-        } else if (step.reps) {
-          parts.push(formatReps(step.reps, t));
-        } else if (step.distance) {
-          parts.push(step.distance);
-        }
+      } else if (step.reps) {
+        parts.push(formatReps(step.reps, t));
+      } else if (step.distance) {
+        parts.push(step.distance);
       }
       if (step.pace) {
         const paceLabel = getPaceLabel(step.pace, t);
@@ -653,10 +644,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const formatRepLabel = (step?: PlayerStep) => {
     if (!step) return '';
     const pieces: string[] = [];
-    // Show "Repetition X out of Y" for steps with round/roundTotal
-    if (step.round && step.roundTotal) {
-      pieces.push(t('workout.repetitionOf', { current: step.round, total: step.roundTotal }));
-    }
+    // Don't show "Repetition X out of Y" in text - we show it as badges in UI
     // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps
     if (!step.round && step.roundTotal && step.reps && !step.parentName?.startsWith('Repeat cycle')) {
       const repsText = formatReps(step.reps, t).trim();
@@ -876,9 +864,15 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                 <p className="text-xs uppercase text-muted-foreground tracking-wide mb-1">{t('workout.paused')}</p>
               )}
               {currentStep.round && currentStep.roundTotal && (
-                <p className="text-xs uppercase text-primary tracking-wide mb-1 font-semibold">
-                  {t('workout.repetitionOf', { current: currentStep.round, total: currentStep.roundTotal })}
-                </p>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="h-8 w-8 rounded-full bg-primary/20 border border-primary/40 text-primary text-sm font-bold flex items-center justify-center">
+                    {currentStep.round}
+                  </span>
+                  <span className="text-sm text-muted-foreground">/</span>
+                  <span className="h-8 w-8 rounded-full bg-secondary border border-border text-muted-foreground text-sm font-medium flex items-center justify-center">
+                    {currentStep.roundTotal}
+                  </span>
+                </div>
               )}
               <div className="flex items-center gap-2 text-5xl font-bold text-foreground">
                 <Timer className="w-8 h-8 text-primary" />
@@ -889,9 +883,15 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           ) : (
             <>
               {currentStep.round && currentStep.roundTotal && (
-                <p className="text-xs uppercase text-primary tracking-wide mb-1 font-semibold">
-                  {t('workout.repetitionOf', { current: currentStep.round, total: currentStep.roundTotal })}
-                </p>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary/50 text-primary text-lg font-bold flex items-center justify-center">
+                    {currentStep.round}
+                  </span>
+                  <span className="text-lg text-muted-foreground font-medium">/</span>
+                  <span className="h-10 w-10 rounded-full bg-secondary border-2 border-border text-muted-foreground text-lg font-medium flex items-center justify-center">
+                    {currentStep.roundTotal}
+                  </span>
+                </div>
               )}
               <div className="flex items-center gap-2 text-3xl font-semibold text-foreground">
                 <Check className="w-7 h-7 text-primary" />

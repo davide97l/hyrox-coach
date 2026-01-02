@@ -223,6 +223,12 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.tapDone': 'Tap Done when finished',
     'workout.timeRemaining': 'Time remaining',
     'workout.withRest': 'with rest {rest}',
+    'workout.restNow': 'Rest now',
+    'workout.restTime': 'Rest',
+    'workout.restRemaining': 'Rest remaining',
+    'workout.tapToSkipRest': 'Tap to skip rest',
+    'workout.skipRest': 'Skip Rest',
+    'workout.repetitionOf': 'Repetition {current} out of {total}',
     
     // Intensity
     'intensity.low': 'Low',
@@ -872,6 +878,12 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.tapDone': '完成后点击“完成”',
     'workout.timeRemaining': '剩余时间',
     'workout.withRest': '休息 {rest}',
+    'workout.restNow': '现在休息',
+    'workout.restTime': '休息',
+    'workout.restRemaining': '剩余休息时间',
+    'workout.tapToSkipRest': '点击跳过休息',
+    'workout.skipRest': '跳过休息',
+    'workout.repetitionOf': '第 {current} 组 / 共 {total} 组',
     
     // Intensity
     'intensity.low': '低',

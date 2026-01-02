@@ -23,7 +23,8 @@ interface PlayerStep {
   durationSec: number | null;
   reps?: string;
   distance?: string;
-  rest?: string;
+  restSec?: number; // rest duration in seconds for countdown
+  restLabel?: string; // original rest label for display
   note?: string;
   description?: string;
   amrapStations?: { name: string; detail?: string }[];
@@ -33,6 +34,16 @@ interface PlayerStep {
   roundTotal?: number;
   parentName?: string;
 }
+
+const parseRestToSeconds = (rest?: string): number | null => {
+  if (!rest) return null;
+  const lower = rest.toLowerCase();
+  const match = lower.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return null;
+  const value = parseFloat(match[1]);
+  if (lower.includes('min')) return Math.round(value * 60);
+  return Math.round(value); // assume seconds
+};
 
 const formatRestForSpeech = (rest: string, language: string) => {
   const lower = rest.toLowerCase();
@@ -234,6 +245,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
     data: WorkoutStep | Exercise,
     meta: { blockName?: string; round?: number; roundTotal?: number; parentName?: string }
   ) => {
+    const restValue = (data as WorkoutStep).rest;
     steps.push({
       id: `${meta.blockName || 'block'}-${steps.length}`,
       name: data.name,
@@ -241,7 +253,8 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       durationSec: parseDurationToSeconds((data as WorkoutStep).duration ?? (data as Exercise).duration ?? null),
       reps: (data as WorkoutStep).reps ?? (data as Exercise).reps,
       distance: (data as WorkoutStep).distance,
-      rest: (data as WorkoutStep).rest,
+      restSec: parseRestToSeconds(restValue),
+      restLabel: restValue,
       note: (data as WorkoutStep).notes ?? (data as Exercise).notes,
       description: (data as WorkoutStep).description,
       amrapStations: (data as any).amrapStations,
@@ -311,10 +324,12 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
             }
           }
         } else {
+          // Expand steps with sets into individual sequential steps (e.g., 2 × 15 reps → 2 separate steps)
           const repeats = step.sets && (step.reps || step.distance || step.duration) ? step.sets : 1;
           if (repeats > 1) {
-            // Push a single step that represents the set group (shows total sets)
-            pushStep(step, { blockName: block.name, roundTotal: repeats });
+            for (let rep = 0; rep < repeats; rep++) {
+              pushStep(step, { blockName: block.name, round: rep + 1, roundTotal: repeats });
+            }
           } else {
             pushStep(step, { blockName: block.name });
           }
@@ -323,10 +338,12 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
     });
   } else if (workout.exercises && workout.exercises.length > 0) {
     workout.exercises.forEach((exercise) => {
+      // Expand exercises with sets into individual sequential steps
       const repeats = exercise.sets && (exercise.reps || exercise.duration) ? exercise.sets : 1;
       if (repeats > 1) {
-        // Represent the exercise as a single grouped step showing the total number of sets
-        pushStep(exercise, { roundTotal: repeats });
+        for (let rep = 0; rep < repeats; rep++) {
+          pushStep(exercise, { round: rep + 1, roundTotal: repeats });
+        }
       } else {
         pushStep(exercise, {});
       }
@@ -355,7 +372,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const [remaining, setRemaining] = useState<number>(steps[0]?.durationSec ?? 0);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [isResting, setIsResting] = useState(false);
+  const [restRemaining, setRestRemaining] = useState(0);
   const countdownAnnounced = useRef<Set<number>>(new Set());
+  const restCountdownAnnounced = useRef<Set<number>>(new Set());
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   const currentStep = steps[currentIndex];
@@ -444,8 +464,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           parts.push(`${t('workout.paceLabel')}, ${paceValue}`);
         }
       }
-      if (step.rest) {
-        const translatedRest = translateString(step.rest, t);
+      if (step.restLabel) {
+        const translatedRest = translateString(step.restLabel, t);
         const restSpoken = formatRestForSpeech(translatedRest, language);
         parts.push(t('workout.withRest', { rest: restSpoken }));
       }
@@ -458,7 +478,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   useEffect(() => {
     if (!currentStep) return;
     countdownAnnounced.current.clear();
+    restCountdownAnnounced.current.clear();
     setRemaining(currentStep.durationSec ?? 0);
+    setIsResting(false);
+    setRestRemaining(0);
     if (lastAnnouncedStep.current !== currentStep.id) {
       announceStep(currentStep);
       lastAnnouncedStep.current = currentStep.id;
@@ -478,8 +501,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     });
   }, [steps.length, speak, t]);
 
+  // Main step timer effect
   useEffect(() => {
-    if (!currentStep || !currentStep.durationSec || isPaused || finished) return;
+    if (!currentStep || !currentStep.durationSec || isPaused || finished || isResting) return;
     const interval = setInterval(() => {
       setRemaining((prev) => {
         const nextVal = prev - 1;
@@ -490,6 +514,38 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
         }
         if (nextVal <= 0) {
           clearInterval(interval);
+          // Check if there's rest to do
+          if (currentStep.restSec && currentStep.restSec > 0) {
+            setIsResting(true);
+            setRestRemaining(currentStep.restSec);
+            restCountdownAnnounced.current.clear();
+            speak(t('workout.restNow'));
+          } else {
+            advanceStep();
+          }
+          return 0;
+        }
+        return safeNext;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [advanceStep, currentStep, finished, isPaused, isResting, speak, t]);
+
+  // Rest timer effect
+  useEffect(() => {
+    if (!isResting || isPaused || finished) return;
+    const interval = setInterval(() => {
+      setRestRemaining((prev) => {
+        const nextVal = prev - 1;
+        const safeNext = Math.max(nextVal, 0);
+        if (safeNext <= 5 && safeNext > 0 && !restCountdownAnnounced.current.has(safeNext)) {
+          restCountdownAnnounced.current.add(safeNext);
+          speak(`${safeNext}`);
+        }
+        if (nextVal <= 0) {
+          clearInterval(interval);
+          setIsResting(false);
           advanceStep();
           return 0;
         }
@@ -498,11 +554,26 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [advanceStep, currentStep, finished, isPaused, speak]);
+  }, [advanceStep, finished, isPaused, isResting, speak]);
 
   const handleManualNext = () => {
-    setRemaining(0);
-    advanceStep();
+    if (isResting) {
+      // Skip rest and go to next step
+      setIsResting(false);
+      setRestRemaining(0);
+      advanceStep();
+    } else if (currentStep?.restSec && currentStep.restSec > 0) {
+      // Start rest countdown
+      setRemaining(0);
+      setIsResting(true);
+      setRestRemaining(currentStep.restSec);
+      restCountdownAnnounced.current.clear();
+      speak(t('workout.restNow'));
+    } else {
+      // No rest, go to next step
+      setRemaining(0);
+      advanceStep();
+    }
   };
 
   const getGroupingStart = (index: number) => {
@@ -582,17 +653,16 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const formatRepLabel = (step?: PlayerStep) => {
     if (!step) return '';
     const pieces: string[] = [];
+    // Show "Repetition X out of Y" for steps with round/roundTotal
     if (step.round && step.roundTotal) {
-      pieces.push(`${step.round}/${step.roundTotal}`);
+      pieces.push(t('workout.repetitionOf', { current: step.round, total: step.roundTotal }));
     }
-    // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps • rest
+    // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps
     if (!step.round && step.roundTotal && step.reps && !step.parentName?.startsWith('Repeat cycle')) {
       const repsText = formatReps(step.reps, t).trim();
       const withUnit = appendRepUnit(repsText, t);
       pieces.push(`${step.roundTotal} × ${withUnit}`);
-      if (step.rest) {
-        pieces.push(`${t('step.rest')}: ${translateString(step.rest, t)}`);
-      }
+      // Rest will be shown via countdown, not inline label
       return pieces.join(' • ');
     }
     if (step.durationSec) {
@@ -617,8 +687,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     if (step.distance) {
       pieces.push(step.distance);
     }
-    if (step.rest) {
-      pieces.push(`${t('step.rest')}: ${translateString(step.rest, t)}`);
+    // Rest label only shown in "up next" list, not when step is active (rest uses countdown)
+    if (step.restLabel && step.restSec) {
+      pieces.push(`${t('step.rest')}: ${translateString(step.restLabel, t)}`);
     }
     if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {
       pieces.push(t('workout.tapDone'));
@@ -789,10 +860,25 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
         </div>
 
         <div className="flex flex-col items-center justify-center py-4">
-          {currentStep.durationSec ? (
+          {isResting ? (
+            <>
+              <p className="text-xs uppercase text-primary tracking-wide mb-1 font-semibold">{t('workout.restTime')}</p>
+              <div className="flex items-center gap-2 text-5xl font-bold text-primary">
+                <Timer className="w-8 h-8" />
+                <span>{formatClock(restRemaining)}</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">{t('workout.restRemaining')}</p>
+              <p className="text-xs text-muted-foreground mt-2">{t('workout.tapToSkipRest')}</p>
+            </>
+          ) : currentStep.durationSec ? (
             <>
               {isPaused && (
                 <p className="text-xs uppercase text-muted-foreground tracking-wide mb-1">{t('workout.paused')}</p>
+              )}
+              {currentStep.round && currentStep.roundTotal && (
+                <p className="text-xs uppercase text-primary tracking-wide mb-1 font-semibold">
+                  {t('workout.repetitionOf', { current: currentStep.round, total: currentStep.roundTotal })}
+                </p>
               )}
               <div className="flex items-center gap-2 text-5xl font-bold text-foreground">
                 <Timer className="w-8 h-8 text-primary" />
@@ -802,6 +888,11 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
             </>
           ) : (
             <>
+              {currentStep.round && currentStep.roundTotal && (
+                <p className="text-xs uppercase text-primary tracking-wide mb-1 font-semibold">
+                  {t('workout.repetitionOf', { current: currentStep.round, total: currentStep.roundTotal })}
+                </p>
+              )}
               <div className="flex items-center gap-2 text-3xl font-semibold text-foreground">
                 <Check className="w-7 h-7 text-primary" />
                 <span>{translateStepName(currentStep.name, t)}</span>
@@ -852,7 +943,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
             {t('workout.previousStep')}
           </Button>
           <Button size="sm" onClick={handleManualNext}>
-            {currentStep.durationSec ? (
+            {isResting ? (
+              <>
+                {t('workout.skipRest')}
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </>
+            ) : currentStep.durationSec ? (
               <>
                 {t('workout.nextStep')}
                 <ChevronRight className="w-4 h-4 ml-1" />

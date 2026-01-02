@@ -7,6 +7,20 @@
 
 import { isOnline } from '@/lib/network';
 
+const debugModeRawValue = import.meta.env.VITE_DEBUG_MODE;
+
+export const isDebugMode = (): boolean => {
+  if (typeof debugModeRawValue === 'boolean') {
+    return debugModeRawValue;
+  }
+
+  if (typeof debugModeRawValue === 'string') {
+    return ['true', '1', 'yes'].includes(debugModeRawValue.toLowerCase());
+  }
+
+  return false;
+};
+
 export const FEATURES = {
   /**
    * Features that require an active subscription
@@ -56,6 +70,10 @@ export const isPremiumFeature = (feature: string): boolean => {
  * @returns true if the user has access to the feature
  */
 export const hasFeatureAccess = (feature: string, isSubscribed: boolean): boolean => {
+  if (isDebugMode()) {
+    return true;
+  }
+
   // Free features are always accessible
   if (Object.values(FEATURES.FREE).includes(feature as any)) {
     return true;
@@ -92,6 +110,11 @@ export const handlePremiumFeatureAccess = async (
   onPaywall: () => Promise<{ purchasedOrRestored: boolean }>,
   onSuccess: () => void
 ) => {
+  if (isDebugMode()) {
+    onSuccess();
+    return;
+  }
+
   const canAccess = hasFeatureAccess(feature, isPro);
   
   if (!canAccess) {
@@ -201,6 +224,10 @@ export const handleSubscription = async (
   onPaywall: () => Promise<{ purchasedOrRestored: boolean }>,
   onError?: (error: unknown) => void
 ) => {
+  if (isDebugMode()) {
+    return;
+  }
+
   // If already Pro, nothing to do
   if (isPro) return;
 

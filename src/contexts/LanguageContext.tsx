@@ -587,7 +587,7 @@ const translations: Record<Language, Record<string, string>> = {
     'footer.message': 'Built for Hyrox athletes who train with purpose.',
 
     // Generate Workout
-    'generate.title': 'Generate New',
+    'generate.title': 'Generate',
     'generate.selectType': 'What would you like to generate?',
     'generate.workout': 'Workout',
     'generate.configureWorkout': 'Configure Workout',
@@ -612,6 +612,10 @@ const translations: Record<Language, Record<string, string>> = {
     'generate.successDesc': 'Your custom workout has been added to today.',
     'generate.deleted': 'Workout Deleted',
     'generate.deletedDesc': 'The generated workout has been removed.',
+    'generate.deleteConfirmTitle': 'Delete generated workout?',
+    'generate.deleteConfirmDescription': 'This will permanently remove the generated workout from your plan. This action cannot be undone.',
+    'generate.deleteConfirmCancel': 'Cancel',
+    'generate.deleteConfirmConfirm': 'Delete Workout',
     'generate.deleteButton': 'Delete Workout',
     'generate.generatedBadge': 'Generated',
 
@@ -1243,6 +1247,10 @@ const translations: Record<Language, Record<string, string>> = {
     'generate.successDesc': '自定义训练已添加到今天。',
     'generate.deleted': '训练已删除',
     'generate.deletedDesc': '生成的训练已移除。',
+    'generate.deleteConfirmTitle': '删除已生成的训练？',
+    'generate.deleteConfirmDescription': '这将永久从计划中移除该训练。此操作无法撤销。',
+    'generate.deleteConfirmCancel': '取消',
+    'generate.deleteConfirmConfirm': '删除训练',
     'generate.deleteButton': '删除训练',
     'generate.generatedBadge': '已生成',
 

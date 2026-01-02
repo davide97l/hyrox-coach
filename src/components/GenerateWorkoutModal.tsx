@@ -62,21 +62,35 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
 
   if (!open) return null;
 
+  const isConfigure = step === 'configure';
+
+  const backdropClass = isConfigure
+    ? 'fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center'
+    : 'fixed inset-0 z-50 bg-black/60 flex items-center justify-center';
+
+  const modalClass = isConfigure
+    ? 'w-full h-screen sm:h-auto sm:max-h-[90vh] sm:max-w-lg bg-background rounded-t-2xl sm:rounded-2xl p-6 overflow-y-auto'
+    : 'w-full max-w-md sm:max-w-lg bg-background rounded-2xl p-6 overflow-y-auto';
+
+  const modalInitial = isConfigure ? { y: '100%', opacity: 0 } : { opacity: 0, scale: 0.97 };
+  const modalAnimate = isConfigure ? { y: 0, opacity: 1 } : { opacity: 1, scale: 1 };
+  const modalExit = isConfigure ? { y: '100%', opacity: 0 } : { opacity: 0, scale: 0.97 };
+
   return (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center"
+        className={backdropClass}
         onClick={handleClose}
       >
         <motion.div
-          initial={{ y: '100%', opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: '100%', opacity: 0 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="w-full max-w-lg bg-background rounded-t-2xl sm:rounded-2xl p-6 max-h-[90vh] overflow-y-auto"
+          initial={modalInitial}
+          animate={modalAnimate}
+          exit={modalExit}
+          transition={isConfigure ? { type: 'spring', damping: 25, stiffness: 300 } : { type: 'tween', duration: 0.18 }}
+          className={modalClass}
           onClick={(e) => e.stopPropagation()}
         >
           {step === 'select' ? (

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
 import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -865,14 +866,28 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
       {/* Delete button for generated workouts */}
       {isGenerated && onDelete && (
         <div className="pt-4">
-          <Button 
-            variant="outline" 
-            onClick={onDelete} 
-            className="w-full text-destructive border-destructive/30 hover:bg-destructive/10"
-          >
-            <Trash2 className="w-4 h-4 mr-2" />
-            {t('generate.deleteButton')}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="w-full text-destructive border-destructive/30 hover:bg-destructive/10">
+                <Trash2 className="w-4 h-4 mr-2" />
+                {t('generate.deleteButton')}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t('generate.deleteConfirmTitle')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t('generate.deleteConfirmDescription')}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t('generate.deleteConfirmCancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={onDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  {t('generate.deleteConfirmConfirm')}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       )}
       

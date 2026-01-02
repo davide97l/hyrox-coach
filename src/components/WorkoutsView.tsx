@@ -86,7 +86,6 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
     deleteGeneratedWorkout(activePlan.id, workoutId);
     setGeneratedWorkouts(prev => prev.filter(w => w.id !== workoutId));
     setSelectedWorkout(null);
-    toast({ title: t('generate.deleted'), description: t('generate.deletedDesc') });
   };
 
 

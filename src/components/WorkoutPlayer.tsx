@@ -111,15 +111,28 @@ const parseDurationToSeconds = (duration?: string | number | null): number | nul
   return Math.round(first * (isMinutes ? 60 : 1));
 };
 
-const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string) => {
+interface TranslateStepNameOptions {
+  forVoice?: boolean;
+  setTotal?: number;
+}
+
+const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string, options?: TranslateStepNameOptions) => {
   let value = name.trim();
+  const { forVoice = false, setTotal } = options || {};
   
   // Handle "- SET_LABEL X" suffix for expanded steps
   let setLabelSuffix = '';
   const setMatch = value.match(/ - SET_LABEL (\d+)$/);
   if (setMatch) {
     value = value.replace(/ - SET_LABEL \d+$/, '');
-    setLabelSuffix = ` - ${t('workout.set')} ${setMatch[1]}`;
+    const setNum = parseInt(setMatch[1], 10);
+    if (forVoice && setTotal && setTotal > 1) {
+      // For voice: say "repetition X out of Y"
+      setLabelSuffix = `, ${t('workout.repetitionOf', { current: setNum, total: setTotal })}`;
+    } else {
+      // For display: show "- Set X"
+      setLabelSuffix = ` - ${t('workout.set')} ${setMatch[1]}`;
+    }
   }
   
   if (value.startsWith('AMRAP')) {
@@ -441,12 +454,17 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     (step: PlayerStep | undefined) => {
       if (!step) return;
       const parts: string[] = [];
-      // The step name now includes "- Set X" for expanded steps, so just announce the translated name
-      parts.push(translateStepName(step.name, t));
+      
+      // Check if this is an expanded set step (name contains SET_LABEL)
+      const isExpandedSet = step.name.includes('SET_LABEL');
+      const setTotal = isExpandedSet ? step.roundTotal : undefined;
+      
+      // Translate step name with voice option for "repetition X out of Y"
+      parts.push(translateStepName(step.name, t, { forVoice: true, setTotal }));
       const isAmrapStep = step.name.trim().toLowerCase().startsWith('amrap');
       
       // For repeat cycles (not expanded set steps), still announce repetition separately
-      if (step.round && step.roundTotal && step.parentName?.startsWith('Repeat cycle')) {
+      if (step.round && step.roundTotal && step.parentName?.startsWith('Repeat cycle') && !isExpandedSet) {
         parts.push(t('workout.repetitionOf', { current: step.round, total: step.roundTotal }));
       }
       

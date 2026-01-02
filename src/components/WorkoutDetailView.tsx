@@ -703,6 +703,52 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
   );
 }
 
+// Expand steps with sets/reps and rest into individual sequential steps
+function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string) => string): WorkoutStep[] {
+  const expandedSteps: WorkoutStep[] = [];
+  
+  for (const step of steps) {
+    // Skip circuit steps - they have their own display logic
+    if (step.circuitSteps && step.circuitSteps.length > 0) {
+      expandedSteps.push(step);
+      continue;
+    }
+    
+    // Check if step has sets and rest (needs expansion)
+    const setsCount = step.sets ?? 0;
+    const hasRest = step.rest && step.rest.trim() !== '';
+    
+    if (setsCount > 1 && hasRest) {
+      // Parse rest duration
+      const restSeconds = step.rest?.match(/\d+/)?.[0] || '60';
+      
+      for (let i = 0; i < setsCount; i++) {
+        // Add the exercise step (Set X)
+        expandedSteps.push({
+          ...step,
+          name: `${step.name} - ${t('workout.set')} ${i + 1}`,
+          sets: undefined, // Remove sets since we're showing individual
+          rest: undefined, // Remove rest since we add it as separate step
+        });
+        
+        // Add rest step after each set except the last one
+        if (i < setsCount - 1) {
+          expandedSteps.push({
+            name: t('step.rest'),
+            duration: `${restSeconds}s`,
+            intensity: 'recovery' as const,
+          });
+        }
+      }
+    } else {
+      // Keep step as-is if no expansion needed
+      expandedSteps.push(step);
+    }
+  }
+  
+  return expandedSteps;
+}
+
 function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockIndex: number; t: (key: string) => string }) {
   const blockColors = {
     'Warm-up': 'border-l-yellow-500',
@@ -723,6 +769,9 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
   const borderColor = blockColors[block.name as keyof typeof blockColors] || 'border-l-primary';
   const translatedBlockName = blockNameMap[block.name] ? t(blockNameMap[block.name]) : block.name;
   
+  // Expand steps with sets and rest into individual steps
+  const expandedSteps = expandStepsForDisplay(block.steps, t);
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -736,7 +785,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
       </h3>
       
       <div className="space-y-2">
-        {block.steps.map((step, stepIndex) => (
+        {expandedSteps.map((step, stepIndex) => (
           <StepCard key={stepIndex} step={step} index={stepIndex} t={t} />
         ))}
       </div>

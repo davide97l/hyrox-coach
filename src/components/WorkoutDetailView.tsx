@@ -49,7 +49,7 @@ export const stepNameMap: Record<string, string> = {
   '200m sprints': 'step.sprints200m',
   'Easy start': 'step.easyStart',
   'Aerobic cruise': 'step.aerobicCruise',
-    'jog recovery': 'stepDesc.jogRecoveryGeneric',
+  'jog recovery': 'stepDesc.jogRecoveryGeneric',
   'Progressive finish': 'step.progressiveFinish',
   'Easy running': 'step.easyRunning',
   'Hard surge': 'step.hardSurge',
@@ -760,7 +760,7 @@ const isRestStep = (step?: WorkoutStep) => {
   return lower === 'rest' || lower.startsWith('rest ');
 };
 
-function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: number; t: (key: string) => string; nextStep?: WorkoutStep }) {
+function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string; nextStep?: WorkoutStep }) {
   const appendRepUnit = (text: string) => {
     const unit = t('workout.reps');
     const trimmed = text.trim();
@@ -998,7 +998,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
 }
 
 // Expand steps with sets/reps and rest into individual sequential steps
-function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string) => string): WorkoutStep[] {
+function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string, params?: Record<string, string | number>) => string): WorkoutStep[] {
   const expandedSteps: WorkoutStep[] = [];
   
   for (let si = 0; si < steps.length; si++) {

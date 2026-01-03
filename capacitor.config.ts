@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.hyxpert.app',
   appName: 'HyXpert',
   webDir: 'dist',
-  bundledWebRuntime: false,
   server: {
     androidScheme: 'https',
   },

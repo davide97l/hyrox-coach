@@ -575,7 +575,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const getRestLabelForSource = useCallback(
     (sourceIndex: number, restSec?: number) => {
       const step = steps[sourceIndex];
-      if (step?.rest) return formatRestForSpeech(step.rest, language);
+      if (step?.restLabel) return formatRestForSpeech(step.restLabel, language);
       if (step?.restSec || restSec) {
         const sec = step?.restSec ?? restSec ?? 0;
         return formatRestSecondsToSpeech(sec, language) || `${sec} ${language === 'zh' ? '秒' : 'seconds'}`;

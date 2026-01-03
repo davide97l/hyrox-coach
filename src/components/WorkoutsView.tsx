@@ -78,7 +78,7 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
     const workout = generateCustomWorkout(params, userProfile, activePlan.config.category, activePlan.id);
     saveGeneratedWorkout(workout);
     setGeneratedWorkouts(prev => [...prev, workout]);
-    toast({ title: t('generate.success'), description: t('generate.successDesc') });
+    // toast removed: generation success popup suppressed per user request
   };
 
   const handleDeleteGenerated = (workoutId: string) => {

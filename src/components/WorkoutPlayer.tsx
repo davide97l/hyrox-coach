@@ -136,14 +136,16 @@ const formatRepsForSpeech = (reps: string, t: (key: string, params?: Record<stri
   // Range like '8-12' -> '8 to 12 reps' (localized connector)
   const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
   const connector = language === 'zh' ? '到' : 'to';
+  const unit = t('workout.reps');
+  const unitSep = language === 'zh' ? '' : ' ';
   if (rangeMatch) {
-    return `${rangeMatch[1]} ${connector} ${rangeMatch[2]} ${t('workout.reps')}`;
+    return `${rangeMatch[1]} ${connector} ${rangeMatch[2]}${unitSep}${unit}`;
   }
   // '10 x' -> '10 reps'
   const xMatch = trimmed.match(/^(\d+)\s*x$/i);
-  if (xMatch) return `${xMatch[1]} ${t('workout.reps')}`;
+  if (xMatch) return `${xMatch[1]}${unitSep}${unit}`;
   // plain number or other text - append unit if plain number
-  if (/^\d+$/.test(trimmed)) return `${trimmed} ${t('workout.reps')}`;
+  if (/^\d+$/.test(trimmed)) return `${trimmed}${unitSep}${unit}`;
   return trimmed;
 };
 
@@ -472,6 +474,13 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       }
     });
   }
+
+  // Remove inline rest labels for steps where a rest step will be inserted immediately after
+  steps.forEach((step) => {
+    if (shouldInsertRestAfterStep(step)) {
+      step.restLabel = undefined;
+    }
+  });
 
   return steps;
 };
@@ -839,7 +848,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     }
   };
 
-  const formatRepLabel = (step?: PlayerStep) => {
+  const formatRepLabel = (step?: PlayerStep, hideNextRest?: boolean) => {
     if (!step) return '';
     const pieces: string[] = [];
     // Don't show "Repetition X out of Y" in text - we show it as badges in UI
@@ -874,7 +883,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       pieces.push(step.distance);
     }
     // Rest label only shown in "up next" list, not when step is active (rest uses countdown)
-    if (step.restLabel && step.restSec) {
+    // If hideNextRest is true (the next step is an explicit Rest), omit the rest label here
+    if (!hideNextRest && step.restLabel && step.restSec) {
       pieces.push(`${t('step.rest')}: ${translateString(step.restLabel, t)}`);
     }
     if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {
@@ -1086,7 +1096,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                 </div>
               )}
               <h3 className="font-heading text-2xl text-foreground mb-3 text-center">{translateStepName(currentStep.name, t, { setTotal: currentStep.roundTotal })}</h3>
-              <p className="text-sm text-muted-foreground mt-1">{formatRepLabel(currentStep)}</p>
+              <p className="text-sm text-muted-foreground mt-1">{formatRepLabel(currentStep, !!(nextStep && isRestLikeStep(nextStep)))}</p>
               <div className="flex items-center gap-1 mt-3">
                 <Check className="w-5 h-5 text-primary" />
                 <span className="text-xs text-muted-foreground font-normal">{t('workout.tapDone')}</span>

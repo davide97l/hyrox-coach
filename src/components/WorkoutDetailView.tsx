@@ -49,6 +49,7 @@ export const stepNameMap: Record<string, string> = {
   '200m sprints': 'step.sprints200m',
   'Easy start': 'step.easyStart',
   'Aerobic cruise': 'step.aerobicCruise',
+    'jog recovery': 'stepDesc.jogRecoveryGeneric',
   'Progressive finish': 'step.progressiveFinish',
   'Easy running': 'step.easyRunning',
   'Hard surge': 'step.hardSurge',
@@ -181,16 +182,96 @@ export const paceMap: Record<string, string> = {
 
 export const formatDuration = (duration: string, t: (key: string, params?: Record<string, string | number>) => string) => {
   const trimmed = duration.trim();
-  const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min$/i);
+
+  // Translate any trailing text (e.g., "jog recovery") using the same lookup tables as descriptions
+  const translateTail = (text: string) => {
+    const tail = text.trim();
+    if (!tail) return '';
+
+    const key = descriptionTextMap[tail] || descriptionMap[tail] || noteMap[tail] || stepNameMap[tail];
+    if (key) return t(key);
+
+    const found = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === tail.toLowerCase())
+      || Object.keys(descriptionMap).find((k) => k.toLowerCase() === tail.toLowerCase())
+      || Object.keys(noteMap).find((k) => k.toLowerCase() === tail.toLowerCase())
+      || Object.keys(stepNameMap).find((k) => k.toLowerCase() === tail.toLowerCase());
+    if (found) {
+      return (descriptionTextMap[found] && t(descriptionTextMap[found]))
+        || (descriptionMap[found] && t(descriptionMap[found]))
+        || (noteMap[found] && t(noteMap[found]))
+        || (stepNameMap[found] && t(stepNameMap[found]))
+        || tail;
+    }
+
+    const allKnown = [...Object.keys(descriptionTextMap), ...Object.keys(descriptionMap), ...Object.keys(noteMap), ...Object.keys(stepNameMap)];
+    for (const known of allKnown) {
+      const normKnown = known.trim().toLowerCase();
+      if (!normKnown) continue;
+      const escaped = known.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+      if (wordRegex.test(tail)) {
+        const translated = (descriptionTextMap[known] && t(descriptionTextMap[known]))
+          || (descriptionMap[known] && t(descriptionMap[known]))
+          || (noteMap[known] && t(noteMap[known]))
+          || (stepNameMap[known] && t(stepNameMap[known]));
+        if (translated) {
+          return tail.replace(wordRegex, translated);
+        }
+      }
+    }
+
+    return tail;
+  };
+
+  // Pattern: "2 min jog recovery" -> translate minutes and the tail
+  const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b(.*)$/i);
   if (minuteMatch) {
-    return t('workout.durationMinutes', { n: minuteMatch[1] });
+    const minutes = t('workout.durationMinutes', { n: minuteMatch[1] });
+    const tail = translateTail(minuteMatch[2]);
+    return tail ? `${minutes} ${tail}` : minutes;
   }
-  return trimmed.replace(/\bmin\b/gi, t('workout.min'));
+
+  // Fallback: replace bare "min" and try to translate any tail text
+  const translatedTail = translateTail(trimmed);
+  const withMin = translatedTail.replace(/\bmin\b/gi, t('workout.min'));
+  return withMin;
 };
-export const formatReps = (reps: string, t: (key: string) => string) =>
-  reps
-    .replace(/each leg/gi, t('workout.eachLeg'))
-    .replace(/each arm/gi, t('workout.eachArm'));
+export const formatReps = (reps: string, t: (key: string) => string) => {
+  const trimmed = reps.trim();
+  // Handle patterns like '12 each leg' or '12 each arm' with localized ordering for languages like Chinese
+  const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
+  if (eachLegMatch) {
+    const num = eachLegMatch[1];
+    const eachLeg = t('workout.eachLeg');
+    const unit = t('workout.reps');
+    // If the localized 'each leg' differs from the English phrase, assume non-English ordering is desired
+    if (eachLeg.toLowerCase() !== 'each leg') {
+      return `${eachLeg}${num}${unit}`;
+    }
+    return `${num} ${eachLeg}`;
+  }
+  const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
+  if (eachArmMatch) {
+    const num = eachArmMatch[1];
+    const eachArm = t('workout.eachArm');
+    const unit = t('workout.reps');
+    if (eachArm.toLowerCase() !== 'each arm') {
+      return `${eachArm}${num}${unit}`;
+    }
+    return `${num} ${eachArm}`;
+  }
+
+  return reps.replace(/each leg/gi, t('workout.eachLeg')).replace(/each arm/gi, t('workout.eachArm'));
+};
+
+export const formatRepsWithUnit = (reps: string, t: (key: string) => string) => {
+  const formatted = formatReps(reps, t);
+  const unit = t('workout.reps');
+  // If formatted already includes the unit, return as-is; otherwise append with a space for English and no-space for Chinese
+  if (formatted.includes(unit)) return formatted;
+  const sep = unit.toLowerCase() === 'reps' ? ' ' : '';
+  return `${formatted}${sep}${unit}`;
+};
 
 // Map notes to translation keys
 export const noteMap: Record<string, string> = {
@@ -379,6 +460,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Maintain steady pace, control breathing throughout.': 'stepDesc.maintainSteady',
   'Pull handles down with straight arms. Drive with core and hips.': 'stepDesc.skiErgTechnique',
   'Pull handles down with straight arms.': 'stepDesc.skiErgTechnique',
+  'Pull rope to face, elbows high.': 'stepDesc.facePullShort',
   'Drive through legs, keep arms straight. Stay low, push hard.': 'stepDesc.sledPushTechnique',
   'Hand over hand, pull rope towards you. Lean back, use legs.': 'stepDesc.sledPullTechnique',
   'Drop to floor, chest down. Jump up and forward, repeat.': 'stepDesc.burpeeJump',
@@ -402,11 +484,14 @@ export const descriptionTextMap: Record<string, string> = {
   'Race pace - Drive with legs first, then pull with arms. Return controlled.': 'stepDesc.rowTechnique',
   'Drive with legs first, then pull with arms.': 'stepDesc.rowTechnique',
   'Squat deep, throw ball to target. Catch and repeat fluidly.': 'stepDesc.wallBallTechnique',
+  'Squat deep, throw ball to target.': 'stepDesc.wallBallTechnique',
   'Shake out arms and legs, stay loose.': 'stepDesc.shakeOut',
   'Shake out arms - Shake out arms and legs, stay loose.': 'note.shakeOutArms',
   'Grip heavy weights at sides. Walk tall, shoulders back.': 'stepDesc.farmersCarryTechnique',
+  'Grip heavy weights at sides.': 'stepDesc.farmersCarryTechnique',
   '2x24kg, unbroken if possible': 'stepDesc.farmersCarry2x24kg',
   'Hold weight, step and drop knee. Alternate legs forward.': 'stepDesc.lungeTechnique',
+  'Hold weight, step and drop knee.': 'stepDesc.lungeTechnique',
   'Catch breath, stay focused for next effort.': 'stepDesc.catchBreath',
   'Easy conversational pace, focus on form.': 'stepDesc.easyConversational',
   'Keep effort very light.': 'desc.keepEffortVeryLight',
@@ -418,6 +503,7 @@ export const descriptionTextMap: Record<string, string> = {
   'No structured training. Focus on sleep, nutrition, and hydration.': 'desc.noStructuredTraining',
   'Only if you feel restless': 'desc.onlyIfRestless',
   'Hang from bar, pull chest to bar. Lower with control.': 'stepDesc.pullUpTechnique',
+  'Hang from bar, pull chest to bar.': 'stepDesc.pullUp',
   'Lie flat, press weights up. Keep shoulder blades squeezed.': 'stepDesc.benchPressTechnique',
   'Hinge at hips, pull weight to hip. Keep back flat.': 'stepDesc.rowBentTechnique',
   'Press weight overhead. Lock arms at top, core tight.': 'stepDesc.overheadPressTechnique',
@@ -427,6 +513,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Hinge at hips, lower bar along legs. Keep back straight.': 'stepDesc.rdlTechnique',
   'Step forward, drop back knee. Push through front heel.': 'stepDesc.walkingLungeTechnique',
   'Jump onto box with both feet. Land softly, stand tall.': 'stepDesc.boxJumpTechnique',
+  'Jump onto box with both feet.': 'stepDesc.boxJumpShort',
   'Rise onto toes, pause at top. Lower slowly with control.': 'stepDesc.calfRaiseTechnique',
   'Hold straight line from head to heels. Engage core tight.': 'stepDesc.plankTechnique',
   'Grip bar, drive through heels. Keep bar close, back flat.': 'stepDesc.deadliftTechnique',
@@ -567,15 +654,37 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
 
     const translatePart = (part: string) => {
       const trimmed = part.trim();
+      // Try description/descriptionText/note maps first
       const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
       if (key) return t(key);
-      // Case-insensitive fallback for all maps
+
+      // Case-insensitive fallback for description and note maps
       const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundDesc) return t(descriptionTextMap[foundDesc]);
       const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundDescMap) return t(descriptionMap[foundDescMap]);
       const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundNote) return t(noteMap[foundNote]);
+
+      // Also try matching known step names (e.g., "jog recovery") which may appear as part of a description/rest string
+      const foundStepName = Object.keys(stepNameMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundStepName) return t(stepNameMap[foundStepName]);
+
+      // Try substring matches: if the trimmed text contains a known key, replace that part with its translation
+      const allKnownKeys = [...Object.keys(descriptionTextMap), ...Object.keys(descriptionMap), ...Object.keys(noteMap), ...Object.keys(stepNameMap)];
+      for (const known of allKnownKeys) {
+        const normKnown = known.trim().toLowerCase();
+        if (!normKnown) continue;
+        const escaped = known.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+        if (wordRegex.test(trimmed)) {
+          const translated = (descriptionTextMap[known] && t(descriptionTextMap[known])) || (descriptionMap[known] && t(descriptionMap[known])) || (noteMap[known] && t(noteMap[known])) || (stepNameMap[known] && t(stepNameMap[known]));
+          if (translated) {
+            return trimmed.replace(wordRegex, translated);
+          }
+        }
+      }
+
       return trimmed;
     };
 
@@ -625,7 +734,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           {step.reps && (
             <span className="flex items-center gap-0.5">
               <Dumbbell className="w-2.5 h-2.5" />
-              {formatReps(step.reps, t)} {t('workout.reps')}
+              {formatRepsWithUnit(step.reps, t)}
             </span>
           )}
           {step.pace && (
@@ -645,15 +754,22 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
   );
 }
 
-function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string) => string }) {
+const isRestStep = (step?: WorkoutStep) => {
+  if (!step?.name) return false;
+  const lower = step.name.trim().toLowerCase();
+  return lower === 'rest' || lower.startsWith('rest ');
+};
+
+function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: number; t: (key: string) => string; nextStep?: WorkoutStep }) {
   const appendRepUnit = (text: string) => {
     const unit = t('workout.reps');
     const trimmed = text.trim();
+    const sep = unit.toLowerCase() === 'reps' ? ' ' : '';
     if (/^\d+(\s*-\s*\d+)?$/.test(trimmed)) {
-      return `${trimmed} ${unit}`;
+      return `${trimmed}${sep}${unit}`;
     }
     if (/^\d+\s*x$/i.test(trimmed)) {
-      return `${trimmed.replace(/x$/i, '').trim()} ${unit}`;
+      return `${trimmed.replace(/x$/i, '').trim()}${sep}${unit}`;
     }
     return trimmed;
   };
@@ -710,15 +826,37 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
   const translateDescription = (desc: string) => {
     const translatePart = (part: string) => {
       const trimmed = part.trim();
+      // Try description/descriptionText/note maps first
       const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
       if (key) return t(key);
-      // Case-insensitive fallback for all maps
+
+      // Case-insensitive fallback for description and note maps
       const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundDesc) return t(descriptionTextMap[foundDesc]);
       const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundDescMap) return t(descriptionMap[foundDescMap]);
       const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
       if (foundNote) return t(noteMap[foundNote]);
+
+      // Also try matching known step names (e.g., "jog recovery") which may appear as part of a description/rest string
+      const foundStepName = Object.keys(stepNameMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (foundStepName) return t(stepNameMap[foundStepName]);
+
+      // Try substring matches: if the trimmed text contains a known key, replace that part with its translation
+      const allKnownKeys = [...Object.keys(descriptionTextMap), ...Object.keys(descriptionMap), ...Object.keys(noteMap), ...Object.keys(stepNameMap)];
+      for (const known of allKnownKeys) {
+        const normKnown = known.trim().toLowerCase();
+        if (!normKnown) continue;
+        const escaped = known.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+        if (wordRegex.test(trimmed)) {
+          const translated = (descriptionTextMap[known] && t(descriptionTextMap[known])) || (descriptionMap[known] && t(descriptionMap[known])) || (noteMap[known] && t(noteMap[known])) || (stepNameMap[known] && t(stepNameMap[known]));
+          if (translated) {
+            return trimmed.replace(wordRegex, translated);
+          }
+        }
+      }
+
       return trimmed;
     };
 
@@ -791,6 +929,12 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
                   {step.distance}
                 </span>
               )}
+              {!step.sets && step.reps && (
+                <span className="flex items-center gap-1">
+                  <Dumbbell className="w-3 h-3" />
+                  {appendRepUnit(formatReps(step.reps, t))}
+                </span>
+              )}
               {step.sets && step.reps && (
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
@@ -808,7 +952,7 @@ function StepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (ke
                   @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
                 </span>
               )}
-              {step.rest && (
+              {step.rest && !isRestStep(nextStep) && (
                 <span className="text-muted-foreground/70">
                   {t('step.rest')}: {translateDescription(step.rest)}
                 </span>
@@ -870,8 +1014,12 @@ function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string) => string)
     const hasRest = !!(step.rest && step.rest.trim() !== '');
 
     if (setsCount > 1 && hasRest) {
-      // Parse rest duration
-      const restSeconds = step.rest?.match(/\d+/)?.[0] || '60';
+      // Preserve unit when creating rest steps so "2 min" doesn't become "2s"
+      const restRaw = (step.rest || '').toLowerCase();
+      const numMatch = restRaw.match(/(\d+(?:\.\d+)?)/);
+      const restNum = numMatch ? numMatch[1] : '60';
+      const useMinutes = /min/i.test(restRaw);
+      const durationStr = useMinutes ? `${restNum} min` : `${restNum}s`;
 
       for (let i = 0; i < setsCount; i++) {
         // Add the exercise step (Set X)
@@ -886,7 +1034,7 @@ function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string) => string)
         if (i < setsCount - 1) {
           expandedSteps.push({
             name: t('step.rest'),
-            duration: `${restSeconds}s`,
+            duration: durationStr,
             intensity: 'recovery' as const,
             description: 'Catch breath, stay focused for next effort.',
           });
@@ -938,7 +1086,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
       
       <div className="space-y-2">
         {expandedSteps.map((step, stepIndex) => (
-          <StepCard key={stepIndex} step={step} index={stepIndex} t={t} />
+          <StepCard key={stepIndex} step={step} index={stepIndex} t={t} nextStep={expandedSteps[stepIndex + 1]} />
         ))}
       </div>
     </motion.div>
@@ -969,11 +1117,23 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
 
   const translateDescription = (desc: string) => {
     const value = desc.trim();
-    const key = descriptionMap[value];
+    // Try common description maps first
+    const key = descriptionTextMap[value] || descriptionMap[value] || noteMap[value];
     if (key) return t(key);
-    // case-insensitive fallback for descriptions
-    const found = Object.keys(descriptionMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) return t(descriptionMap[found]);
+    // case-insensitive fallback for descriptions and notes
+    const found = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === value.toLowerCase())
+      || Object.keys(descriptionMap).find((k) => k.toLowerCase() === value.toLowerCase())
+      || Object.keys(noteMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) {
+      return (descriptionTextMap[found] && t(descriptionTextMap[found])) || (descriptionMap[found] && t(descriptionMap[found])) || (noteMap[found] && t(noteMap[found])) || value;
+    }
+
+    // Fallback: if the description contains a known step name (like 'jog recovery'), translate that part
+    const stepFound = Object.keys(stepNameMap).find((k) => value.toLowerCase().includes(k.toLowerCase()));
+    if (stepFound) {
+      return value.replace(new RegExp(stepFound.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'i'), t(stepNameMap[stepFound]));
+    }
+
     return value;
   };
 

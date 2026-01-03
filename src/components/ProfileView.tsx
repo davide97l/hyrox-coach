@@ -10,7 +10,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
-import { useToast } from '@/hooks/use-toast';
+// removed toast notifications: keep import commented out to avoid unused-import churn
+// import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
 import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
@@ -24,7 +25,7 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileViewProps) {
   const { t } = useLanguage();
-  const { toast } = useToast();
+  // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
 
@@ -81,11 +82,12 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
                 () => setOfflineDialogOpen(true),
                 rc.presentPaywall,
                 (error) => {
-                  toast({
-                    title: t('subscription.toastErrorTitle'),
-                    description: getErrorMessage(error, t('subscription.toastErrorDesc')),
-                    variant: 'destructive',
-                  });
+                  // toast suppressed: log error instead
+                  // previously showed a destructive toast with the error message
+                  // toast({ title: t('subscription.toastErrorTitle'), description: getErrorMessage(error, t('subscription.toastErrorDesc')), variant: 'destructive' });
+                  // For debugging only:
+                  // eslint-disable-next-line no-console
+                  console.error('Subscription error:', getErrorMessage(error, t('subscription.toastErrorDesc')));
                 }
               )}
             >

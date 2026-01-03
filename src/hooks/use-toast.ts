@@ -135,27 +135,16 @@ function dispatch(action: Action) {
 type Toast = Omit<ToasterToast, "id">;
 
 function toast({ ...props }: Toast) {
+  // Suppress toasts globally: make toast a no-op that returns a dismissible handle
   const id = genId();
+  const update = (_props: ToasterToast) => {
+    /* no-op */
+  };
+  const dismiss = () => {
+    /* no-op */
+  };
 
-  const update = (props: ToasterToast) =>
-    dispatch({
-      type: "UPDATE_TOAST",
-      toast: { ...props, id },
-    });
-  const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
-
-  dispatch({
-    type: "ADD_TOAST",
-    toast: {
-      ...props,
-      id,
-      open: true,
-      onOpenChange: (open) => {
-        if (!open) dismiss();
-      },
-    },
-  });
-
+  // Do not dispatch any actions; stop showing popups
   return {
     id: id,
     dismiss,
@@ -184,3 +173,17 @@ function useToast() {
 }
 
 export { useToast, toast };
+
+// Attach no-op helper methods to `toast` so callers using `toast.success(...)` etc. won't break.
+;(toast as any).success = (message?: any, opts?: any) => toast({ title: message, ...opts });
+;(toast as any).info = (message?: any, opts?: any) => toast({ title: message, ...opts });
+;(toast as any).warning = (message?: any, opts?: any) => toast({ title: message, ...opts });
+;(toast as any).error = (message?: any, opts?: any) => toast({ title: message, ...opts });
+;(toast as any).message = (message?: any, opts?: any) => toast({ title: message, ...opts });
+;(toast as any).custom = (_jsx?: any, _opts?: any) => {
+  // previously created a custom jsx toast; suppressed now — return a fake id
+  return genId();
+};
+;(toast as any).dismiss = (_id?: string) => {
+  /* no-op */
+};

@@ -12,9 +12,10 @@ import { Calendar as CalendarIcon } from 'lucide-react';
 
 interface CalendarViewProps {
   activePlan: SavedTrainingPlan | null;
+  showTitle?: boolean;
 }
 
-export function CalendarView({ activePlan }: CalendarViewProps) {
+export function CalendarView({ activePlan, showTitle = true }: CalendarViewProps) {
   const { t } = useLanguage();
   const { isPro, presentPaywall } = useRevenueCat();
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
@@ -80,9 +81,11 @@ export function CalendarView({ activePlan }: CalendarViewProps) {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-heading text-2xl text-foreground">
-        {t('plan.title')}
-      </h2>
+      {showTitle && (
+        <h2 className="font-heading text-2xl text-foreground">
+          {t('plan.title')}
+        </h2>
+      )}
 
       {/* Weeks */}
       <div className="space-y-4">

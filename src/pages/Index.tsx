@@ -6,7 +6,6 @@ import { BottomNav, TabType } from '@/components/BottomNav';
 import { ProfileView } from '@/components/ProfileView';
 import { PlansView } from '@/components/PlansView';
 import { WorkoutsView } from '@/components/WorkoutsView';
-import { CalendarView } from '@/components/CalendarView';
 import { generateTrainingPlan } from '@/lib/generatePlan';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
@@ -244,11 +243,6 @@ const Index = () => {
           {activeTab === 'workouts' && (
             <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <WorkoutsView activePlan={activePlan} userProfile={profile} />
-            </motion.div>
-          )}
-          {activeTab === 'calendar' && (
-            <motion.div key="calendar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <CalendarView activePlan={activePlan} />
             </motion.div>
           )}
         </AnimatePresence>

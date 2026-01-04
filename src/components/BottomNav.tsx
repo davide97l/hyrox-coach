@@ -1,7 +1,7 @@
 import { User, ClipboardList, Dumbbell, Calendar } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export type TabType = 'profile' | 'plans' | 'workouts' | 'calendar';
+export type TabType = 'profile' | 'plans' | 'workouts';
 
 interface BottomNavProps {
   activeTab: TabType;
@@ -13,7 +13,6 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
 
   const tabs: { id: TabType; icon: React.ReactNode; label: string }[] = [
     { id: 'workouts', icon: <Dumbbell className="w-5 h-5" />, label: t('nav.workouts') },
-    { id: 'calendar', icon: <Calendar className="w-5 h-5" />, label: t('nav.calendar') },
     { id: 'plans', icon: <ClipboardList className="w-5 h-5" />, label: t('nav.plans') },
     { id: 'profile', icon: <User className="w-5 h-5" />, label: t('nav.profile') },
   ];

@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { UserProfile, Gender, RunningPBs, HyroxStationTimes } from '@/types/training';
 import { User, Timer, ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { TimePicker } from './TimePicker';
 
 interface OnboardingFormProps {
   onSubmit: (profile: UserProfile) => void;
@@ -156,22 +157,22 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label htmlFor="hyroxOpenPB" className="text-xs text-muted-foreground">{t('form.hyroxOpenPB.short')}</Label>
-                <Input
+                <TimePicker
                   id="hyroxOpenPB"
                   value={hyroxOpenPB}
-                  onChange={(e) => setHyroxOpenPB(e.target.value)}
+                  onChange={setHyroxOpenPB}
                   placeholder="75:30"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.hyroxOpenPB.short')}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="hyroxProPB" className="text-xs text-muted-foreground">{t('form.hyroxProPB.short')}</Label>
-                <Input
+                <TimePicker
                   id="hyroxProPB"
                   value={hyroxProPB}
-                  onChange={(e) => setHyroxProPB(e.target.value)}
+                  onChange={setHyroxProPB}
                   placeholder="65:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.hyroxProPB.short')}
                 />
               </div>
             </div>
@@ -196,32 +197,32 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             <div className="grid grid-cols-3 gap-2">
               <div className="space-y-1">
                 <Label htmlFor="1km" className="text-xs text-muted-foreground">{t('form.runningPBs.1km')}</Label>
-                <Input
+                <TimePicker
                   id="1km"
                   value={oneKmPB}
-                  onChange={(e) => setOneKmPB(e.target.value)}
+                  onChange={setOneKmPB}
                   placeholder="3:45"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.runningPBs.1km')}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="5km" className="text-xs text-muted-foreground">{t('form.runningPBs.5km')}</Label>
-                <Input
+                <TimePicker
                   id="5km"
                   value={fiveKmPB}
-                  onChange={(e) => setFiveKmPB(e.target.value)}
+                  onChange={setFiveKmPB}
                   placeholder="22:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.runningPBs.5km')}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="10km" className="text-xs text-muted-foreground">{t('form.runningPBs.10km')}</Label>
-                <Input
+                <TimePicker
                   id="10km"
                   value={tenKmPB}
-                  onChange={(e) => setTenKmPB(e.target.value)}
+                  onChange={setTenKmPB}
                   placeholder="46:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.runningPBs.10km')}
                 />
               </div>
             </div>
@@ -246,74 +247,74 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.skiErg')}</Label>
-                <Input
+                <TimePicker
                   value={skiErg}
-                  onChange={(e) => setSkiErg(e.target.value)}
+                  onChange={setSkiErg}
                   placeholder="4:30"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.skiErg')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.sledPush')}</Label>
-                <Input
+                <TimePicker
                   value={sledPush}
-                  onChange={(e) => setSledPush(e.target.value)}
+                  onChange={setSledPush}
                   placeholder="2:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.sledPush')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.sledPull')}</Label>
-                <Input
+                <TimePicker
                   value={sledPull}
-                  onChange={(e) => setSledPull(e.target.value)}
+                  onChange={setSledPull}
                   placeholder="2:15"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.sledPull')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.burpeeBroadJump')}</Label>
-                <Input
+                <TimePicker
                   value={burpeeBroadJump}
-                  onChange={(e) => setBurpeeBroadJump(e.target.value)}
+                  onChange={setBurpeeBroadJump}
                   placeholder="5:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.burpeeBroadJump')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.rowing')}</Label>
-                <Input
+                <TimePicker
                   value={rowing}
-                  onChange={(e) => setRowing(e.target.value)}
+                  onChange={setRowing}
                   placeholder="4:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.rowing')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.farmersCarry')}</Label>
-                <Input
+                <TimePicker
                   value={farmersCarry}
-                  onChange={(e) => setFarmersCarry(e.target.value)}
+                  onChange={setFarmersCarry}
                   placeholder="2:30"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.farmersCarry')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.lunges')}</Label>
-                <Input
+                <TimePicker
                   value={lunges}
-                  onChange={(e) => setLunges(e.target.value)}
+                  onChange={setLunges}
                   placeholder="6:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.lunges')}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.wallBalls')}</Label>
-                <Input
+                <TimePicker
                   value={wallBalls}
-                  onChange={(e) => setWallBalls(e.target.value)}
+                  onChange={setWallBalls}
                   placeholder="4:00"
-                  className="h-10 bg-secondary/50 border-border/50 text-sm"
+                  label={t('form.station.wallBalls')}
                 />
               </div>
             </div>

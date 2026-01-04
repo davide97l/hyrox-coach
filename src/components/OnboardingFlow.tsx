@@ -7,7 +7,7 @@ import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { UserProfile, TrainingPlanConfig } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
-import { Flame } from 'lucide-react';
+import { Flame, ChevronLeft } from 'lucide-react';
 
 export type OnboardingStep = 'welcome' | 'profile' | 'plan' | 'paywall';
 
@@ -150,12 +150,24 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <h2 className="font-heading text-3xl text-foreground mb-2">
-                  {t('onboarding.profileTitle')}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {t('onboarding.profileSubtitle')}
-                </p>
+                <div className="flex items-center gap-3 mb-2">
+                  <Button 
+                    variant="secondary" 
+                    size="icon" 
+                    className="h-9 w-9 rounded-xl bg-secondary/50 border border-border/50"
+                    onClick={() => setCurrentStep('welcome')}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </Button>
+                  <div className="flex-1">
+                    <h2 className="font-heading text-3xl text-foreground">
+                      {t('onboarding.profileTitle')}
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                      {t('onboarding.profileSubtitle')}
+                    </p>
+                  </div>
+                </div>
               </motion.div>
 
               <motion.div
@@ -184,12 +196,24 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <h2 className="font-heading text-3xl text-foreground mb-2">
-                  {t('onboarding.planTitle')}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {t('onboarding.planSubtitle')}
-                </p>
+                <div className="flex items-center gap-3 mb-2">
+                  <Button 
+                    variant="secondary" 
+                    size="icon" 
+                    className="h-9 w-9 rounded-xl bg-secondary/50 border border-border/50"
+                    onClick={() => setCurrentStep('profile')}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </Button>
+                  <div className="flex-1">
+                    <h2 className="font-heading text-3xl text-foreground">
+                      {t('onboarding.planTitle')}
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                      {t('onboarding.planSubtitle')}
+                    </p>
+                  </div>
+                </div>
               </motion.div>
 
               <motion.div

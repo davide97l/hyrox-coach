@@ -11,9 +11,10 @@ import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Plus, Calendar, Trash2, Check, Trophy, ChevronDown, Archive } from 'lucide-react';
+import { Plus, Calendar, Trash2, Check, Trophy, ChevronDown, Archive, Play } from 'lucide-react';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CalendarView } from '@/components/CalendarView';
 
 interface PlansViewProps {
   profile: UserProfile;
@@ -40,7 +41,10 @@ export function PlansView({
   const [showCreateForm, setShowCreateForm] = useState(savedPlans.length === 0);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [limitDialogOpen, setLimitDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
   const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+  const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
   const isFirstPlan = savedPlans.length === 0;
 
   const { activePlans, archivedPlans } = useMemo(() => classifyTrainingPlans(savedPlans), [savedPlans]);
@@ -146,6 +150,7 @@ export function PlansView({
                 {/* Active Plans */}
                 {activePlans.map((plan) => {
                   const { progress, daysLeft, isCompleted, isRaceDay } = calculateProgress(plan);
+                  const isExpanded = expandedPlanId === plan.id;
                   
                   return (
                     <motion.div
@@ -157,7 +162,7 @@ export function PlansView({
                           ? 'border-primary ring-2 ring-primary/20' 
                           : 'border-border/50 hover:border-primary/50'
                       }`}
-                      onClick={() => onSelectPlan(plan.id)}
+                      onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
@@ -179,7 +184,7 @@ export function PlansView({
                               {plan.weeks.length} {t('plans.weeksLabel')}
                             </span>
                             <span className="capitalize">
-                              {plan.config.category}
+                              {t(`form.category.${plan.config.category}`)}
                             </span>
                           </div>
                           
@@ -206,18 +211,51 @@ export function PlansView({
                             />
                           </div>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeletePlan(plan.id);
-                          }}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          {activePlanId !== plan.id && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-primary h-8 w-8 flex-shrink-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectPlan(plan.id);
+                              }}
+                              title={t('plans.selectActive')}
+                            >
+                              <Play className="w-4 h-4" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteCandidate(plan.id);
+                              setDeleteDialogOpen(true);
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
+
+                      <AnimatePresence>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="pt-6 border-t border-border/50 mt-4">
+                              <CalendarView activePlan={plan} showTitle={false} />
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </motion.div>
                   );
                 })}
@@ -238,49 +276,86 @@ export function PlansView({
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-3 mt-2">
-                      {archivedPlans.map((plan) => (
-                        <motion.div
-                          key={plan.id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="gradient-card rounded-xl border border-border/50 p-4 shadow-card opacity-75"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h3 className="font-heading text-base text-foreground truncate">{plan.name}</h3>
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-500 text-xs">
-                                  <Check className="w-3 h-3" />
-                                  {t('plans.completed')}
-                                </span>
+                      {archivedPlans.map((plan) => {
+                        const isExpanded = expandedPlanId === plan.id;
+                        return (
+                          <motion.div
+                            key={plan.id}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="gradient-card rounded-xl border border-border/50 p-4 shadow-card opacity-75 cursor-pointer"
+                            onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-heading text-base text-foreground truncate">{plan.name}</h3>
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-500 text-xs">
+                                    <Check className="w-3 h-3" />
+                                    {t('plans.completed')}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    {format(new Date(plan.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(plan.raceDate), 'MMM d, yyyy', { locale: dateLocale })}
+                                  </span>
+                                  <span>
+                                    {plan.weeks.length} {t('plans.weeksLabel')}
+                                  </span>
+                                  <span className="capitalize">
+                                    {t(`form.category.${plan.config.category}`)}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3.5 h-3.5" />
-                                  {format(new Date(plan.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(plan.raceDate), 'MMM d, yyyy', { locale: dateLocale })}
-                                </span>
-                                <span>
-                                  {plan.weeks.length} {t('plans.weeksLabel')}
-                                </span>
-                                <span className="capitalize">
-                                  {plan.config.category}
-                                </span>
+                              <div className="flex items-center gap-1">
+                                {activePlanId !== plan.id && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-muted-foreground hover:text-primary h-8 w-8 flex-shrink-0"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onSelectPlan(plan.id);
+                                    }}
+                                    title={t('plans.selectActive')}
+                                  >
+                                    <Play className="w-4 h-4" />
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteCandidate(plan.id);
+                                    setDeleteDialogOpen(true);
+                                  }}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
                               </div>
                             </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onDeletePlan(plan.id);
-                              }}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </motion.div>
-                      ))}
+
+                            <AnimatePresence>
+                              {isExpanded && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: 'auto', opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  className="overflow-hidden"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="pt-6 border-t border-border/50 mt-4">
+                                    <CalendarView activePlan={plan} showTitle={false} />
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </motion.div>
+                        );
+                      })}
                     </CollapsibleContent>
                   </Collapsible>
                 )}
@@ -300,6 +375,32 @@ export function PlansView({
           <DialogFooter>
             <Button variant="default" onClick={() => setLimitDialogOpen(false)}>
               {t('plans.limitDialogClose')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('plans.deleteConfirmTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('plans.deleteConfirmDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              {t('plans.deleteConfirmCancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deleteCandidate) onDeletePlan(deleteCandidate);
+                setDeleteDialogOpen(false);
+                setDeleteCandidate(null);
+              }}
+              className="ml-2"
+            >
+              {t('plans.deleteConfirmConfirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

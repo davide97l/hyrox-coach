@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { format, addWeeks, differenceInDays, startOfDay, getDay } from 'date-fns';
+import { format, addWeeks, addMonths, differenceInDays, startOfDay, getDay } from 'date-fns';
+import { enUS, zhCN } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -25,7 +26,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   const [weeksUntilRace, setWeeksUntilRace] = useState<string>('6');
   const [raceDate, setRaceDate] = useState<Date | undefined>();
   const [raceLocation, setRaceLocation] = useState<string>('');
-  const [inputMode, setInputMode] = useState<'weeks' | 'date'>('weeks');
+  const [inputMode, setInputMode] = useState<'weeks' | 'date'>('date');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +83,9 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   };
 
   const minDate = addWeeks(startOfDay(new Date()), 3);
-  const maxDate = addWeeks(startOfDay(new Date()), 16);
+  const maxDate = addMonths(startOfDay(new Date()), 4);
+  const { language } = useLanguage();
+  const locale = language === 'zh' ? zhCN : enUS;
 
   // Only allow weekends (Saturday = 6, Sunday = 0)
   const isWeekendDay = (date: Date): boolean => {
@@ -149,21 +152,21 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
         <div className="grid grid-cols-2 gap-2 mb-3">
           <Button
             type="button"
-            variant={inputMode === 'weeks' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setInputMode('weeks')}
-            className="h-9 text-xs sm:text-sm px-2"
-          >
-            {t('form.weeksMode')}
-          </Button>
-          <Button
-            type="button"
             variant={inputMode === 'date' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setInputMode('date')}
             className="h-9 text-xs sm:text-sm px-2"
           >
             {t('form.dateMode')}
+          </Button>
+          <Button
+            type="button"
+            variant={inputMode === 'weeks' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setInputMode('weeks')}
+            className="h-9 text-xs sm:text-sm px-2"
+          >
+            {t('form.weeksMode')}
           </Button>
         </div>
 
@@ -197,7 +200,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
                 )}
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {raceDate ? format(raceDate, "PPP") : t('form.selectRaceDate')}
+                {raceDate ? format(raceDate, "PPP", { locale }) : t('form.selectRaceDate')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">

@@ -1,10 +1,16 @@
+import { useMemo, useState, useEffect, type ChangeEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
-import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2 } from 'lucide-react';
+import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2, Share2, Download, ImageUp, Loader2, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { generateWorkoutShareImage, saveImageToDevice } from '@/lib/shareImage';
+import { extractMainWorkoutSteps, formatWorkoutDate } from '@/lib/shareWorkout';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -596,6 +602,8 @@ export const descriptionTextMap: Record<string, string> = {
   '15 each leg': 'reps.15eachLeg',
 };
 
+
+
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {
   const translateName = (name: string) => {
     // Handle legacy fraction suffixes like " 1/3"
@@ -1097,6 +1105,18 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
   const { t } = useLanguage();
   const config = typeConfig[workout.type];
   const Icon = config.icon;
+  // Share state
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareImage, setShareImage] = useState<string | null>(null);
+  const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
+  const [backgroundFileName, setBackgroundFileName] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'>('topLeft');
+  const [textColor, setTextColor] = useState<'white' | 'black'>('white');
+  const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
+  const [editableTitle, setEditableTitle] = useState('');
+  const [editableDate, setEditableDate] = useState('');
+  const [showEditDialog, setShowEditDialog] = useState(false);
   
   const intensityLabels: Record<string, string> = {
     low: t('intensity.low'),
@@ -1141,36 +1161,145 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
     const key = dayMap[day];
     return key ? t(key) : day;
   };
+
+  // Memoized share data
+  const shareData = useMemo(() => ({
+    dateLabel: formatWorkoutDate(workout, translateDay),
+    title: translateTitle(workout.title),
+    steps: extractMainWorkoutSteps(workout, t),
+  }), [workout, t]);
+
+  // Initialize editable text when share data changes
+  useEffect(() => {
+    if (shareData.title && !editableTitle) {
+      setEditableTitle(shareData.title);
+    }
+    if (shareData.dateLabel && !editableDate) {
+      setEditableDate(shareData.dateLabel);
+    }
+  }, [shareData]);
+
+  // Handle background image upload
+  const handleBackgroundChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setBackgroundFileName('');
+      setBackgroundImage(null);
+      return;
+    }
+    
+    setBackgroundFileName(file.name);
+    
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setBackgroundImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Handle modal open/close with state reset
+  const handleShareModalChange = (open: boolean) => {
+    setShareOpen(open);
+    if (!open) {
+      // Reset all state when closing
+      setShareImage(null);
+      setBackgroundImage(null);
+      setBackgroundFileName('');
+      setIsGenerating(false);
+      setSelectedTemplate('topLeft');
+      setTextColor('white');
+      setFontSize('medium');
+      setEditableTitle('');
+      setEditableDate('');
+      setShowEditDialog(false);
+    }
+  };
+
+  // Auto-generate image when modal opens or settings change
+  useEffect(() => {
+    if (shareOpen && shareData.steps.length > 0 && editableTitle && editableDate) {
+      handleGenerateImage();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareOpen, backgroundImage, selectedTemplate, textColor, fontSize, editableTitle, editableDate]);
+
+  // Generate share image
+  const handleGenerateImage = async () => {
+    if (!shareData.steps.length || !editableTitle || !editableDate) return;
+    
+    setIsGenerating(true);
+    try {
+      const imageDataUrl = await generateWorkoutShareImage({
+        width: 1080,
+        height: 1440,
+        workoutTitle: editableTitle,
+        dateLabel: editableDate,
+        steps: shareData.steps,
+        backgroundImage,
+        logoUrl: '/hyroxpert_logo.jpeg',
+        template: selectedTemplate,
+        textColor: textColor,
+        fontSize: fontSize,
+      });
+      
+      setShareImage(imageDataUrl);
+    } catch (error) {
+      console.error('Failed to generate share image:', error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Save share image to device
+  const handleSaveImage = () => {
+    if (!shareImage) return;
+    saveImageToDevice(shareImage, `hyrox-workout-${Date.now()}.jpg`);
+  };
   
   // Fallback to exercises if no blocks (legacy workouts)
   const hasBlocks = workout.blocks && workout.blocks.length > 0;
   
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onBack}
-          className="shrink-0 h-9 w-9"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-        
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">
-            {translateDay(workout.day)}
-          </p>
-          <h1 className="font-heading text-xl text-foreground truncate">
-            {translateTitle(workout.title)}
-          </h1>
+    <Dialog open={shareOpen} onOpenChange={handleShareModalChange}>
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="shrink-0 h-9 w-9"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider">
+              {translateDay(workout.day)}
+            </p>
+            <h1 className="font-heading text-xl text-foreground truncate">
+              {translateTitle(workout.title)}
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <DialogTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-9 w-9" 
+                disabled={workout.type === 'rest'}
+              >
+                <Share2 className="w-4 h-4" />
+              </Button>
+            </DialogTrigger>
+            <div className={cn('p-2.5 rounded-xl flex-shrink-0', config.bg)}>
+              <Icon className={cn('w-6 h-6', config.color)} />
+            </div>
+          </div>
         </div>
-        
-        <div className={cn('p-2.5 rounded-xl flex-shrink-0', config.bg)}>
-          <Icon className={cn('w-6 h-6', config.color)} />
-        </div>
-      </div>
       
       {/* Meta info */}
       <div className="flex flex-wrap gap-2">
@@ -1270,15 +1399,247 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
         </div>
       )}
       
-      {/* Back button at bottom - only show if showBackButton is true */}
-      {showBackButton && (
-        <div className="pt-6">
-          <Button variant="outline" onClick={onBack} className="w-full">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('workout.back')}
+        {/* Back button at bottom - only show if showBackButton is true */}
+        {showBackButton && (
+          <div className="pt-6">
+            <Button variant="outline" onClick={onBack} className="w-full">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t('workout.back')}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[100dvh] h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <DialogHeader className="px-6 pt-6 pb-4">
+          <DialogTitle className="text-lg">{t('workout.shareTitle')}</DialogTitle>
+        </DialogHeader>
+
+        {/* Main Image Display - Garmin Style */}
+        <div className="relative bg-black flex-1 overflow-y-auto flex items-center justify-center">
+          {isGenerating ? (
+            <div className="w-full flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground">{t('workout.shareGenerating')}</p>
+              </div>
+            </div>
+          ) : shareImage ? (
+            <>
+              <div className="relative w-full h-full flex items-center justify-center">
+                <img 
+                  src={shareImage} 
+                  alt={t('workout.sharePreviewAlt')} 
+                  className="w-full h-full object-contain cursor-pointer" 
+                  onClick={() => setShowEditDialog(true)}
+                />
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 bg-black/60 backdrop-blur-sm rounded-full text-xs text-white/80">
+                  Tap to edit text
+                </div>
+              </div>
+              {showEditDialog && (
+                <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-6" onClick={() => setShowEditDialog(false)}>
+                  <div className="bg-background rounded-lg p-6 space-y-4 w-full max-w-sm max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+                    <h3 className="font-semibold text-lg">Edit Text</h3>
+                    <div className="space-y-3">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Title</Label>
+                        <Input
+                          value={editableTitle}
+                          onChange={(e) => setEditableTitle(e.target.value)}
+                          className="mt-1"
+                          placeholder="Workout title"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Date</Label>
+                        <Input
+                          value={editableDate}
+                          onChange={(e) => setEditableDate(e.target.value)}
+                          className="mt-1"
+                          placeholder="Date"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-2 block">Font Size</Label>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setFontSize('small')}
+                            className={cn(
+                              'flex-1 py-2 rounded-lg border-2 transition-all text-sm font-medium',
+                              fontSize === 'small' ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'
+                            )}
+                          >
+                            Small
+                          </button>
+                          <button
+                            onClick={() => setFontSize('medium')}
+                            className={cn(
+                              'flex-1 py-2 rounded-lg border-2 transition-all text-sm font-medium',
+                              fontSize === 'medium' ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'
+                            )}
+                          >
+                            Medium
+                          </button>
+                          <button
+                            onClick={() => setFontSize('large')}
+                            className={cn(
+                              'flex-1 py-2 rounded-lg border-2 transition-all text-sm font-medium',
+                              fontSize === 'large' ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'
+                            )}
+                          >
+                            Large
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <Button className="w-full" onClick={() => setShowEditDialog(false)}>
+                      Done
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="w-full flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <Share2 className="w-8 h-8 mx-auto text-muted-foreground/50" />
+                <p className="text-sm text-muted-foreground">{t('workout.shareNoSteps')}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Actions - Compact Layout */}
+        <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-2 sm:space-y-3 bg-background flex-shrink-0">
+          {/* Row: Left Column (Color + Upload) + Right (Templates) */}
+          <div className="flex gap-2 w-full">
+            {/* Left Column: Color Toggle + Upload Image */}
+            <div className="flex flex-col gap-2 flex-shrink-0" style={{ width: '70px' }}>
+              {/* Color Toggle Button - Cycles through white/black */}
+              <button
+                onClick={() => setTextColor(prev => prev === 'white' ? 'black' : 'white')}
+                className={cn(
+                  'flex-1 rounded-lg border-2 transition-all flex items-center justify-center gap-1.5 py-2',
+                  'border-primary bg-primary/10'
+                )}
+              >
+                <div className={cn(
+                  'w-3 h-3 rounded-full border',
+                  textColor === 'white' ? 'bg-white border-gray-300' : 'bg-black border-gray-300'
+                )} />
+                <span className="text-[10px] sm:text-xs font-medium">{textColor === 'white' ? 'White' : 'Black'}</span>
+              </button>
+
+              {/* Upload Background Button */}
+              <Input
+                id="share-bg-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleBackgroundChange}
+                className="hidden"
+              />
+              <Label
+                htmlFor="share-bg-upload"
+                className="flex-1 flex flex-col items-center justify-center gap-1 px-2 py-2 border-2 border-border rounded-lg cursor-pointer hover:bg-secondary/50 transition-colors"
+              >
+                <ImageUp className="w-4 h-4" />
+                <span className="text-[10px] text-center leading-tight">
+                  {backgroundFileName ? 'Change' : 'Upload'}
+                </span>
+              </Label>
+            </div>
+
+            {/* Right: Template Selection - Full-width grid */}
+            <div className="flex-1 grid grid-cols-4 gap-1.5 sm:gap-2 min-w-0">
+              <button
+                onClick={() => setSelectedTemplate('topLeft')}
+                className={cn(
+                  'relative w-full aspect-[3/4] rounded-lg border-2 transition-all overflow-hidden',
+                  selectedTemplate === 'topLeft' ? 'border-primary ring-2 ring-primary/20' : 'border-border/50 hover:border-border'
+                )}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-800 flex flex-col items-start justify-start p-1.5">
+                  <div className="text-left w-full">
+                    <div className="text-[5px] font-bold text-white leading-tight">Title</div>
+                    <div className="text-[3px] text-white/60 mt-0.5">Date</div>
+                    <div className="mt-1 space-y-0.5">
+                      <div className="h-0.5 w-8 bg-white/30 rounded" />
+                      <div className="h-0.5 w-6 bg-white/30 rounded" />
+                    </div>
+                  </div>
+                </div>
+              </button>
+              <button
+                onClick={() => setSelectedTemplate('topRight')}
+                className={cn(
+                  'relative w-full aspect-[3/4] rounded-lg border-2 transition-all overflow-hidden',
+                  selectedTemplate === 'topRight' ? 'border-primary ring-2 ring-primary/20' : 'border-border/50 hover:border-border'
+                )}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-800 flex flex-col items-end justify-start p-1.5">
+                  <div className="text-right w-full">
+                    <div className="text-[5px] font-bold text-white leading-tight">Title</div>
+                    <div className="text-[3px] text-white/60 mt-0.5">Date</div>
+                    <div className="mt-1 space-y-0.5 flex flex-col items-end">
+                      <div className="h-0.5 w-8 bg-white/30 rounded" />
+                      <div className="h-0.5 w-6 bg-white/30 rounded" />
+                    </div>
+                  </div>
+                </div>
+              </button>
+              <button
+                onClick={() => setSelectedTemplate('bottomLeft')}
+                className={cn(
+                  'relative w-full aspect-[3/4] rounded-lg border-2 transition-all overflow-hidden',
+                  selectedTemplate === 'bottomLeft' ? 'border-primary ring-2 ring-primary/20' : 'border-border/50 hover:border-border'
+                )}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-800 flex flex-col items-start justify-end p-1.5">
+                  <div className="text-left w-full">
+                    <div className="text-[5px] font-bold text-white leading-tight">Title</div>
+                    <div className="text-[3px] text-white/60 mt-0.5">Date</div>
+                    <div className="mt-1 space-y-0.5">
+                      <div className="h-0.5 w-8 bg-white/30 rounded" />
+                      <div className="h-0.5 w-6 bg-white/30 rounded" />
+                    </div>
+                  </div>
+                </div>
+              </button>
+              <button
+                onClick={() => setSelectedTemplate('bottomRight')}
+                className={cn(
+                  'relative w-full aspect-[3/4] rounded-lg border-2 transition-all overflow-hidden',
+                  selectedTemplate === 'bottomRight' ? 'border-primary ring-2 ring-primary/20' : 'border-border/50 hover:border-border'
+                )}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-800 flex flex-col items-end justify-end p-1.5">
+                  <div className="text-right w-full">
+                    <div className="text-[5px] font-bold text-white leading-tight">Title</div>
+                    <div className="text-[3px] text-white/60 mt-0.5">Date</div>
+                    <div className="mt-1 space-y-0.5 flex flex-col items-end">
+                      <div className="h-0.5 w-8 bg-white/30 rounded" />
+                      <div className="h-0.5 w-6 bg-white/30 rounded" />
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Save Button - Prominent */}
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={handleSaveImage}
+            disabled={!shareImage || isGenerating}
+          >
+            <Download className="w-4 h-4 mr-2" />
+            {t('workout.shareSave')}
           </Button>
         </div>
-      )}
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -64,6 +64,7 @@ export const stepNameMap: Record<string, string> = {
   'Row': 'step.row',
   'Rowing': 'step.rowing',
   'Row intervals': 'step.rowIntervals',
+  'Rowing intervals': 'step.rowIntervals',
   'Sled Push': 'step.sledPush',
   'Sled Pull': 'step.sledPull',
   'Sled Push technique': 'step.sledPushTechnique',
@@ -86,7 +87,10 @@ export const stepNameMap: Record<string, string> = {
   'Dynamic stretching': 'step.dynamicStretching',
   'Activation': 'step.activation',
   'Light cardio': 'step.lightCardio',
+  'Pull-ups': 'step.pullUps',
   'Pull-ups or Lat Pulldown': 'step.pullUps',
+  'Bench Press': 'step.benchPress',
+  'Push-ups or Bench Press': 'step.benchPress',
   'Dumbbell Bench Press': 'step.dumbbellBenchPress',
   'Bent Over Rows': 'step.bentOverRows',
   'Overhead Press': 'step.overheadPress',
@@ -99,7 +103,6 @@ export const stepNameMap: Record<string, string> = {
   'Calf Raises': 'step.calfRaises',
   'Core - Plank': 'step.corePlank',
   'Deadlifts': 'step.deadlifts',
-  'Push-ups or Bench Press': 'step.pushUpsBenchPress',
   'Goblet Squats': 'step.gobletSquats',
   'Kettlebell Swings': 'step.kettlebellSwings',
   'Power Cleans': 'step.powerCleans',
@@ -593,9 +596,6 @@ export const descriptionTextMap: Record<string, string> = {
   '20 min': 'duration.20min',
   '22 min': 'duration.22min',
   '25 min': 'duration.25min',
-  '10 each arm': 'reps.10eachArm',
-  '12 each leg': 'reps.12eachLeg',
-  '15 each leg': 'reps.15eachLeg',
 };
 
 
@@ -621,9 +621,15 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     if (found) return t(stepNameMap[found]) + setSuffix;
 
     // Fallback: normalize and try substring matches to handle variants like "Back Squats:" or "Back Squats (heavy)"
+    // Prioritize longer matches to prevent "Bent Over Rows" matching "Row"
     const normalize = (s: string) => s.trim().replace(/[\u2013\u2014–—:,()]+/g, '').replace(/\s+/g, ' ').toLowerCase();
     const normValue = normalize(value);
-    const substringFound = Object.keys(stepNameMap).find((k) => normalize(k) === normValue || normValue.includes(normalize(k)) || normalize(k).includes(normValue));
+    const candidates = Object.keys(stepNameMap).filter((k) => {
+      const normKey = normalize(k);
+      return normKey === normValue || normValue.includes(normKey) || normKey.includes(normValue);
+    });
+    // Sort by length descending to prefer longer, more specific matches
+    const substringFound = candidates.sort((a, b) => b.length - a.length)[0];
     if (substringFound) return t(stepNameMap[substringFound]) + setSuffix;
 
     return value + setSuffix;
@@ -806,9 +812,15 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
     if (found) return t(stepNameMap[found]) + setSuffix;
 
     // Robust fallback: normalize and try substring matches to handle variants like "Back Squats:" or "Back Squats (heavy)"
+    // Prioritize longer matches to prevent "Bent Over Rows" matching "Row"
     const normalize = (s: string) => s.trim().replace(/[\u2013\u2014–—:,()]+/g, '').replace(/\s+/g, ' ').toLowerCase();
     const normValue = normalize(value);
-    const substringFound = Object.keys(stepNameMap).find((k) => normalize(k) === normValue || normValue.includes(normalize(k)) || normalize(k).includes(normValue));
+    const candidates = Object.keys(stepNameMap).filter((k) => {
+      const normKey = normalize(k);
+      return normKey === normValue || normValue.includes(normKey) || normKey.includes(normValue);
+    });
+    // Sort by length descending to prefer longer, more specific matches
+    const substringFound = candidates.sort((a, b) => b.length - a.length)[0];
     if (substringFound) return t(stepNameMap[substringFound]) + setSuffix;
 
     return value + setSuffix;
@@ -931,6 +943,12 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
                   {step.sets} × {appendRepUnit(formatReps(step.reps, t))}
+                </span>
+              )}
+              {!step.sets && step.reps && (
+                <span className="flex items-center gap-1">
+                  <Dumbbell className="w-3 h-3" />
+                  {appendRepUnit(formatReps(step.reps, t))}
                 </span>
               )}
               {step.sets && !step.reps && step.distance && (
@@ -1162,15 +1180,16 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
             </h1>
           </div>
           
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="h-9 w-9" 
-            disabled={workout.type === 'rest'}
-            onClick={() => setShareOpen(true)}
-          >
-            <Share2 className="w-4 h-4" />
-          </Button>
+          {workout.type !== 'recovery' && workout.type !== 'rest' && (
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="h-9 w-9" 
+              onClick={() => setShareOpen(true)}
+            >
+              <Share2 className="w-4 h-4" />
+            </Button>
+          )}
         </div>
       
       {/* Meta info */}

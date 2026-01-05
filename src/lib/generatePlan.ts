@@ -427,7 +427,7 @@ function buildHyroxWorkout(
         steps: [
           { name: 'Ski Erg intervals', sets: 4, distance: '500m', pace: getSkiPace('hard'), rest: '60s', intensity: 'hard', description: 'Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
-          { name: 'Row intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
+          { name: 'Rowing intervals', sets: 4, distance: '500m', pace: getRowPace('hard'), rest: '60s', intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Active recovery', duration: '3 min', pace: getRunPace('easy'), intensity: 'recovery', description: 'Light movement to recover, keep blood flowing.' },
           { name: 'Wall Balls', sets: 4, reps: '25', rest: '45s', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
           { name: 'Active recovery', duration: '2 min', intensity: 'recovery', description: 'Shake out arms - Shake out arms and legs, stay loose.' },
@@ -446,7 +446,7 @@ function buildHyroxWorkout(
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Race pace effort - Maintain steady pace, control breathing throughout.' },
           { name: 'Ski Erg', distance: '500m', pace: getSkiPace('max'), intensity: 'max', description: 'Race pace - Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
-          { name: 'Row', distance: '500m', pace: getRowPace('max'), intensity: 'max', description: 'Race pace - Drive with legs first, then pull with arms. Return controlled.' },
+          { name: 'Rowing', distance: '500m', pace: getRowPace('max'), intensity: 'max', description: 'Race pace - Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
           { name: 'Burpee Broad Jumps', reps: '40', intensity: 'hard', description: 'Race pace - Drop to floor, chest down. Jump up and forward, repeat.' },
           { name: 'Rest', duration: '2 min', intensity: 'recovery', description: 'Catch breath, stay focused for next effort.' },
@@ -472,7 +472,7 @@ function buildHyroxWorkout(
             circuitSteps: [
               { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard', description: 'Pull handles down with straight arms. Drive with core and hips.' },
               { name: 'Wall Balls', reps: '15', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
-              { name: 'Row', distance: '250m', pace: getRowPace('hard'), intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
+              { name: 'Rowing', distance: '250m', pace: getRowPace('hard'), intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
               { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
               { name: 'Farmers Carry', distance: '50m', intensity: 'hard', description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
               { name: 'Lunges', reps: '20', intensity: 'hard', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
@@ -491,7 +491,7 @@ function buildHyroxWorkout(
           { name: 'Run', distance: '2km', pace: getRunPace('easy'), intensity: 'moderate', description: 'Steady aerobic effort - Easy conversational pace, focus on form.' },
           { name: 'Ski Erg', distance: '1000m', pace: getSkiPace('easy'), intensity: 'moderate', description: 'Pull handles down with straight arms. Drive with core and hips.' },
           { name: 'Run', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Maintain steady pace, control breathing throughout.' },
-          { name: 'Row', distance: '1000m', pace: getRowPace('easy'), intensity: 'moderate', description: 'Drive with legs first, then pull with arms. Return controlled.' },
+          { name: 'Rowing', distance: '1000m', pace: getRowPace('easy'), intensity: 'moderate', description: 'Drive with legs first, then pull with arms. Return controlled.' },
           { name: 'Run', distance: '1km', pace: getRunPace('easy'), intensity: 'moderate', description: 'Easy conversational pace, focus on form.' },
           { name: 'Wall Balls', sets: 2, reps: '30', rest: '60s', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
           { name: 'Farmers Carry', distance: '200m', intensity: 'hard', description: `${weights.farmersCarry}, unbroken if possible - Grip heavy weights at sides. Walk tall, shoulders back.` },
@@ -548,12 +548,12 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', intensity: 'hard', description: 'Full range of motion - Hang from bar, pull chest to bar. Lower with control.' },
-          { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', intensity: 'hard', description: `${gymWeights.benchPress} - Lie flat, press weights up. Keep shoulder blades squeezed.` },
+          { name: 'Pull-ups', sets, reps: '10', rest: '90s', intensity: 'hard', description: 'Full range of motion - Hang from bar, pull chest to bar. Lower with control.' },
+          { name: 'Dumbbell Bench Press', sets, reps: '12', rest: '90s', intensity: 'hard', description: `${gymWeights.benchPress} - Lie flat, press weights up. Keep shoulder blades squeezed.` },
           { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', intensity: 'moderate', description: `${gymWeights.bentOverRow} - Hinge at hips, pull weight to hip. Keep back flat.` },
-          { name: 'Overhead Press', sets: sets - 1, reps: '10-12', rest: '60s', intensity: 'hard', description: `${gymWeights.overheadPress} - Press weight overhead. Lock arms at top, core tight.` },
+          { name: 'Overhead Press', sets: sets - 1, reps: '12', rest: '60s', intensity: 'hard', description: `${gymWeights.overheadPress} - Press weight overhead. Lock arms at top, core tight.` },
           { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', intensity: 'moderate', description: 'Shoulder health - Pull rope to face, elbows high. Squeeze shoulder blades.' },
-          { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s', intensity: 'moderate', description: 'Lower body by bending elbows. Push back up to straight arms.' },
+          { name: 'Tricep Dips', sets: 3, reps: '15', rest: '45s', intensity: 'moderate', description: 'Lower body by bending elbows. Push back up to straight arms.' },
         ],
       };
       break;
@@ -564,8 +564,8 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', intensity: 'hard', description: `${gymWeights.squat} - Bar on upper back. Sit back and down, knees track toes.` },
-          { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', intensity: 'hard', description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs. Keep back straight.` },
+          { name: 'Back Squats', sets, reps: '8', rest: '2 min', intensity: 'hard', description: `${gymWeights.squat} - Bar on upper back. Sit back and down, knees track toes.` },
+          { name: 'Romanian Deadlifts', sets, reps: '10', rest: '90s', intensity: 'hard', description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs. Keep back straight.` },
           { name: 'Walking Lunges', sets: sets - 1, reps: '12 each leg', rest: '60s', intensity: 'moderate', description: `${hyroxWeights.lunges} - Step forward, drop back knee. Push through front heel.` },
           { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', intensity: 'hard', description: 'Step down, explode up - Jump onto box with both feet. Land softly, stand tall.' },
           { name: 'Calf Raises', sets: 4, reps: '15 each leg', rest: '45s', intensity: 'moderate', description: 'Rise onto toes, pause at top. Lower slowly with control.' },
@@ -580,8 +580,8 @@ function buildStrengthWorkout(
       mainBlock = {
         name: 'Main Set',
         steps: [
-          { name: 'Deadlifts', sets, reps: '5-6', rest: '2 min', intensity: 'hard', description: `${gymWeights.deadlift} - Grip bar, drive through heels. Keep bar close, back flat.` },
-          { name: 'Push-ups or Bench Press', sets: sets - 1, reps: '12-15', rest: '60s', intensity: 'moderate', description: `${gymWeights.benchPress} - Lower chest to floor/bar. Push up with arms extended.` },
+          { name: 'Deadlifts', sets, reps: '6', rest: '2 min', intensity: 'hard', description: `${gymWeights.deadlift} - Grip bar, drive through heels. Keep bar close, back flat.` },
+          { name: 'Bench Press', sets: sets - 1, reps: '15', rest: '60s', intensity: 'moderate', description: `${gymWeights.benchPress} - Lower chest to bar. Push up with arms extended.` },
           { name: 'Goblet Squats', sets: sets - 1, reps: '12', rest: '60s', intensity: 'moderate', description: `${gymWeights.gobletSquat} - Hold weight at chest. Squat deep, keep chest up.` },
           { name: 'Kettlebell Swings', sets: 4, reps: '15', rest: '45s', intensity: 'hard', description: `${gymWeights.kettlebellSwing} - Hinge and snap hips forward. Let arms swing naturally.` },
           { name: 'Bent Over Rows', sets: 3, reps: '10', rest: '60s', intensity: 'moderate', description: `${gymWeights.bentOverRow} - Hinge at hips, pull weight to hip. Keep back flat.` },

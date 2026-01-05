@@ -970,24 +970,27 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
             <h2 className="font-heading text-xl text-foreground">{t('workout.workoutComplete')}</h2>
             <Check className="w-10 h-10 text-primary mx-auto" />
             <p className="text-muted-foreground">{t('workout.leave')}</p>
-            <Button className="w-full" onClick={() => setShareOpen(true)}>
-              <Share2 className="w-4 h-4 mr-2" />
-              {t('workout.share')}
-            </Button>
+            {workout.type !== 'recovery' && workout.type !== 'rest' && (
+              <>
+                <Button className="w-full" onClick={() => setShareOpen(true)}>
+                  <Share2 className="w-4 h-4 mr-2" />
+                  {t('workout.share')}
+                </Button>
+                <WorkoutShareModal
+                  workout={workout}
+                  open={shareOpen}
+                  onOpenChange={setShareOpen}
+                  translateTitle={translateTitle}
+                  translateDay={translateDay}
+                />
+              </>
+            )}
             <Button onClick={onExit} className="w-full">
               {t('workout.leave')}
             </Button>
           </div>
         </div>
-
-        {/* Share Modal */}
-        <WorkoutShareModal
-          workout={workout}
-          open={shareOpen}
-          onOpenChange={setShareOpen}
-          translateTitle={translateTitle}
-          translateDay={translateDay}
-        />
+        
       </>
     );
   }

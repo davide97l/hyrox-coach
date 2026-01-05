@@ -4,7 +4,7 @@
  */
 
 import { Workout, WorkoutStep } from '@/types/training';
-import { stepNameMap } from '@/components/WorkoutDetailView';
+import { stepNameMap, paceMap } from '@/components/WorkoutDetailView';
 
 /**
  * Check if a step is a rest/recovery step
@@ -24,20 +24,87 @@ function isRestStep(step: WorkoutStep): boolean {
 /**
  * Format reps string
  */
-function formatReps(reps: string | number, t: (key: string) => string): string {
+function formatReps(reps: string | number, t: (key: string) => string, language?: string): string {
+  // If reps is a string mapping to a step name key, use translation
   if (typeof reps === 'string') {
-    const key = stepNameMap[reps.trim()];
-    return key ? t(key) : reps;
+    const trimmed = reps.trim();
+    const key = stepNameMap[trimmed];
+    if (key) return t(key);
+
+    // Patterns like '12 each leg' or '12 each arm' — localize ordering/words
+    const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
+    if (eachLegMatch) {
+      const num = eachLegMatch[1];
+      const eachLeg = t('workout.eachLeg');
+      const unit = t('workout.reps');
+      if (eachLeg.toLowerCase() !== 'each leg') {
+        const sep = language === 'zh' ? '' : ' ';
+        return `${eachLeg}${num}${sep}${unit}`;
+      }
+      return `${num} ${eachLeg}`;
+    }
+
+    const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
+    if (eachArmMatch) {
+      const num = eachArmMatch[1];
+      const eachArm = t('workout.eachArm');
+      const unit = t('workout.reps');
+      if (eachArm.toLowerCase() !== 'each arm') {
+        const sep = language === 'zh' ? '' : ' ';
+        return `${eachArm}${num}${sep}${unit}`;
+      }
+      return `${num} ${eachArm}`;
+    }
+
+    // If it's purely numeric in string form, append localized "reps/times"
+    if (/^\d+$/.test(trimmed)) {
+      const unit = t('workout.reps');
+      const sep = language === 'zh' ? '' : ' ';
+      return `${trimmed}${sep}${unit}`;
+    }
+
+    // Replace inline English phrases
+    return trimmed.replace(/each leg/gi, t('workout.eachLeg')).replace(/each arm/gi, t('workout.eachArm'));
   }
-  return String(reps);
+
+  // For numeric reps, append localized "reps/times"
+  const unit = t('workout.reps');
+  const sep = language === 'zh' ? '' : ' ';
+  return `${reps}${sep}${unit}`;
+}
+
+/**
+ * Normalize distance strings by ensuring a unit is present.
+ * If the distance is numeric-only (e.g. "250"), append "m" (meters).
+ */
+function formatDistance(distance: string): string {
+  const d = distance.trim();
+  // Already contains a unit like m, km, km/h, etc. — keep as-is
+  if (/\d+\s*(m|km|kmh|km\/h|miles|mi)\b/i.test(d)) return d;
+  // Pure number — assume meters
+  if (/^\d+(?:\.\d+)?$/.test(d)) return `${d}m`;
+  return d;
 }
 
 /**
  * Format duration string
  */
 function formatDuration(duration: string, t: (key: string) => string): string {
-  const key = stepNameMap[duration.trim()];
-  return key ? t(key) : duration;
+  const trimmed = duration.trim();
+  const key = stepNameMap[trimmed];
+  if (key) return t(key);
+
+  // Pattern: "6 min" or "6 min jog" -> translate minutes and keep tail
+  const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b(.*)$/i);
+  if (minuteMatch) {
+    const minutes = minuteMatch[1];
+    const tail = minuteMatch[2] ? minuteMatch[2].trim() : '';
+    const minutesLabel = t('workout.durationMinutes', { n: minutes });
+    return tail ? `${minutesLabel} ${tail}` : minutesLabel;
+  }
+
+  // Fallback: replace bare "min" with localized unit
+  return trimmed.replace(/\bmin\b/gi, t('workout.min'));
 }
 
 /**
@@ -60,7 +127,8 @@ function translateStepName(name: string, t: (key: string) => string): string {
  */
 export function extractMainWorkoutSteps(
   workout: Workout,
-  t: (key: string, params?: Record<string, string | number>) => string
+  t: (key: string, params?: Record<string, string | number>) => string,
+  language?: string
 ): string[] {
   if (workout.type === 'rest') return [];
 
@@ -113,12 +181,25 @@ export function extractMainWorkoutSteps(
   const groups = new Map<string, { name: string; detail: string; count: number }>();
 
   filtered.forEach((step) => {
-    const translatedName = translateStepName(step.name, t);
+    // Determine the display name. For running workouts, prefer pace then intensity.
+    let translatedName = translateStepName(step.name, t);
+    if (workout.type === 'run') {
+      if (step.pace) {
+        translatedName = paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace;
+      } else if (step.intensity) {
+        translatedName = t(`intensity.${step.intensity}`);
+      }
+    }
     
     // Extract detail (distance, reps, or duration)
-    let detail = step.distance?.trim()
-      || (step.reps ? formatReps(step.reps, t) : '')
-      || (step.duration ? formatDuration(step.duration, t) : '');
+    let detail = '';
+    if (step.distance && step.distance.trim().length > 0) {
+      detail = formatDistance(step.distance);
+    } else if (step.reps) {
+      detail = formatReps(step.reps, t, language);
+    } else if (step.duration) {
+      detail = formatDuration(step.duration, t);
+    }
     
     // Remove name from detail if it's already included (e.g., "100m Run" → "100m")
     if (detail && translatedName && detail.toLowerCase().includes(translatedName.toLowerCase())) {

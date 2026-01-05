@@ -48,7 +48,7 @@ export function WorkoutShareModal({
   const shareData = useMemo(() => ({
     dateLabel: formatWorkoutDate(workout, translateDay, language),
     title: translateTitle(workout.title),
-    steps: extractMainWorkoutSteps(workout, t),
+    steps: extractMainWorkoutSteps(workout, t, language),
   }), [workout, t, translateTitle, translateDay, language]);
 
   // Initialize editable text when share data changes OR when modal opens

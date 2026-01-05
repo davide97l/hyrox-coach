@@ -292,12 +292,12 @@ function generateUpperStrength(duration: number, intensity: WorkoutIntensity, ge
   const sets = intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3;
 
   const baseExercises = shuffleArray([
-    { name: 'Pull-ups or Lat Pulldown', sets, reps: '8-12', rest: '90s', intensity: 'hard' as const, description: 'Full range of motion - Hang from bar, pull chest to bar.' },
-    { name: 'Dumbbell Bench Press', sets, reps: '10-12', rest: '90s', intensity: 'hard' as const, description: `${weights.benchPress} - Lie flat, press weights up.` },
+    { name: 'Pull-ups', sets, reps: '10', rest: '90s', intensity: 'hard' as const, description: 'Full range of motion - Hang from bar, pull chest to bar.' },
+    { name: 'Dumbbell Bench Press', sets, reps: '12', rest: '90s', intensity: 'hard' as const, description: `${weights.benchPress} - Lie flat, press weights up.` },
     { name: 'Bent Over Rows', sets, reps: '10 each arm', rest: '60s', intensity: 'moderate' as const, description: `${weights.bentOverRow} - Hinge at hips, pull weight to hip.` },
-    { name: 'Overhead Press', sets: Math.max(2, sets - 1), reps: '10-12', rest: '60s', intensity: 'hard' as const, description: `${weights.overheadPress} - Press weight overhead. Lock arms at top.` },
+    { name: 'Overhead Press', sets: Math.max(2, sets - 1), reps: '12', rest: '60s', intensity: 'hard' as const, description: `${weights.overheadPress} - Press weight overhead. Lock arms at top.` },
     { name: 'Face Pulls', sets: 3, reps: '15', rest: '45s', intensity: 'moderate' as const, description: 'Shoulder health - Pull rope to face, elbows high.' },
-    { name: 'Tricep Dips', sets: 3, reps: '12-15', rest: '45s', intensity: 'moderate' as const, description: 'Lower body by bending elbows. Push back up.' },
+    { name: 'Tricep Dips', sets: 3, reps: '15', rest: '45s', intensity: 'moderate' as const, description: 'Lower body by bending elbows. Push back up.' },
   ]).slice(0, 5);
 
   // Expand exercises into individual sets with explicit rest steps between exercises
@@ -346,8 +346,8 @@ function generateLowerStrength(duration: number, intensity: WorkoutIntensity, ge
   const sets = intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3;
 
   const baseExercises = shuffleArray([
-    { name: 'Back Squats', sets, reps: '6-8', rest: '2 min', intensity: 'hard' as const, description: `${gymWeights.squat} - Bar on upper back. Sit back and down.` },
-    { name: 'Romanian Deadlifts', sets, reps: '8-10', rest: '90s', intensity: 'hard' as const, description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs.` },
+    { name: 'Back Squats', sets, reps: '8', rest: '2 min', intensity: 'hard' as const, description: `${gymWeights.squat} - Bar on upper back. Sit back and down.` },
+    { name: 'Romanian Deadlifts', sets, reps: '10', rest: '90s', intensity: 'hard' as const, description: `${gymWeights.romanianDeadlift} - Hinge at hips, lower bar along legs.` },
     { name: 'Walking Lunges', sets: Math.max(2, sets - 1), reps: '12 each leg', rest: '60s', intensity: 'moderate' as const, description: `${hyroxWeights.lunges} - Step forward, drop back knee.` },
     { name: 'Box Jumps', sets: 3, reps: '8', rest: '60s', intensity: 'hard' as const, description: 'Step down, explode up - Jump onto box with both feet.' },
     { name: 'Calf Raises', sets: 4, reps: '15 each leg', rest: '45s', intensity: 'moderate' as const, description: 'Rise onto toes, pause at top.' },

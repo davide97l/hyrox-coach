@@ -238,6 +238,14 @@ export const formatDuration = (duration: string, t: (key: string, params?: Recor
   };
 
   // Pattern: "2 min jog recovery" -> translate minutes and the tail
+  // Pattern: "90 s/jog recovery" or "90 sec jog recovery" -> translate seconds and the tail
+  const secondMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*(?:s|sec|secs|seconds)\b(.*)$/i);
+  if (secondMatch) {
+    const seconds = t('workout.durationSeconds', { n: secondMatch[1] });
+    const tail = translateTail(secondMatch[2]);
+    return tail ? `${seconds} ${tail}` : seconds;
+  }
+
   const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b(.*)$/i);
   if (minuteMatch) {
     const minutes = t('workout.durationMinutes', { n: minuteMatch[1] });
@@ -532,6 +540,7 @@ export const descriptionTextMap: Record<string, string> = {
   'Hold straight line from head to heels. Engage core tight.': 'stepDesc.plankTechnique',
   'Grip bar, drive through heels. Keep bar close, back flat.': 'stepDesc.deadliftTechnique',
   'Lower chest to floor/bar. Push up with arms extended.': 'stepDesc.pushUpTechnique',
+  'Lower chest to bar. Push up with arms extended.': 'stepDesc.benchPressTechnique',
   'Hold weight at chest. Squat deep, keep chest up.': 'stepDesc.gobletSquatTechnique',
   'Hinge and snap hips forward. Let arms swing naturally.': 'stepDesc.kbSwingTechnique',
   'Pull bar explosively, catch at shoulders. Extend hips fast.': 'stepDesc.powerCleanTechnique',

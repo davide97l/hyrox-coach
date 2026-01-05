@@ -51,17 +51,13 @@ export function WorkoutShareModal({
     steps: extractMainWorkoutSteps(workout, t, language),
   }), [workout, t, translateTitle, translateDay, language]);
 
-  // Initialize editable text when share data changes OR when modal opens
+  // Initialize editable text when modal opens
   useEffect(() => {
-    if (shareData.title && (!editableTitle || open)) {
-      setEditableTitle(shareData.title);
-    }
-    if (shareData.dateLabel && (!editableDate || open)) {
-      setEditableDate(shareData.dateLabel);
-    }
-    if (shareData.steps.length > 0 && (editableSteps.length === 0 || open)) {
-      setEditableSteps([...shareData.steps]);
-    }
+    if (!open) return;
+    
+    setEditableTitle(shareData.title);
+    setEditableDate(shareData.dateLabel);
+    setEditableSteps([...shareData.steps]);
   }, [shareData, open]);
 
   // Handle background image upload
@@ -119,23 +115,19 @@ export function WorkoutShareModal({
     }
   };
 
-  // Auto-generate image when modal opens or settings change (but not on text edits)
+  // Auto-generate image when modal opens or visual settings change
+  // Regenerates after text edits are applied (not during typing)
   useEffect(() => {
-    if (open && editableSteps.length > 0) {
-      handleGenerateImage();
-    }
+    if (!open || editableSteps.length === 0) return;
+    
+    // Skip regeneration while editing
+    if (showEditDialog) return;
+    
+    handleGenerateImage(true); // silent regeneration
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, backgroundImage, selectedTemplate, textColor, fontSize]);
+  }, [open, backgroundImage, selectedTemplate, textColor, fontSize, editableTitle, editableDate, editableSteps, showEditDialog]);
 
-  // Regenerate when editable fields change (after Done is clicked)
-  useEffect(() => {
-    if (open && !showEditDialog && editableSteps.length > 0) {
-      handleGenerateImage(true); // silent regeneration
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editableTitle, editableDate, editableSteps, showEditDialog]);
-
-  // Generate share image
+  // Generate share image with current settings
   const handleGenerateImage = async (silent = false) => {
     // Filter out empty steps
     const validSteps = editableSteps.filter(step => step.trim().length > 0);
@@ -143,6 +135,7 @@ export function WorkoutShareModal({
     if (!silent) {
       setIsGenerating(true);
     }
+    
     try {
       const imageDataUrl = await generateWorkoutShareImage({
         width: 1080,

@@ -1,5 +1,44 @@
-import { UserProfile, Workout, WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types/training';
+import { UserProfile, Workout, WorkoutBlock, WorkoutStep, HyroxCategory, RunningPBs } from '@/types/training';
 import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams } from '@/types/generatedWorkout';
+
+// Training pace calculation (same as generatePlan.ts)
+interface TrainingPaces {
+  recovery: string;
+  easy: string;
+  aerobic: string;
+  tempo: string;
+  threshold: string;
+  anaerobic: string;
+}
+
+function formatPace(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.round(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
+  let baseSeconds: number | undefined;
+  
+  if (pbs.fiveKm) {
+    baseSeconds = pbs.fiveKm / 5;
+  } else if (pbs.tenKm) {
+    baseSeconds = pbs.tenKm / 10;
+  } else if (pbs.oneKm) {
+    baseSeconds = pbs.oneKm * 1.15;
+  }
+  
+  if (!baseSeconds) return null;
+  
+  return {
+    recovery: `${formatPace(baseSeconds * 1.40)}/km`,
+    easy: `${formatPace(baseSeconds * 1.25)}/km`,
+    aerobic: `${formatPace(baseSeconds * 1.15)}/km`,
+    tempo: `${formatPace(baseSeconds * 1.05)}/km`,
+    threshold: `${formatPace(baseSeconds)}/km`,
+    anaerobic: `${formatPace(baseSeconds * 0.90)}/km`,
+  };
+}
 
 // Hyrox weights by category and gender
 function getHyroxWeights(gender: 'male' | 'female', category: HyroxCategory) {
@@ -63,36 +102,37 @@ function shuffleArray<T>(arr: T[]): T[] {
   return result;
 }
 
-function generateEasyRun(duration: number, intensity: WorkoutIntensity): { blocks: WorkoutBlock[]; description: string } {
+function generateEasyRun(duration: number, intensity: WorkoutIntensity, paces: TrainingPaces | null): { blocks: WorkoutBlock[]; description: string; paceGuidance: string } {
   const warmupTime = Math.min(8, Math.round(duration * 0.15));
   const cooldownTime = Math.min(5, Math.round(duration * 0.1));
   const mainTime = duration - warmupTime - cooldownTime;
   
   const variations = [
-    { desc: 'Zone 2 aerobic maintenance', pace: 'Easy (conversational)' },
-    { desc: 'Recovery run to maintain fitness', pace: 'Recovery (very slow)' },
-    { desc: 'Light aerobic session', pace: 'Easy (conversational)' },
+    { desc: 'Zone 2 aerobic maintenance', pace: paces?.easy || 'Easy (conversational)' },
+    { desc: 'Recovery run to maintain fitness', pace: paces?.recovery || 'Recovery (very slow)' },
+    { desc: 'Light aerobic session', pace: paces?.easy || 'Easy (conversational)' },
   ];
   const variation = getRandomElement(variations);
 
   return {
     description: variation.desc,
+    paceGuidance: variation.pace,
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: paces?.easy, description: 'Light jog to warm up muscles and raise heart rate.' },
       ]},
       { name: 'Main Set', steps: [
         { name: 'Steady easy run', duration: `${mainTime} min`, pace: variation.pace, intensity: 'easy', description: 'Keep heart rate in Zone 2. Conversational pace.' },
       ]},
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: paces?.easy, description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.' },
       ]},
     ],
   };
 }
 
-function generateLongRun(duration: number, intensity: WorkoutIntensity): { blocks: WorkoutBlock[]; description: string } {
+function generateLongRun(duration: number, intensity: WorkoutIntensity, paces: TrainingPaces | null): { blocks: WorkoutBlock[]; description: string; paceGuidance: string } {
   const warmupTime = 10;
   const cooldownTime = 10;
   const mainTime = duration - warmupTime - cooldownTime;
@@ -102,25 +142,26 @@ function generateLongRun(duration: number, intensity: WorkoutIntensity): { block
 
   return {
     description: 'Aerobic endurance builder',
+    paceGuidance: paces?.aerobic || 'Aerobic (slightly breathless)',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '3 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.' },
       ]},
       { name: 'Main Set', steps: [
-        { name: 'Easy start', duration: `${startTime} min`, intensity: 'easy', pace: 'Easy (conversational)', description: 'Start conservatively. Save energy for later.' },
-        { name: 'Aerobic cruise', duration: `${cruiseTime} min`, intensity: 'moderate', pace: 'Aerobic (slightly breathless)', description: 'Settle into steady aerobic pace.' },
-        { name: 'Progressive finish', duration: `${progressionTime} min`, intensity: 'hard', pace: 'Tempo (comfortably hard)', description: 'Optional: pick up pace to finish strong.' },
+        { name: 'Easy start', duration: `${startTime} min`, intensity: 'easy', pace: paces?.easy || 'Easy (conversational)', description: 'Start conservatively. Save energy for later.' },
+        { name: 'Aerobic cruise', duration: `${cruiseTime} min`, intensity: 'moderate', pace: paces?.aerobic || 'Aerobic (slightly breathless)', description: 'Settle into steady aerobic pace.' },
+        { name: 'Progressive finish', duration: `${progressionTime} min`, intensity: 'hard', pace: paces?.tempo || 'Tempo (comfortably hard)', description: 'Optional: pick up pace to finish strong.' },
       ]},
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.' },
       ]},
     ],
   };
 }
 
-function generateTempoRun(duration: number, intensity: WorkoutIntensity): { blocks: WorkoutBlock[]; description: string } {
+function generateTempoRun(duration: number, intensity: WorkoutIntensity, paces: TrainingPaces | null): { blocks: WorkoutBlock[]; description: string; paceGuidance: string } {
   const warmupTime = 10;
   const cooldownTime = 10;
   const mainTime = duration - warmupTime - cooldownTime;
@@ -129,25 +170,26 @@ function generateTempoRun(duration: number, intensity: WorkoutIntensity): { bloc
 
   return {
     description: 'Lactate threshold training',
+    paceGuidance: paces?.tempo || 'Tempo (comfortably hard)',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: `${warmupTime} min`, intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '3 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks.' },
       ]},
       { name: 'Main Set', steps: [
-        { name: 'Build to tempo', duration: `${easyTime} min`, intensity: 'moderate', pace: 'Aerobic (slightly breathless)', description: 'Gradually increase pace to tempo effort.' },
-        { name: 'Tempo effort', duration: `${tempoTime} min`, intensity: 'hard', pace: 'Tempo (comfortably hard)', description: 'Comfortably hard. Sustainable but challenging.' },
-        { name: 'Easy finish', duration: `${easyTime} min`, intensity: 'easy', pace: 'Easy (conversational)', description: 'Slow down and recover while moving.' },
+        { name: 'Build to tempo', duration: `${easyTime} min`, intensity: 'moderate', pace: paces?.aerobic || 'Aerobic (slightly breathless)', description: 'Gradually increase pace to tempo effort.' },
+        { name: 'Tempo effort', duration: `${tempoTime} min`, intensity: 'hard', pace: paces?.tempo || 'Tempo (comfortably hard)', description: 'Comfortably hard. Sustainable but challenging.' },
+        { name: 'Easy finish', duration: `${easyTime} min`, intensity: 'easy', pace: paces?.easy || 'Easy (conversational)', description: 'Slow down and recover while moving.' },
       ]},
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: `${cooldownTime} min`, intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s.' },
       ]},
     ],
   };
 }
 
-function generateIntervals(duration: number, intensity: WorkoutIntensity): { blocks: WorkoutBlock[]; description: string } {
+function generateIntervals(duration: number, intensity: WorkoutIntensity, paces: TrainingPaces | null): { blocks: WorkoutBlock[]; description: string; paceGuidance: string } {
   const variations = [
     { name: '400m repeats', distance: '400m', reps: intensity === 'max' ? 8 : intensity === 'high' ? 6 : 4, rest: '90s jog recovery' },
     { name: '800m repeats', distance: '800m', reps: intensity === 'max' ? 5 : intensity === 'high' ? 4 : 3, rest: '2 min jog recovery' },
@@ -162,7 +204,7 @@ function generateIntervals(duration: number, intensity: WorkoutIntensity): { blo
       name: `${variation.name} ${i + 1}/${variation.reps}`,
       distance: variation.distance,
       intensity: 'max' as const,
-      pace: 'Anaerobic (max effort)',
+      pace: paces?.anaerobic || 'Anaerobic (max effort)',
       description: 'Fast but controlled. Focus on form.',
     });
     if (i < variation.reps - 1) {
@@ -170,7 +212,7 @@ function generateIntervals(duration: number, intensity: WorkoutIntensity): { blo
         name: 'Recovery',
         duration: variation.rest.includes('min') ? variation.rest : variation.rest.replace('s', ' sec'),
         intensity: 'recovery' as const,
-        pace: 'Recovery (very slow)',
+        pace: paces?.recovery || 'Recovery (very slow)',
         description: 'Easy jog to recover before next set.',
       });
     }
@@ -178,15 +220,16 @@ function generateIntervals(duration: number, intensity: WorkoutIntensity): { blo
 
   return {
     description: 'VO2max development',
+    paceGuidance: paces?.anaerobic || 'Anaerobic (max effort)',
     blocks: [
       { name: 'Warm-up', steps: [
-        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
+        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Light jog to warm up muscles and raise heart rate.' },
         { name: 'Dynamic stretches', duration: '5 min', intensity: 'recovery', description: 'Leg swings, high knees, butt kicks.' },
-        { name: 'Strides', sets: 4, distance: '80m', intensity: 'moderate', pace: 'Tempo (comfortably hard)', description: 'Gradual accelerations to prepare for speed work.' },
+        { name: 'Strides', sets: 4, distance: '80m', intensity: 'moderate', pace: paces?.tempo || 'Tempo (comfortably hard)', description: 'Gradual accelerations to prepare for speed work.' },
       ]},
       { name: 'Main Set', steps: intervalSteps },
       { name: 'Cool-down', steps: [
-        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
+        { name: 'Easy jog', duration: '10 min', intensity: 'recovery', pace: paces?.recovery || 'Recovery (very slow)', description: 'Gradually slow down to lower heart rate.' },
         { name: 'Static stretching', duration: '5 min', intensity: 'recovery', description: 'Hold each stretch 30s.' },
       ]},
     ],
@@ -411,37 +454,45 @@ export function generateCustomWorkout(
      (profile.hyroxOpenPB || profile.hyroxProPB || 0) < 4500 ? 'intermediate' : 'beginner') 
     : 'intermediate';
 
+  // Calculate training paces from PBs if available
+  const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
+
   let blocks: WorkoutBlock[];
   let title: string;
   let description: string;
   let workoutType: Workout['type'];
+  let paceGuidance: string | undefined;
 
   switch (type) {
     case 'easy-run':
-      const easyRun = generateEasyRun(duration, intensity);
+      const easyRun = generateEasyRun(duration, intensity, trainingPaces);
       blocks = easyRun.blocks;
       description = easyRun.description;
+      paceGuidance = easyRun.paceGuidance;
       title = 'Easy Recovery Run';
       workoutType = 'run';
       break;
     case 'long-run':
-      const longRun = generateLongRun(duration, intensity);
+      const longRun = generateLongRun(duration, intensity, trainingPaces);
       blocks = longRun.blocks;
       description = longRun.description;
+      paceGuidance = longRun.paceGuidance;
       title = 'Long Run';
       workoutType = 'run';
       break;
     case 'tempo':
-      const tempo = generateTempoRun(duration, intensity);
+      const tempo = generateTempoRun(duration, intensity, trainingPaces);
       blocks = tempo.blocks;
       description = tempo.description;
+      paceGuidance = tempo.paceGuidance;
       title = 'Tempo Run';
       workoutType = 'run';
       break;
     case 'intervals':
-      const intervals = generateIntervals(duration, intensity);
+      const intervals = generateIntervals(duration, intensity, trainingPaces);
       blocks = intervals.blocks;
       description = intervals.description;
+      paceGuidance = intervals.paceGuidance;
       title = 'Track Intervals';
       workoutType = 'run';
       break;
@@ -492,6 +543,7 @@ export function generateCustomWorkout(
     description,
     blocks,
     intensity,
+    paceGuidance,
     isGenerated: true,
     planId,
     generatedAt: now,

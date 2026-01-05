@@ -42,6 +42,10 @@ interface PlayerStep {
   parentName?: string;
 }
 
+/**
+ * Determine if a rest period should be inserted after this step
+ * Only for expanded multi-set exercises where we show each set separately
+ */
 const shouldInsertRestAfterStep = (step: PlayerStep) => {
   if (!step.restSec || step.restSec <= 0) return false;
   const name = (step.name || '').trim().toLowerCase();
@@ -54,6 +58,9 @@ const shouldInsertRestAfterStep = (step: PlayerStep) => {
   return false;
 };
 
+/**
+ * Check if a step is a rest/recovery step (explicit rest only, not warmup/mobility)
+ */
 const isRestLikeStep = (step?: PlayerStep) => {
   if (!step) return false;
   const name = (step.name || '').trim().toLowerCase();
@@ -61,6 +68,14 @@ const isRestLikeStep = (step?: PlayerStep) => {
   return name === 'rest' || name.includes('rest ');
 };
 
+/**
+ * Build display steps by expanding rest periods into separate countdown steps
+ * Creates a flat list for the player UI with interleaved work/rest segments
+ * 
+ * @returns displaySteps - Flattened array with rest steps inserted
+ * @returns displayIndexMap - Maps source step index to first display index
+ * @returns displayToSource - Maps display index back to source step and whether it's a rest
+ */
 const buildDisplaySteps = (steps: PlayerStep[]) => {
   const displaySteps: PlayerStep[] = [];
   const displayIndexMap: number[] = [];
@@ -88,6 +103,10 @@ const buildDisplaySteps = (steps: PlayerStep[]) => {
   return { displaySteps, displayIndexMap, displayToSource };
 };
 
+/**
+ * Parse rest duration string to seconds
+ * Handles formats: "90s", "2 min", "1:30"
+ */
 const parseRestToSeconds = (rest?: string): number | null => {
   if (!rest) return null;
   const lower = rest.toLowerCase();
@@ -100,23 +119,35 @@ const parseRestToSeconds = (rest?: string): number | null => {
 
 const formatRestForSpeech = (rest: string, language: string) => {
   const lower = rest.toLowerCase();
-  const match = lower.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return rest;
-  const value = match[1];
-
-  const isMinutes = lower.includes('min');
-
-  const isSeconds = !isMinutes && lower.includes('s');
-
-  if (language === 'zh') {
-    if (isMinutes) return `${value} 分钟`;
-    if (isSeconds) return `${value} 秒`;
-    return `${value} 秒`;
+  // Detect mixed formats like "1:30", "1 min 30s", or "90s"
+  const colonMatch = lower.match(/(\d+):(\d{1,2})/);
+  if (colonMatch) {
+    const mins = parseInt(colonMatch[1], 10);
+    const secs = parseInt(colonMatch[2], 10);
+    return formatRestSecondsToSpeech(mins * 60 + secs, language) || rest;
   }
 
-  if (isMinutes) return `${value} ${Number(value) === 1 ? 'minute' : 'minutes'}`;
-  if (isSeconds) return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
-  return `${value} ${Number(value) === 1 ? 'second' : 'seconds'}`;
+  const minSecMatch = lower.match(/(\d+(?:\.\d+)?)\s*min[^\d]*(\d+)?\s*s?/);
+  if (minSecMatch) {
+    const mins = parseFloat(minSecMatch[1]);
+    const secs = minSecMatch[2] ? parseFloat(minSecMatch[2]) : 0;
+    return formatRestSecondsToSpeech(Math.round(mins * 60 + secs), language) || rest;
+  }
+
+  const secOnlyMatch = lower.match(/(\d+(?:\.\d+)?)\s*s/);
+  if (secOnlyMatch) {
+    const secs = parseFloat(secOnlyMatch[1]);
+    return formatRestSecondsToSpeech(Math.round(secs), language) || rest;
+  }
+
+  const numMatch = lower.match(/(\d+(?:\.\d+)?)/);
+  if (numMatch) {
+    const value = parseFloat(numMatch[1]);
+    // Default to seconds if unit is unknown
+    return formatRestSecondsToSpeech(Math.round(value), language) || rest;
+  }
+
+  return rest;
 };
 
 const formatRestSecondsToSpeech = (seconds: number, language: string) => {
@@ -176,6 +207,10 @@ const chooseVoice = (language: string, voices: SpeechSynthesisVoice[]) => {
   return voices.find((v) => v.default) || voices[0];
 };
 
+/**
+ * Parse workout duration to seconds
+ * Handles numeric minutes and string formats like "10 min", "90s"
+ */
 const parseDurationToSeconds = (duration?: string | number | null): number | null => {
   if (duration === null || duration === undefined) return null;
 
@@ -329,6 +364,11 @@ const translateNote = (note: string, t: (key: string, params?: Record<string, st
   return note;
 };
 
+/**
+ * Build player steps from workout data
+ * Converts workout blocks/exercises into a flat array of PlayerStep objects
+ * Handles circuit expansion, AMRAP formatting, and set expansion
+ */
 const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
   const steps: PlayerStep[] = [];
 
@@ -580,11 +620,14 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const getRestLabelForSource = useCallback(
     (sourceIndex: number, restSec?: number) => {
       const step = steps[sourceIndex];
-      if (step?.restLabel) return formatRestForSpeech(step.restLabel, language);
+      // Prefer numeric duration when available to avoid mis-parsing localized text (e.g., Chinese voice incorrectly rounding 90s to 2 min)
       if (step?.restSec || restSec) {
         const sec = step?.restSec ?? restSec ?? 0;
-        return formatRestSecondsToSpeech(sec, language) || `${sec} ${language === 'zh' ? '秒' : 'seconds'}`;
+        if (sec) {
+          return formatRestSecondsToSpeech(sec, language) || `${sec} ${language === 'zh' ? '秒' : 'seconds'}`;
+        }
       }
+      if (step?.restLabel) return formatRestForSpeech(step.restLabel, language);
       return '';
     },
     [language, steps]
@@ -720,7 +763,11 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     });
   }, [displayIndexMap, displaySteps.length, displayToSource, findRestDisplayIndex, getRestLabelForSource, isResting, speak, steps, t]);
 
-  // Main step timer effect
+  /**
+   * Main step timer effect
+   * Decrements time remaining and handles countdown announcements
+   * Transitions to rest or next step when time expires
+   */
   useEffect(() => {
     if (!currentStep || !currentStep.durationSec || isPaused || finished || isResting || isRestLikeStep(currentStep)) return;
     const interval = setInterval(() => {
@@ -753,7 +800,11 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     return () => clearInterval(interval);
   }, [advanceStep, currentStep, finished, isPaused, isResting, speak, t]);
 
-  // Rest timer effect
+  /**
+   * Rest timer effect
+   * Separate timer for rest periods between exercises
+   * Auto-advances to next step when rest completes
+   */
   useEffect(() => {
     if (!isResting || isPaused || finished) return;
     const interval = setInterval(() => {

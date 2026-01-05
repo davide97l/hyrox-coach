@@ -7,6 +7,15 @@ import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader,
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
+import { 
+  translateStepName, 
+  translateNote, 
+  translateDescription, 
+  translateTitle, 
+  translateDay, 
+  translateIntensity, 
+  getPaceLabel 
+} from '@/lib/translationHelpers';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -600,6 +609,11 @@ export const descriptionTextMap: Record<string, string> = {
 
 
 
+/**
+ * Circuit Step Card Component
+ * Displays individual exercises within a circuit/AMRAP block
+ * Shows name, intensity, duration/reps/distance, pace, and description
+ */
 function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {
   const translateName = (name: string) => {
     // Handle legacy fraction suffixes like " 1/3"
@@ -764,12 +778,20 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
   );
 }
 
+/**
+ * Check if step is a rest/recovery step (explicit rest only)
+ */
 const isRestStep = (step?: WorkoutStep) => {
   if (!step?.name) return false;
   const lower = step.name.trim().toLowerCase();
   return lower === 'rest' || lower.startsWith('rest ');
 };
 
+/**
+ * Step Card Component
+ * Displays a single workout step or circuit block
+ * Handles circuit expansion, set/rep formatting, and translations
+ */
 function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string; nextStep?: WorkoutStep }) {
   const appendRepUnit = (text: string) => {
     const unit = t('workout.reps');
@@ -1007,7 +1029,15 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
   );
 }
 
-// Expand steps with sets/reps and rest into individual sequential steps
+/**
+ * Expand steps with sets and rest into individual sequential steps for display
+ * E.g., "3 × 12 reps Back Squats (rest: 90s)" becomes:
+ * - Back Squats - Set 1 of 3
+ * - Rest (90s)
+ * - Back Squats - Set 2 of 3
+ * - Rest (90s)
+ * - Back Squats - Set 3 of 3
+ */
 function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string, params?: Record<string, string | number>) => string): WorkoutStep[] {
   const expandedSteps: WorkoutStep[] = [];
   
@@ -1059,6 +1089,11 @@ function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string, params?: R
   return expandedSteps;
 }
 
+/**
+ * Block Section Component
+ * Renders a workout block (Warm-up, Main Set, Cool-down, etc.)
+ * with color-coded border and expanded steps
+ */
 function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockIndex: number; t: (key: string) => string }) {
   const blockColors = {
     'Warm-up': 'border-l-yellow-500',
@@ -1153,6 +1188,33 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
     const key = dayMap[day];
     return key ? t(key) : day;
   };
+
+  // For running workouts, surface an effort label (easy, tempo, etc.) instead of a raw pace string
+  const runEffortLabel = useMemo(() => {
+    if (workout.type !== 'run') return null;
+
+    // Prefer explicit pace guidance keys that map to translations
+    if (workout.paceGuidance) {
+      const paceKey = paceMap[workout.paceGuidance];
+      if (paceKey) return t(paceKey);
+    }
+
+    // Fall back to title-based hints for common run workouts
+    const titleEffortMap: Record<string, string> = {
+      'Easy Recovery Run': 'run.easy',
+      'Aerobic Base Run': 'run.aerobic',
+      'Tempo Run': 'run.tempo',
+      'Track Intervals': 'run.anaerobic',
+      'Long Run': 'run.aerobic',
+      'Fartlek Run': 'pace.mixed',
+      'Easy Taper Run': 'run.easy',
+    };
+    const titleKey = titleEffortMap[workout.title];
+    if (titleKey) return t(titleKey);
+
+    // Last resort: use overall intensity label (low/moderate/high/max)
+    return intensityLabels[workout.intensity] || null;
+  }, [t, workout.intensity, workout.paceGuidance, workout.title, workout.type, intensityLabels]);
   
   // Fallback to exercises if no blocks (legacy workouts)
   const hasBlocks = workout.blocks && workout.blocks.length > 0;
@@ -1209,12 +1271,21 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
         )}>
           <span className="text-xs font-medium">{intensityLabels[workout.intensity]} {t('workout.intensity')}</span>
         </div>
-        
-        {workout.paceGuidance && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
-            <Activity className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</span>
-          </div>
+
+        {workout.type === 'run' ? (
+          runEffortLabel && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
+              <Activity className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary">{runEffortLabel}</span>
+            </div>
+          )
+        ) : (
+          workout.paceGuidance && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
+              <Activity className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</span>
+            </div>
+          )
         )}
       </div>
       

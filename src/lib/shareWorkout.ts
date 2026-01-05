@@ -1,121 +1,147 @@
 /**
  * Workout Share Utilities
- * Helper functions for workout share feature
+ * Helper functions for extracting and formatting workout data for share images
  */
 
 import { Workout, WorkoutStep } from '@/types/training';
 import { stepNameMap, paceMap } from '@/components/WorkoutDetailView';
 
+/** Translation function type */
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
+
+/** Exact step names that are considered rest/recovery and should be filtered from share */
+const REST_STEP_NAMES = new Set([
+  'rest',
+  'recovery',
+  'active recovery',
+  'walk',
+  'easy walk',
+]);
+
+/** Prefixes that indicate rest/recovery steps */
+const REST_PREFIXES = ['rest ', 'recovery '];
+
+/** Keywords that indicate warmup/cooldown to filter */
+const WARMUP_COOLDOWN_KEYWORDS = ['stretching', 'stretch', 'foam roll', 'cool-down walk', 'cooldown walk'];
+
 /**
- * Check if a step is a rest/recovery step
+ * Check if a step is a rest/recovery step that should be filtered from share card
  */
 function isRestStep(step: WorkoutStep): boolean {
   if (!step.name) return false;
-  const name = step.name.toLowerCase();
-  return (
-    name.includes('rest') ||
-    name.includes('recovery') ||
-    name.includes('walk') ||
-    name.includes('stretch') ||
-    name.includes('foam roll')
-  );
+  const name = step.name.trim().toLowerCase();
+  
+  // Exact matches
+  if (REST_STEP_NAMES.has(name)) return true;
+  
+  // Prefix matches (but allow "Recovery run")
+  for (const prefix of REST_PREFIXES) {
+    if (name.startsWith(prefix) && !name.includes('run')) return true;
+  }
+  
+  // Keyword matches for warmup/cooldown
+  for (const keyword of WARMUP_COOLDOWN_KEYWORDS) {
+    if (name.includes(keyword)) return true;
+  }
+  
+  return false;
 }
 
 /**
- * Format reps string
+ * Format reps with localization
+ * Handles "N each leg/arm" patterns with proper word order for different languages
  */
-function formatReps(reps: string | number, t: (key: string) => string, language?: string): string {
-  // If reps is a string mapping to a step name key, use translation
-  if (typeof reps === 'string') {
-    const trimmed = reps.trim();
-    const key = stepNameMap[trimmed];
-    if (key) return t(key);
-
-    // Patterns like '12 each leg' or '12 each arm' — localize ordering/words
-    const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
-    if (eachLegMatch) {
-      const num = eachLegMatch[1];
-      const eachLeg = t('workout.eachLeg');
-      const unit = t('workout.reps');
-      if (eachLeg.toLowerCase() !== 'each leg') {
-        const sep = language === 'zh' ? '' : ' ';
-        return `${eachLeg}${num}${sep}${unit}`;
-      }
-      return `${num} ${eachLeg}`;
-    }
-
-    const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
-    if (eachArmMatch) {
-      const num = eachArmMatch[1];
-      const eachArm = t('workout.eachArm');
-      const unit = t('workout.reps');
-      if (eachArm.toLowerCase() !== 'each arm') {
-        const sep = language === 'zh' ? '' : ' ';
-        return `${eachArm}${num}${sep}${unit}`;
-      }
-      return `${num} ${eachArm}`;
-    }
-
-    // If it's purely numeric in string form, append localized "reps/times"
-    if (/^\d+$/.test(trimmed)) {
-      const unit = t('workout.reps');
-      const sep = language === 'zh' ? '' : ' ';
-      return `${trimmed}${sep}${unit}`;
-    }
-
-    // Replace inline English phrases
-    return trimmed.replace(/each leg/gi, t('workout.eachLeg')).replace(/each arm/gi, t('workout.eachArm'));
+function formatReps(reps: string | number, t: TranslateFn, language?: string): string {
+  if (typeof reps === 'number') {
+    const unit = t('workout.reps');
+    return language === 'zh' ? `${reps}${unit}` : `${reps} ${unit}`;
   }
 
-  // For numeric reps, append localized "reps/times"
-  const unit = t('workout.reps');
-  const sep = language === 'zh' ? '' : ' ';
-  return `${reps}${sep}${unit}`;
+  const trimmed = reps.trim();
+  
+  // Check if it maps to a step name translation
+  const key = stepNameMap[trimmed];
+  if (key) return t(key);
+
+  // Handle "N each leg" pattern
+  const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
+  if (eachLegMatch) {
+    const num = eachLegMatch[1];
+    const eachLeg = t('workout.eachLeg');
+    const unit = t('workout.reps');
+    return language === 'zh' ? `${eachLeg}${num}${unit}` : `${num} ${eachLeg}`;
+  }
+
+  // Handle "N each arm" pattern
+  const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
+  if (eachArmMatch) {
+    const num = eachArmMatch[1];
+    const eachArm = t('workout.eachArm');
+    const unit = t('workout.reps');
+    return language === 'zh' ? `${eachArm}${num}${unit}` : `${num} ${eachArm}`;
+  }
+
+  // Pure numeric string
+  if (/^\d+$/.test(trimmed)) {
+    const unit = t('workout.reps');
+    return language === 'zh' ? `${trimmed}${unit}` : `${trimmed} ${unit}`;
+  }
+
+  // Replace inline English phrases
+  return trimmed
+    .replace(/each leg/gi, t('workout.eachLeg'))
+    .replace(/each arm/gi, t('workout.eachArm'));
 }
 
 /**
- * Normalize distance strings by ensuring a unit is present.
- * If the distance is numeric-only (e.g. "250"), append "m" (meters).
+ * Normalize distance - ensure unit is present (default to meters)
  */
 function formatDistance(distance: string): string {
   const d = distance.trim();
-  // Already contains a unit like m, km, km/h, etc. — keep as-is
+  // Already has a unit
   if (/\d+\s*(m|km|kmh|km\/h|miles|mi)\b/i.test(d)) return d;
-  // Pure number — assume meters
+  // Pure number - assume meters
   if (/^\d+(?:\.\d+)?$/.test(d)) return `${d}m`;
   return d;
 }
 
 /**
- * Format duration string
+ * Format duration - translate minute patterns
  */
-function formatDuration(duration: string, t: (key: string) => string): string {
+function formatDuration(duration: string, t: TranslateFn): string {
   const trimmed = duration.trim();
+  
+  // Check step name mapping
   const key = stepNameMap[trimmed];
   if (key) return t(key);
 
-  // Pattern: "6 min" or "6 min jog" -> translate minutes and keep tail
+  // Pattern: "6 min" or "6 min jog"
   const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b(.*)$/i);
   if (minuteMatch) {
     const minutes = minuteMatch[1];
-    const tail = minuteMatch[2] ? minuteMatch[2].trim() : '';
-    const minutesLabel = t('workout.durationMinutes', { n: minutes });
-    return tail ? `${minutesLabel} ${tail}` : minutesLabel;
+    const tail = minuteMatch[2]?.trim() || '';
+    const label = t('workout.durationMinutes', { n: minutes });
+    return tail ? `${label} ${tail}` : label;
   }
 
-  // Fallback: replace bare "min" with localized unit
+  // Replace bare "min"
   return trimmed.replace(/\bmin\b/gi, t('workout.min'));
 }
 
 /**
- * Translate step name using translation function
+ * Translate step name using stepNameMap
  */
-function translateStepName(name: string, t: (key: string) => string): string {
+function translateStepName(name: string, t: TranslateFn): string {
   const trimmed = name.trim();
+  
+  // Exact match
   const key = stepNameMap[trimmed];
   if (key) return t(key);
   
-  const found = Object.keys(stepNameMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+  // Case-insensitive match
+  const found = Object.keys(stepNameMap).find(
+    (k) => k.toLowerCase() === trimmed.toLowerCase()
+  );
   if (found) return t(stepNameMap[found]);
   
   return trimmed;
@@ -123,7 +149,13 @@ function translateStepName(name: string, t: (key: string) => string): string {
 
 /**
  * Extract and summarize main workout steps for sharing
- * Filters out rest/recovery, flattens circuits, and groups identical exercises
+ * Filters out rest/recovery/warmup, flattens circuits, groups identical exercises
+ * Returns a concise list (max 12 items) suitable for share image display
+ * 
+ * @param workout - The workout object to extract steps from
+ * @param t - Translation function
+ * @param language - Language code for proper formatting (word order, etc.)
+ * @returns Array of formatted step strings like "4 × 12 reps Walking Lunges"
  */
 export function extractMainWorkoutSteps(
   workout: Workout,
@@ -132,68 +164,65 @@ export function extractMainWorkoutSteps(
 ): string[] {
   if (workout.type === 'rest') return [];
 
+  // 1. Select blocks - prioritize "Main" or "Race" blocks
   const blocks = workout.blocks ?? [];
-  
-  // Prioritize main/race blocks, fallback to all blocks
-  let mainBlocks = blocks.filter((block) => /main|race/i.test(block.name));
-  if (mainBlocks.length === 0 && blocks.length > 0) {
-    mainBlocks = blocks;
-  }
+  const mainBlocks = blocks.filter((b) => /main|race/i.test(b.name));
+  const selectedBlocks = mainBlocks.length > 0 ? mainBlocks : blocks;
 
-  // Flatten all steps from blocks
-  const rawSteps: WorkoutStep[] = mainBlocks.flatMap((block) => block.steps || []);
+  // 2. Flatten steps from selected blocks
+  const rawSteps: WorkoutStep[] = selectedBlocks.flatMap((b) => b.steps || []);
   
-  // Flatten circuit steps
-  const steps: WorkoutStep[] = [];
-  rawSteps.forEach((step) => {
-    if (step.circuitSteps && step.circuitSteps.length > 0) {
-      step.circuitSteps.forEach((cs) => {
-        steps.push({
-          ...cs,
-          sets: cs.sets || step.sets, // Inherit parent sets if not specified
-        });
-      });
+  // 3. Flatten circuit steps (expand nested circuitSteps)
+  const allSteps: WorkoutStep[] = [];
+  for (const step of rawSteps) {
+    if (step.circuitSteps?.length) {
+      for (const cs of step.circuitSteps) {
+        allSteps.push({ ...cs, sets: cs.sets || step.sets });
+      }
     } else {
-      steps.push(step);
+      allSteps.push(step);
     }
-  });
-
-  // Fallback to exercises if no steps
-  if (steps.length === 0 && workout.exercises && workout.exercises.length > 0) {
-    workout.exercises.forEach((exercise) => {
-      steps.push({
-        name: exercise.name,
-        sets: exercise.sets,
-        reps: exercise.reps,
-        duration: exercise.duration,
-      });
-    });
   }
 
-  // Filter out rest and recovery steps
-  const filtered = steps.filter((step) => {
+  // 4. Fallback to workout.exercises if no steps found
+  if (allSteps.length === 0 && workout.exercises?.length) {
+    for (const ex of workout.exercises) {
+      allSteps.push({
+        name: ex.name,
+        sets: ex.sets,
+        reps: ex.reps,
+        duration: ex.duration,
+      });
+    }
+  }
+
+  // 5. Filter out rest/recovery steps
+  const filtered = allSteps.filter((step) => {
     if (isRestStep(step)) return false;
-    if (step.intensity === 'recovery') return false;
+    // Keep exercises with sets/reps even if intensity is 'recovery'
+    if (step.intensity === 'recovery' && !step.sets && !step.reps) return false;
     return true;
   });
 
-  // Group identical exercises and count sets
+  // 6. Group identical exercises and sum sets
   const groups = new Map<string, { name: string; detail: string; count: number }>();
 
-  filtered.forEach((step) => {
-    // Determine the display name. For running workouts, prefer pace then intensity.
-    let translatedName = translateStepName(step.name, t);
+  for (const step of filtered) {
+    // Determine display name
+    let displayName = translateStepName(step.name, t);
+    
+    // For running workouts, prefer pace or intensity over step name
     if (workout.type === 'run') {
-      if (step.pace) {
-        translatedName = paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace;
+      if (step.pace && paceMap[step.pace]) {
+        displayName = t(paceMap[step.pace]);
       } else if (step.intensity) {
-        translatedName = t(`intensity.${step.intensity}`);
+        displayName = t(`intensity.${step.intensity}`);
       }
     }
     
-    // Extract detail (distance, reps, or duration)
+    // Extract detail: distance > reps > duration
     let detail = '';
-    if (step.distance && step.distance.trim().length > 0) {
+    if (step.distance?.trim()) {
       detail = formatDistance(step.distance);
     } else if (step.reps) {
       detail = formatReps(step.reps, t, language);
@@ -201,35 +230,33 @@ export function extractMainWorkoutSteps(
       detail = formatDuration(step.duration, t);
     }
     
-    // Remove name from detail if it's already included (e.g., "100m Run" → "100m")
-    if (detail && translatedName && detail.toLowerCase().includes(translatedName.toLowerCase())) {
-      detail = detail.replace(new RegExp(translatedName, 'gi'), '').trim();
+    // Avoid redundancy (e.g., "100m Run" → "100m")
+    if (detail && displayName && detail.toLowerCase().includes(displayName.toLowerCase())) {
+      detail = detail.replace(new RegExp(displayName, 'gi'), '').trim();
     }
 
-    const key = `${translatedName}|${detail}`;
-    const countToAdd = step.sets && step.sets > 0 ? step.sets : 1;
+    // Group key includes description to avoid merging different variants
+    const descKey = step.description ? `|${step.description}` : '';
+    const groupKey = `${displayName}|${detail}${descKey}`;
+    const setsToAdd = step.sets && step.sets > 0 ? step.sets : 1;
     
-    const existing = groups.get(key);
+    const existing = groups.get(groupKey);
     if (existing) {
-      existing.count += countToAdd;
+      existing.count += setsToAdd;
     } else {
-      groups.set(key, { name: translatedName, detail, count: countToAdd });
+      groups.set(groupKey, { name: displayName, detail, count: setsToAdd });
     }
-  });
+  }
 
-  // Format output: "4 × 100m Run"
+  // 7. Format output: "4 × 12 reps Walking Lunges"
   return Array.from(groups.values())
     .map(({ name, detail, count }) => {
       const prefix = count > 1 ? `${count} × ` : '';
-      
-      if (detail && name) {
-        return `${prefix}${detail} ${name}`;
-      }
-      
-      return prefix ? `${prefix}${detail || name}` : (detail || name);
+      if (detail && name) return `${prefix}${detail} ${name}`;
+      return `${prefix}${detail || name}`;
     })
     .filter(Boolean)
-    .slice(0, 12); // Limit to 12 steps for display
+    .slice(0, 12);
 }
 
 /**

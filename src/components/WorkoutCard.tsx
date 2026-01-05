@@ -179,9 +179,7 @@ export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardPro
                 <span className="text-[10px] text-muted-foreground whitespace-nowrap">{intensityLabels[workout.intensity]}</span>
               </div>
             </div>
-            {workout.paceGuidance && (
-              <p className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</p>
-            )}
+            {/* Pace/effort pill removed per request; keep cards minimal */}
           </div>
         </div>
       </div>

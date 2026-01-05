@@ -16,6 +16,7 @@ export interface ShareImageConfig {
   template?: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
   textColor?: 'white' | 'black';
   fontSize?: 'small' | 'medium' | 'large';
+  paceLabel?: string;
 }
 
 const CANVAS_CONFIG = {
@@ -49,6 +50,18 @@ const FONTS = {
 };
 
 /**
+ * Format pace label for display
+ * Adjusts unit based on language (km vs 公里)
+ */
+const formatPaceLabel = (pace?: string) => {
+  if (!pace) return '';
+  const hasChinese = /[\u4e00-\u9fff]/.test(pace);
+  const unitAdjusted = hasChinese ? pace.replace(/\/km/gi, '/公里') : pace;
+  const prefix = hasChinese ? '配速 ' : 'pace ';
+  return `${prefix}${unitAdjusted}`;
+};
+
+/**
  * Load an image from URL and return as HTMLImageElement
  */
 async function loadImage(src: string): Promise<HTMLImageElement> {
@@ -62,7 +75,8 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Draw background (custom image or gradient)
+ * Draw background - custom image or gradient
+ * Applies darkening overlay for better text visibility
  */
 function drawBackground(
   ctx: CanvasRenderingContext2D,
@@ -77,15 +91,18 @@ function drawBackground(
         const imgAspect = img.width / img.height;
         const canvasAspect = width / height;
         
+        // Calculate dimensions to cover canvas while maintaining aspect ratio
         let drawWidth = width;
         let drawHeight = height;
         let offsetX = 0;
         let offsetY = 0;
 
         if (imgAspect > canvasAspect) {
+          // Image is wider - fit height and center horizontally
           drawWidth = height * imgAspect;
           offsetX = (width - drawWidth) / 2;
         } else {
+          // Image is taller - fit width and center vertically
           drawHeight = width / imgAspect;
           offsetY = (height - drawHeight) / 2;
         }
@@ -124,131 +141,13 @@ function drawGradientBackground(ctx: CanvasRenderingContext2D, width: number, he
   ctx.fillRect(0, 0, width, height);
 }
 
-/**
- * Draw workout title (legacy - kept for reference)
- */
-/*
-function drawTitle(
-  ctx: CanvasRenderingContext2D,
-  title: string,
-  width: number,
-  padding: number,
-  yPosition: number
-): number {
-  ctx.font = FONTS.medium.title;
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  
-  const maxWidth = width - padding * 2;
-  const words = title.split(' ');
-  const lines: string[] = [];
-  let currentLine = '';
-
-  for (const word of words) {
-    const testLine = currentLine ? `${currentLine} ${word}` : word;
-    const metrics = ctx.measureText(testLine);
-    
-    if (metrics.width > maxWidth && currentLine) {
-      lines.push(currentLine);
-      currentLine = word;
-    } else {
-      currentLine = testLine;
-    }
-  }
-  if (currentLine) lines.push(currentLine);
-
-  const lineHeight = 105;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, padding, yPosition + i * lineHeight);
-  });
-
-  return yPosition + lines.length * lineHeight;
-}
-*/
+/* ============================================================================
+ * Helper Functions
+ * ========================================================================= */
 
 /**
- * Draw date label (legacy - kept for reference)
- */
-/*
-function drawDate(
-  ctx: CanvasRenderingContext2D,
-  dateLabel: string,
-  padding: number,
-  yPosition: number
-): number {
-  ctx.font = FONTS.medium.date;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(dateLabel, padding, yPosition);
-  
-  return yPosition + 60;
-}
-*/
-
-/**
- * Draw workout steps with bullet points (legacy - kept for reference)
- */
-/*
-function drawSteps(
-  ctx: CanvasRenderingContext2D,
-  steps: string[],
-  width: number,
-  padding: number,
-  yPosition: number,
-  primaryColor: string
-): number {
-  ctx.font = FONTS.medium.step;
-  ctx.textBaseline = 'top';
-  
-  const bulletSize = 12;
-  const bulletMargin = 30;
-  const lineHeight = 56;
-  const maxWidth = width - padding * 2 - bulletSize - bulletMargin;
-  
-  let currentY = yPosition;
-
-  for (const step of steps) {
-    // Draw bullet
-    ctx.fillStyle = primaryColor;
-    ctx.beginPath();
-    ctx.arc(padding + bulletSize / 2, currentY + 18, bulletSize / 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Draw text (with wrapping)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    const words = step.split(' ');
-    let line = '';
-    const textX = padding + bulletSize + bulletMargin;
-
-    for (const word of words) {
-      const testLine = line ? `${line} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      
-      if (metrics.width > maxWidth && line) {
-        ctx.fillText(line, textX, currentY);
-        currentY += lineHeight;
-        line = word;
-      } else {
-        line = testLine;
-      }
-    }
-    
-    if (line) {
-      ctx.fillText(line, textX, currentY);
-      currentY += lineHeight;
-    }
-
-    currentY += 20; // Space between steps
-  }
-
-  return currentY;
-}
-*/
-
-/**
- * Draw logo with rounded corners
+ * Draw logo with rounded corners and shadow
+ * Logo is positioned in the corner opposite to the text placement
  */
 async function drawLogo(
   ctx: CanvasRenderingContext2D,
@@ -261,13 +160,14 @@ async function drawLogo(
   try {
     const logo = await loadImage(logoUrl);
 
+    // Apply shadow effect
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
     ctx.shadowBlur = 30;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 10;
 
-    // Rounded rectangle clip path
+    // Create rounded rectangle clip path
     ctx.beginPath();
     ctx.moveTo(logoX + logoRadius, logoY);
     ctx.lineTo(logoX + logoSize - logoRadius, logoY);
@@ -290,6 +190,11 @@ async function drawLogo(
 
 /**
  * Generate workout share image
+ * Creates a canvas-based image with workout details overlaid on background
+ * Supports 4 layout templates (corners) and customizable text/background
+ * 
+ * @param config - Configuration object with workout data and styling options
+ * @returns Data URL of generated JPEG image
  */
 export async function generateWorkoutShareImage(config: ShareImageConfig): Promise<string> {
   const canvas = document.createElement('canvas');
@@ -301,6 +206,7 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     throw new Error('Failed to get canvas context');
   }
 
+  // Extract configuration
   const template = config.template || 'topLeft';
   const textColor = config.textColor || 'white';
   const fontSize = config.fontSize || 'medium';
@@ -308,18 +214,32 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
   const title = config.workoutTitle && config.workoutTitle.trim().length > 0 ? config.workoutTitle : 'Workout';
   const hasTitle = !!(title && title.trim().length > 0);
   const hasDate = !!(config.dateLabel && config.dateLabel.trim().length > 0);
+  
+  // Set text colors based on theme
   const mainColor = textColor === 'white' ? '#ffffff' : '#000000';
   const secondaryColor = textColor === 'white' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.7)';
   const stepColor = textColor === 'white' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)';
+  
+  const hasPace = Boolean(config.paceLabel);
+  const paceText = config.paceLabel ? `@ ${config.paceLabel}` : '';
+  
+  // Calculate spacing based on font size
+  const dateSpacing = fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+  const paceSpacing = fontSize === 'small' ? 48 : fontSize === 'large' ? 68 : 56;
 
   // Draw background
   await drawBackground(ctx, CANVAS_CONFIG.width, CANVAS_CONFIG.height, config.backgroundImage);
 
-  // Template-specific layouts - all show same content in different corners
+  // Calculate layout-specific dimensions
   const bulletSize = fontSize === 'small' ? 10 : fontSize === 'large' ? 14 : 12;
   const bulletMargin = 30;
   const lineHeight = fontSize === 'small' ? 48 : fontSize === 'large' ? 72 : 60;
   const titleLineHeight = fontSize === 'small' ? 64 : fontSize === 'large' ? 96 : 80;
+  
+  /* ========================================================================
+   * Template Rendering
+   * Each template positions content in a different corner of the canvas
+   * ======================================================================= */
   
   if (template === 'topLeft') {
     // Top-left corner alignment
@@ -362,10 +282,17 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
       ctx.font = fonts.date;
       ctx.fillStyle = secondaryColor;
       ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, yPos);
-      yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+      yPos += dateSpacing;
     } else {
-      // If there's no title nor date, keep a small offset so bullets aren't flush with the edge
-      if (!hasTitle) yPos += 8;
+      // If there's no title, date, or pace, keep a small offset so bullets aren't flush with the edge
+      if (!hasTitle && !hasPace) yPos += 8;
+    }
+
+    if (hasPace) {
+      ctx.font = fonts.date;
+      ctx.fillStyle = CANVAS_CONFIG.primaryColor;
+      ctx.fillText(paceText, CANVAS_CONFIG.padding, yPos);
+      yPos += paceSpacing;
     }
 
     ctx.font = fonts.step;
@@ -423,10 +350,20 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     if (hasDate) {
       ctx.font = fonts.date;
       ctx.fillStyle = secondaryColor;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
       ctx.fillText(config.dateLabel, rightX, yPos);
-      yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+      yPos += dateSpacing;
     } else {
-      if (!hasTitle) yPos += 8;
+      if (!hasTitle && !hasPace) yPos += 8;
+    }
+
+    if (hasPace) {
+      ctx.font = fonts.date;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = CANVAS_CONFIG.primaryColor;
+      ctx.fillText(paceText, rightX, yPos);
+      yPos += paceSpacing;
     }
 
     ctx.font = fonts.step;
@@ -470,15 +407,14 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
 
     const titleHeight = titleLines.length * titleLineHeight;
     const stepsHeight = config.steps.length * lineHeight;
-    const dateSpacing = fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
-    const effectiveDateSpacing = hasDate ? dateSpacing : 0;
+    const effectiveMetaSpacing = (hasDate ? dateSpacing : 0) + (hasPace ? paceSpacing : 0);
     
     // Start from bottom, work upward: padding -> title -> date (if any) -> spacing -> steps
     let yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
     const titleStartY = yPos;
     
     // Calculate where steps should start (from bottom up)
-    const stepsStartY = titleStartY - effectiveDateSpacing - stepsHeight;
+    const stepsStartY = titleStartY - effectiveMetaSpacing - stepsHeight;
     
     // Draw workout steps first
     ctx.font = fonts.step;
@@ -498,12 +434,23 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     });
     
     // Draw date above title (only if provided)
-    if (hasDate) {
-      ctx.font = fonts.date;
-      ctx.fillStyle = secondaryColor;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, titleStartY - (fontSize === 'small' ? 40 : fontSize === 'large' ? 56 : 48) - 20);
+    if (hasDate || hasPace) {
+      let metaY = titleStartY - effectiveMetaSpacing;
+      if (hasDate) {
+        ctx.font = fonts.date;
+        ctx.fillStyle = secondaryColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, metaY);
+        metaY += dateSpacing;
+      }
+      if (hasPace) {
+        ctx.font = fonts.date;
+        ctx.fillStyle = CANVAS_CONFIG.primaryColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(paceText, CANVAS_CONFIG.padding, metaY);
+      }
     }
 
     // Draw title at bottom (only if provided)

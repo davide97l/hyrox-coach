@@ -1,33 +1,28 @@
 # Copilot Instructions for HyXpert
 
-## Big-picture architecture
-- Entry happens in `src/main.tsx` → `App.tsx` wraps the entire UI with `QueryClientProvider`, `LanguageProvider`, shadcn `TooltipProvider`/`Toaster`s, and a `BrowserRouter` that only renders `[src/pages/Index.tsx](src/pages/Index.tsx#L1-L200)` plus a catch-all `NotFound` page.
-- `[src/pages/Index.tsx](src/pages/Index.tsx#L1-L220)` is the orchestrator: it keeps the `UserProfile`, saved plans, and tab state in React state, loads/saves them to `localStorage` keys `hyrox-profile`, `hyrox-plans`, and `hyrox-active-plan`, and wires together the hero, onboarding flow, `PlansView`, `WorkoutsView`, `CalendarView`, and `BottomNav`.
-- Plan generation lives in `[src/lib/generatePlan.ts](src/lib/generatePlan.ts#L1-L220)`: it derives pacing from running PBs/station times, builds workout blocks by type/phase, and exposes `generateTrainingPlan(profile, config)` for the page-level flow.
+## High-level flow
+- `src/main.tsx` boots the app and lets `App.tsx` wrap the UI with `QueryClientProvider`, `LanguageProvider`, shadcn `TooltipProvider`/`Toaster`, and a `BrowserRouter` that renders `pages/Index.tsx` plus the catch-all `NotFound` page.
+- `pages/Index.tsx` drives the experience: it stores `UserProfile`, saved plans, and active plan state, persists them to `localStorage` keys (`hyrox-profile`, `hyrox-plans`, `hyrox-active-plan`), and orchestrates the hero, onboarding, plans, workouts, calendar, and bottom navigation views.
+- `lib/generatePlan.ts` is the plan factory that derives pacing from PBs/station times, builds workout blocks by type/phase, and exposes `generateTrainingPlan(profile, config)` for `PlansView`, `WorkoutsView`, and `WorkoutDetailView`.
 
-## Developer workflows & commands
-- Standard scripts live in `[package.json](package.json#L1-L40)`: use `npm run dev` for local hot reload, `npm run build` / `npm run preview` for production bundles, and `npm run lint` to check TypeScript + ESLint rules before a commit.
-- There are no backend calls yet, but React Query is configured in case you add fetches; you can dump `queryClient` data using the `QueryClientProvider` wrapper in `App.tsx` when you need to reset caches.
-- To update meta tags for previews, edit `[index.html](index.html#L1-L40)` rather than adding runtime logic.
+## Developer workflows
+- Standard scripts live in `package.json`: use `npm run dev` for hot reload, `npm run build` / `npm run preview` for production builds, and `npm run lint` before commits.
+- React Query is wired into `App.tsx`; reset caches through its provider if you add fetches. Add meta tags by editing `index.html` instead of runtime logic.
 
-## Data flow & component conventions
-- Onboarding data comes from `[src/components/OnboardingForm.tsx](src/components/OnboardingForm.tsx#L1-L200)`: it formats/parse PB inputs, auto-submits when an `initialProfile` exists, and exposes a single `onSubmit(profile)` to the parent.
-- Plan creation is handled by `[src/components/PlanCreationForm.tsx](src/components/PlanCreationForm.tsx#L1-L200)` (choose weeks, category, race date/location), and `PlansView` uses the resulting `TrainingPlanConfig` to call `generateTrainingPlan`. `PlansView` also classifies saved plans into active vs. archived with date math (`differenceInDays`, `addDays`) before rendering cards with progress bars and archive toggles.
-- Workout detail UI is powered by `components/WorkoutCard.tsx` and `components/WorkoutDetailView.tsx`, both of which map the generated workout types to translation keys defined in the shared language context.
+## Components & UI patterns
+- Onboarding flows live in `components/OnboardingFlow.tsx`, `OnboardingForm.tsx`, and `PlanCreationForm.tsx`; they parse PB inputs, expose `onSubmit`, and rely on `t()` for translated copy.
+- Workout features center on `components/WorkoutCard.tsx`, `WorkoutDetailView.tsx`, `WorkoutPlayer.tsx`, and `WorkoutShareModal.tsx`, all of which consume generated plans, use shared translation helpers, and animate with `framer-motion` variants (`hidden/visible`).
+- Visual primitives come from `components/ui/*` (shadcn/Tailwind wrappers); prefer their semantic variants (`variant="hero"`, `gradient-card` utilities, `bg-secondary/50 border-border/50`) and avoid inline ad-hoc styles.
+- Design is mobile-first—use Tailwind breakpoints to keep cards/buttons legible and match touch-target sizes used elsewhere (e.g., `PlansView`, `BottomNav`).
 
-## Styling and UI toolkit
-- All UI primitives come from `src/components/ui/*` (shadcn + tailwind wrappers). Follow existing props such as `variant="hero"` on buttons, `gradient-card` utility classes, and `bg-secondary/50 border-border/50` borders when creating new cards so the look stays consistent.
-- Animations rely heavily on `framer-motion` (`motion.div`, `AnimatePresence`) across onboarding and plan cards; keep the `hidden/visible` variant pattern if you add new animated sections.
-- Design for mobile-first layouts: prioritize responsive behavior for both iOS and Android Safari/Chrome. Use Tailwind utility breakpoints to keep cards legible on phones and ensure tappable areas meet the touch-target sizes used elsewhere (e.g., buttons in `PlansView` and `BottomNav`).
+## Localization & helpers
+- `contexts/LanguageContext.tsx` holds every English + Chinese copy key and exposes `t('...')`. Always add new strings through this context and keep the dot notation keys consistent across languages.
+- Shared translation maps live in `lib/translationMaps.ts` (`stepNameMap`, `blockNameMap`, `noteMap`, `descriptionMap`, `descriptionTextMap`, `paceMap`, `titleMap`, `dayMap`). `lib/translationHelpers.ts` builds on those maps for step/block/day translations, duration/reps formatting, intensity colors, and voice helpers—keep the maps aligned with `LanguageContext` keys so every workout view, player, and share surface renders consistent copy.
+- `lib/shareWorkout.ts` and `lib/shareImage.ts` depend on the same helpers/maps to build translated share cards outside React render loops; keep those utilities small, synchronous, and free of component state.
 
-## Localization & copy guidelines
-- `src/contexts/LanguageContext.tsx` holds every copy key (English + Chinese). Always add new text via the `t('key')` helper and update both language tables together; keys use dot notation (e.g., `plans.empty`).
-- When you need a reusable string, add it to this context so it participates in the language switch triggered by `LanguageToggle`. Avoid hardcoding Chinese or English strings elsewhere.
-
-## Tips for working in this repo
-- State is kept mostly in `Index`: pass `profile`, `savedPlans`, `activePlanId`, and the callback setters down to child components rather than duplicating storage.
-- Translations and text-heavy cards (workouts, blocks, steps) are defined once in the context and referenced via `t('workout.hyroxSim')`, so keep copy changes centralized there.
-- When you change the plan structure (`TrainingPlan`/`Workout` types), update consumers in `src/pages/Index.tsx`, `PlansView`, and `WorkoutsView` together because they all assume the same payload shape.
-- Inspect `public/index.html` for metadata updates and `tailwind.config.ts` for theme colors when you need new gradients or palette tokens.
-
-Keep the 
+## Tips & conventions
+- Pass shared plan state (`profile`, `savedPlans`, `activePlanId`, setters) from `Index.tsx` into children so you don’t duplicate storage.
+- When `TrainingPlan`/`Workout` types change, update every consumer (`pages/Index.tsx`, `PlansView.tsx`, `WorkoutsView.tsx`, `WorkoutDetailView.tsx`) at once—many components assume the same payload shape.
+- Use `hooks/use-mobile.tsx` and `hooks/use-toast.ts` anytime you need responsive detection or toast messaging in new components.
+- Keep metadata changes in `public/index.html` and new colors/gradients in `tailwind.config.ts` rather than sprinkling ad-hoc tokens throughout the styles.
+- The `android`, `ios`, `screens`, and `resources` folders are Capacitor/mobile assets—touch them only for native shipping updates.

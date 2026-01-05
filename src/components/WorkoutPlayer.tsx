@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Workout, WorkoutStep, Exercise } from '@/types/training';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react';
-import { blockNameMap, descriptionTextMap, descriptionMap, formatReps, noteMap, paceMap, stepNameMap } from '@/components/WorkoutDetailView';
+import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
+import { blockNameMap, descriptionTextMap, descriptionMap, formatReps, noteMap, paceMap, stepNameMap, dayMap, titleMap } from '@/components/WorkoutDetailView';
+import { WorkoutShareModal } from '@/components/WorkoutShareModal';
+import { cn } from '@/lib/utils';
 
 const lowerStepNameMap: Record<string, string> = Object.keys(stepNameMap).reduce((acc, key) => {
   acc[key.toLowerCase()] = stepNameMap[key];
@@ -511,6 +513,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const countdownAnnounced = useRef<Set<number>>(new Set());
   const restCountdownAnnounced = useRef<Set<number>>(new Set());
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  
+  // Share state
+  const [shareOpen, setShareOpen] = useState(false);
 
   const currentStep = steps[currentIndex];
   const nextStep = steps[currentIndex + 1];
@@ -915,20 +920,75 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     );
   }
 
+  // Share functions (similar to WorkoutDetailView)
+  const translateTitle = (title: string) => {
+    const value = title.trim();
+    const titleMap: Record<string, string> = {
+      'Easy Recovery Run': 'workout.easyRun',
+      'Aerobic Base Run': 'workout.aerobicRun',
+      'Tempo Run': 'workout.tempoRun',
+      'Track Intervals': 'workout.intervals',
+      'Long Run': 'workout.longRun',
+      'Fartlek Run': 'workout.fartlek',
+      'Hyrox Race Simulation': 'workout.hyroxSim',
+      'Station Technique & Pacing': 'workout.hyroxStations',
+      'Race Prep Workout': 'workout.hyroxRacePrep',
+      'Hyrox Circuit Training': 'workout.hyroxCircuit',
+      'Hyrox Endurance Mix': 'workout.hyroxEndurance',
+      'Upper Body Strength': 'workout.upperStrength',
+      'Lower Body Power': 'workout.lowerStrength',
+      'Full Body Strength': 'workout.fullStrength',
+      'Power & Explosiveness': 'workout.powerExplosive',
+      'Hyrox Functional Strength': 'workout.hyroxStrength',
+      'Race Day': 'workout.raceDay',
+      'Pre-Race Rest': 'workout.preRaceRest',
+      'Easy Taper Run': 'workout.easyTaper',
+      'Custom Workout': 'workout.custom',
+      'Active Recovery': 'workout.activeRecovery',
+      'Rest Day': 'workout.restDay',
+      'Run': 'workout.run',
+      'Strength Training': 'workout.strengthTraining',
+      'Hyrox Training': 'workout.hyroxTraining',
+    };
+    const key = titleMap[value];
+    if (key) return t(key);
+    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === value.toLowerCase());
+    if (found) return t(titleMap[found]);
+    return value;
+  };
+
+  const translateDay = (day: string) => {
+    const key = dayMap[day];
+    return key ? t(key) : day;
+  };
+
   if (finished) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-heading text-xl text-foreground">{t('workout.workoutComplete')}</h2>
+      <>
+        <div className="space-y-4">
+          <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card space-y-4 text-center">
+            <h2 className="font-heading text-xl text-foreground">{t('workout.workoutComplete')}</h2>
+            <Check className="w-10 h-10 text-primary mx-auto" />
+            <p className="text-muted-foreground">{t('workout.leave')}</p>
+            <Button className="w-full" onClick={() => setShareOpen(true)}>
+              <Share2 className="w-4 h-4 mr-2" />
+              {t('workout.share')}
+            </Button>
+            <Button onClick={onExit} className="w-full">
+              {t('workout.leave')}
+            </Button>
+          </div>
         </div>
-        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card space-y-3 text-center">
-          <Check className="w-10 h-10 text-primary mx-auto" />
-          <p className="text-muted-foreground">{t('workout.leave')}</p>
-          <Button onClick={onExit} className="w-full">
-            {t('workout.leave')}
-          </Button>
-        </div>
-      </div>
+
+        {/* Share Modal */}
+        <WorkoutShareModal
+          workout={workout}
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          translateTitle={translateTitle}
+          translateDay={translateDay}
+        />
+      </>
     );
   }
 

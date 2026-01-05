@@ -154,15 +154,29 @@ export function extractMainWorkoutSteps(
 /**
  * Format workout date or day for display
  */
-export function formatWorkoutDate(workout: Workout, translateDay: (day: string) => string): string {
+export function formatWorkoutDate(
+  workout: Workout,
+  translateDay: (day: string) => string,
+  locale?: string
+): string {
   if (workout.date) {
     const dateObj = new Date(workout.date);
     if (!isNaN(dateObj.getTime())) {
-      return dateObj.toLocaleDateString(undefined, { 
-        month: 'short', 
-        day: 'numeric', 
-        year: 'numeric' 
-      });
+      // Use Intl.DateTimeFormat with the provided locale so the app language
+      // can control month/day names. Fallback to runtime default if locale not provided.
+      try {
+        return new Intl.DateTimeFormat(locale || undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }).format(dateObj);
+      } catch (e) {
+        return dateObj.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+      }
     }
   }
   return translateDay(workout.day);

@@ -1,3 +1,5 @@
+import { APP_NAME } from '@/config/appConfig';
+
 /**
  * Share Image Generator
  * Handles canvas-based workout share image creation
@@ -24,6 +26,9 @@ const CANVAS_CONFIG = {
   logoRadius: 20,
   primaryColor: '#ff6b00',
 };
+
+const APP_NAME_FONT = '600 26px Inter, sans-serif';
+const APP_NAME_SPACING = 12;
 
 const FONTS = {
   small: {
@@ -300,6 +305,9 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
   const textColor = config.textColor || 'white';
   const fontSize = config.fontSize || 'medium';
   const fonts = FONTS[fontSize];
+  const title = config.workoutTitle && config.workoutTitle.trim().length > 0 ? config.workoutTitle : 'Workout';
+  const hasTitle = !!(title && title.trim().length > 0);
+  const hasDate = !!(config.dateLabel && config.dateLabel.trim().length > 0);
   const mainColor = textColor === 'white' ? '#ffffff' : '#000000';
   const secondaryColor = textColor === 'white' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.7)';
   const stepColor = textColor === 'white' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)';
@@ -316,41 +324,50 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
   if (template === 'topLeft') {
     // Top-left corner alignment
     let yPos = CANVAS_CONFIG.padding;
-    
-    ctx.font = fonts.title;
-    ctx.fillStyle = mainColor;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    
-    const words = config.workoutTitle.split(' ');
-    const lines: string[] = [];
-    let currentLine = '';
-    const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
 
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
+    // Title (only if provided)
+    if (hasTitle) {
+      ctx.font = fonts.title;
+      ctx.fillStyle = mainColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+
+      const words = title.split(' ');
+      const lines: string[] = [];
+      let currentLine = '';
+      const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
+
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
       }
+      if (currentLine) lines.push(currentLine);
+
+      lines.forEach((line) => {
+        ctx.fillText(line, CANVAS_CONFIG.padding, yPos);
+        yPos += titleLineHeight;
+      });
+
+      yPos += 20;
     }
-    if (currentLine) lines.push(currentLine);
 
-    lines.forEach((line) => {
-      ctx.fillText(line, CANVAS_CONFIG.padding, yPos);
-      yPos += titleLineHeight;
-    });
+    // Date (only if provided)
+    if (hasDate) {
+      ctx.font = fonts.date;
+      ctx.fillStyle = secondaryColor;
+      ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, yPos);
+      yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+    } else {
+      // If there's no title nor date, keep a small offset so bullets aren't flush with the edge
+      if (!hasTitle) yPos += 8;
+    }
 
-    yPos += 20;
-    ctx.font = fonts.date;
-    ctx.fillStyle = secondaryColor;
-    ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, yPos);
-    
-    yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
-    
     ctx.font = fonts.step;
     
     config.steps.forEach((step) => {
@@ -367,42 +384,51 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
   } else if (template === 'topRight') {
     // Top-right corner alignment
     let yPos = CANVAS_CONFIG.padding;
-    
-    ctx.font = fonts.title;
-    ctx.fillStyle = mainColor;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    
-    const words = config.workoutTitle.split(' ');
-    const lines: string[] = [];
-    let currentLine = '';
-    const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
+
     const rightX = CANVAS_CONFIG.width - CANVAS_CONFIG.padding;
 
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
+    // Title (only if provided)
+    if (hasTitle) {
+      ctx.font = fonts.title;
+      ctx.fillStyle = mainColor;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+
+      const words = title.split(' ');
+      const lines: string[] = [];
+      let currentLine = '';
+      const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
+
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
       }
+      if (currentLine) lines.push(currentLine);
+
+      lines.forEach((line) => {
+        ctx.fillText(line, rightX, yPos);
+        yPos += titleLineHeight;
+      });
+
+      yPos += 20;
     }
-    if (currentLine) lines.push(currentLine);
 
-    lines.forEach((line) => {
-      ctx.fillText(line, rightX, yPos);
-      yPos += titleLineHeight;
-    });
+    // Date (only if provided)
+    if (hasDate) {
+      ctx.font = fonts.date;
+      ctx.fillStyle = secondaryColor;
+      ctx.fillText(config.dateLabel, rightX, yPos);
+      yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+    } else {
+      if (!hasTitle) yPos += 8;
+    }
 
-    yPos += 20;
-    ctx.font = fonts.date;
-    ctx.fillStyle = secondaryColor;
-    ctx.fillText(config.dateLabel, rightX, yPos);
-    
-    yPos += fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
-    
     ctx.font = fonts.step;
     
     config.steps.forEach((step) => {
@@ -423,34 +449,36 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     // Bottom-left corner alignment - workout details first, then title/date at bottom
     const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
     
-    // Calculate title height
+    // Calculate title height (only if title provided)
     ctx.font = fonts.title;
-    const words = config.workoutTitle.split(' ');
     const titleLines: string[] = [];
-    let currentLine = '';
-
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine) {
-        titleLines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
+    if (hasTitle) {
+      const words = title.split(' ');
+      let currentLine = '';
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && currentLine) {
+          titleLines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
       }
+      if (currentLine) titleLines.push(currentLine);
     }
-    if (currentLine) titleLines.push(currentLine);
 
     const titleHeight = titleLines.length * titleLineHeight;
     const stepsHeight = config.steps.length * lineHeight;
     const dateSpacing = fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+    const effectiveDateSpacing = hasDate ? dateSpacing : 0;
     
-    // Start from bottom, work upward: padding -> title -> date -> spacing -> steps
+    // Start from bottom, work upward: padding -> title -> date (if any) -> spacing -> steps
     let yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
     const titleStartY = yPos;
     
     // Calculate where steps should start (from bottom up)
-    const stepsStartY = titleStartY - dateSpacing - stepsHeight;
+    const stepsStartY = titleStartY - effectiveDateSpacing - stepsHeight;
     
     // Draw workout steps first
     ctx.font = fonts.step;
@@ -469,56 +497,61 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
       stepY += lineHeight;
     });
     
-    // Draw date above title
-    ctx.font = fonts.date;
-    ctx.fillStyle = secondaryColor;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, titleStartY - (fontSize === 'small' ? 40 : fontSize === 'large' ? 56 : 48) - 20);
-    
-    // Draw title at bottom
-    ctx.font = fonts.title;
-    ctx.fillStyle = mainColor;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    
-    titleLines.forEach((line, i) => {
-      ctx.fillText(line, CANVAS_CONFIG.padding, titleStartY + i * titleLineHeight);
-    });
+    // Draw date above title (only if provided)
+    if (hasDate) {
+      ctx.font = fonts.date;
+      ctx.fillStyle = secondaryColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(config.dateLabel, CANVAS_CONFIG.padding, titleStartY - (fontSize === 'small' ? 40 : fontSize === 'large' ? 56 : 48) - 20);
+    }
+
+    // Draw title at bottom (only if provided)
+    if (hasTitle) {
+      ctx.font = fonts.title;
+      ctx.fillStyle = mainColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      titleLines.forEach((line, i) => {
+        ctx.fillText(line, CANVAS_CONFIG.padding, titleStartY + i * titleLineHeight);
+      });
+    }
     
   } else if (template === 'bottomRight') {
     // Bottom-right corner alignment - workout details first, then title/date at bottom
     const maxWidth = CANVAS_CONFIG.width - CANVAS_CONFIG.padding * 2;
     const rightX = CANVAS_CONFIG.width - CANVAS_CONFIG.padding;
     
-    // Calculate title height
+    // Calculate title height (only if title provided)
     ctx.font = fonts.title;
-    const words = config.workoutTitle.split(' ');
     const titleLines: string[] = [];
-    let currentLine = '';
-
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine) {
-        titleLines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
+    if (hasTitle) {
+      const words = title.split(' ');
+      let currentLine = '';
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && currentLine) {
+          titleLines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
       }
+      if (currentLine) titleLines.push(currentLine);
     }
-    if (currentLine) titleLines.push(currentLine);
 
     const titleHeight = titleLines.length * titleLineHeight;
     const stepsHeight = config.steps.length * lineHeight;
     const dateSpacing = fontSize === 'small' ? 70 : fontSize === 'large' ? 110 : 90;
+    const effectiveDateSpacing = hasDate ? dateSpacing : 0;
     
-    // Start from bottom, work upward: padding -> title -> date -> spacing -> steps
+    // Start from bottom, work upward: padding -> title -> date (if any) -> spacing -> steps
     let yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
     const titleStartY = yPos;
     
     // Calculate where steps should start (from bottom up)
-    const stepsStartY = titleStartY - dateSpacing - stepsHeight;
+    const stepsStartY = titleStartY - effectiveDateSpacing - stepsHeight;
     
     // Draw workout steps first
     ctx.font = fonts.step;
@@ -540,22 +573,25 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
       stepY += lineHeight;
     });
     
-    // Draw date above title
-    ctx.font = fonts.date;
-    ctx.fillStyle = secondaryColor;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    ctx.fillText(config.dateLabel, rightX, titleStartY - (fontSize === 'small' ? 40 : fontSize === 'large' ? 56 : 48) - 20);
-    
-    // Draw title at bottom
-    ctx.font = fonts.title;
-    ctx.fillStyle = mainColor;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    
-    titleLines.forEach((line, i) => {
-      ctx.fillText(line, rightX, titleStartY + i * titleLineHeight);
-    });
+    // Draw date above title (only if provided)
+    if (hasDate) {
+      ctx.font = fonts.date;
+      ctx.fillStyle = secondaryColor;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(config.dateLabel, rightX, titleStartY - (fontSize === 'small' ? 40 : fontSize === 'large' ? 56 : 48) - 20);
+    }
+
+    // Draw title at bottom (only if provided)
+    if (hasTitle) {
+      ctx.font = fonts.title;
+      ctx.fillStyle = mainColor;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      titleLines.forEach((line, i) => {
+        ctx.fillText(line, rightX, titleStartY + i * titleLineHeight);
+      });
+    }
   }
 
   // Draw logo if provided (opposite corner from text)
@@ -575,6 +611,15 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
       CANVAS_CONFIG.logoSize,
       CANVAS_CONFIG.logoRadius,
     );
+
+    ctx.font = APP_NAME_FONT;
+    ctx.fillStyle = mainColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const textX = logoX + CANVAS_CONFIG.logoSize / 2;
+    const desiredY = logoY + CANVAS_CONFIG.logoSize + APP_NAME_SPACING;
+    const maxTextY = CANVAS_CONFIG.height - CANVAS_CONFIG.padding / 2;
+    ctx.fillText(APP_NAME, textX, Math.min(desiredY, maxTextY));
   }
 
   return canvas.toDataURL('image/jpeg', 0.95);

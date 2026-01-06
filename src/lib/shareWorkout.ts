@@ -205,7 +205,7 @@ export function extractMainWorkoutSteps(
   });
 
   // 6. Group identical exercises and sum sets
-  const groups = new Map<string, { name: string; detail: string; count: number }>();
+  const groups = new Map<string, { name: string; detail: string; count: number; pace?: string }>();
 
   for (const step of filtered) {
     // Determine display name
@@ -244,19 +244,49 @@ export function extractMainWorkoutSteps(
     if (existing) {
       existing.count += setsToAdd;
     } else {
-      groups.set(groupKey, { name: displayName, detail, count: setsToAdd });
+      // Store pace if present (extract numeric pace like "4:30" from "4:30/km")
+      // This works for any workout type (run, hyrox-specific, etc.)
+      let paceValue: string | undefined;
+      if (step.pace) {
+        const paceMatch = step.pace.match(/(\d+:\d{2})/);
+        if (paceMatch) {
+          paceValue = paceMatch[1];
+        }
+      }
+      groups.set(groupKey, { name: displayName, detail, count: setsToAdd, pace: paceValue });
     }
   }
 
-  // 7. Format output: "4 × 12 reps Walking Lunges"
-  return Array.from(groups.values())
-    .map(({ name, detail, count }) => {
-      const prefix = count > 1 ? `${count} × ` : '';
-      if (detail && name) return `${prefix}${detail} ${name}`;
-      return `${prefix}${detail || name}`;
-    })
-    .filter(Boolean)
-    .slice(0, 12);
+  // 7. Format output: "4 × 12 reps Walking Lunges" or "40分钟 跑步 配速4:30"
+  const results: string[] = [];
+  
+  for (const [, { name, detail, count, pace }] of groups.entries()) {
+    const prefix = count > 1 ? `${count} × ` : '';
+    let output = '';
+    
+    // If pace is present, show detail + name + pace
+    // (name is important to distinguish Run vs Ski vs Row, etc.)
+    if (pace) {
+      if (detail && name) {
+        output = `${prefix}${detail} ${name}`;
+      } else {
+        output = `${prefix}${detail || name}`;
+      }
+      const paceLabel = language === 'zh' ? `配速${pace}` : `@ ${pace}`;
+      output = `${output} ${paceLabel}`;
+    } else {
+      // No pace - show normal format with name
+      if (detail && name) {
+        output = `${prefix}${detail} ${name}`;
+      } else {
+        output = `${prefix}${detail || name}`;
+      }
+    }
+    
+    results.push(output);
+  }
+  
+  return results.filter(Boolean).slice(0, 12);
 }
 
 /**

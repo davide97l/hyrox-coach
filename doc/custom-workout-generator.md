@@ -1,0 +1,456 @@
+# Custom Workout Generator Documentation
+
+## Overview
+
+The custom workout generator (`src/lib/generateCustomWorkout.ts`) creates personalized, intensity-driven workouts tailored to user fitness data. Instead of accepting arbitrary duration inputs, it intelligently scales workout volume, difficulty, and duration based on the selected intensity level and available personal bests (PBs).
+
+## Core Design Principles
+
+### 1. **Intensity-Driven Scaling**
+Every workout parameter scales with intensity level:
+- **Max**: Longest duration, most volume (sets/reps), shortest rest, highest pace demands
+- **High**: Long duration, high volume, moderate rest
+- **Moderate**: Medium duration, moderate volume, standard rest
+- **Easy**: Shorter duration, lower volume, longer rest
+
+### 2. **PB-Based Adaptation**
+The generator respects user fitness data:
+- **Running PBs** (5K, 10K, half marathon): Calculate training pace zones (recovery, easy, aerobic, tempo, anaerobic)
+- **Hyrox PB**: Determines fitness level for weight and volume scaling
+  - Advanced: <60 minutes
+  - Intermediate: 60-75 minutes
+  - Beginner: >75 minutes
+- **Station PBs**: Future enhancement for station-specific difficulty adjustment
+
+### 3. **Smart Duration Calculation**
+Duration is **calculated** from workout composition, not user-provided:
+- Sums warmup + main set + cooldown
+- Estimates work time: sets × reps × ~3 seconds per rep
+- Estimates distance work: running (~5min/km), rowing/ski (~2min/500m), carries (~1.5min/100m)
+- Accounts for all rest periods between sets and exercises
+- Returns total estimated duration in minutes
+
+## Workout Types
+
+### Running Workouts
+
+#### 1. Easy Run
+**Purpose**: Recovery runs, Zone 2 aerobic maintenance  
+**Duration Range**: 20-90 min  
+**Intensity Scaling**:
+- Max: 90 min main set
+- High: 65 min main set
+- Moderate: 40 min main set
+- Easy: 20 min main set
+
+**PB Integration**: Uses calculated easy/recovery paces from running PBs
+
+**Structure**:
+- Warmup: 8 min easy jog
+- Main Set: Steady Zone 2 run at easy/recovery pace
+- Cooldown: 5 min easy jog + 5 min static stretching
+
+---
+
+#### 2. Long Run
+**Purpose**: Aerobic endurance builder  
+**Duration Range**: 60-150 min  
+**Intensity Scaling**:
+- Max: 150 min main set
+- High: 120 min main set
+- Moderate: 90 min main set
+- Easy: 60 min main set
+
+**PB Integration**: Progressive pacing using easy → aerobic → tempo zones
+
+**Structure**:
+- Warmup: 10 min easy jog + 3 min dynamic stretches
+- Main Set:
+  - Easy start (~30% of main time)
+  - Aerobic cruise (~50% of main time)
+  - Progressive finish (~20% of main time) - optional pace pickup
+- Cooldown: 10 min easy jog + 5 min static stretching
+
+---
+
+#### 3. Tempo Run
+**Purpose**: Lactate threshold training  
+**Duration Range**: 30-80 min tempo blocks  
+**Intensity Scaling**:
+- Max: 80 min tempo block
+- High: 60 min tempo block
+- Moderate: 45 min tempo block
+- Easy: 30 min tempo block
+
+**PB Integration**: Uses calculated tempo pace ("comfortably hard")
+
+**Structure**:
+- Warmup: 10 min easy jog + 3 min dynamic stretches
+- Main Set:
+  - Build to tempo: 5 min at aerobic pace
+  - Tempo effort: Main tempo block at threshold pace
+  - Easy finish: 5 min cooldown
+- Cooldown: 10 min easy jog + 5 min static stretching
+
+---
+
+#### 4. Intervals
+**Purpose**: VO2max development, speed work  
+**Volume Range**: 4-12 reps per workout  
+**Intensity Scaling**:
+- Max: 10-12 reps, 45-60s rest
+- High: 8-10 reps, 60-90s rest
+- Moderate: 6-8 reps, 90s rest
+- Easy: 4-6 reps, 90s-2min rest
+
+**Workout Variations** (randomly selected):
+- **400m repeats**: 4-10 reps, 60-90s jog recovery
+- **800m repeats**: 3-6 reps, 90s-2min jog recovery
+- **200m sprints**: 6-12 reps, 45-60s walk recovery
+
+**PB Integration**: Uses anaerobic pace for work intervals, recovery pace for rest
+
+**Structure**:
+- Warmup: 10 min easy jog + 5 min dynamic stretches + 4×80m strides
+- Main Set: Individual interval steps with explicit recovery steps between each
+- Cooldown: 10 min easy jog + 5 min static stretching
+
+---
+
+### Hyrox-Specific Workouts
+
+#### 5. Hyrox Functional
+**Purpose**: Race-specific functional movements (non-circuit format)  
+**Volume Scaling**:
+- Max: 5 sets per exercise, 60s rest
+- High: 4 sets per exercise, 75s rest
+- Moderate: 3 sets per exercise, 90s rest
+
+**Exercise Pool** (4 randomly selected):
+- Farmers Carry (100m)
+- Wall Balls (20 reps)
+- Weighted Lunges (25m)
+- Sled Push (25m)
+- Burpee Broad Jumps (15 reps)
+
+**Weight Scaling**: Uses `getHyroxWeights(gender, category)` for race-appropriate loads
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic mobility + 5 min movement prep
+- Main Set: Sequential exercises with explicit rest steps between each
+- Cooldown: 5 min walk + 5 min foam rolling + 5 min stretching
+
+---
+
+#### 6. Hyrox Circuit
+**Purpose**: High-intensity circuit for race conditioning (AMRAP format)  
+**Duration Range**: 25-60 min  
+**Intensity Scaling**:
+- Max: 60 min AMRAP, 15s rest between rounds
+- High: 45 min AMRAP, 20s rest between rounds
+- Moderate: 35 min AMRAP, 30s rest between rounds
+- Easy: 25 min AMRAP, 45s rest between rounds
+
+**Circuit Pool** (5 randomly selected):
+- Ski Erg (250m)
+- Wall Balls (15 reps)
+- Row (250m)
+- Burpee Broad Jumps (10 reps)
+- Farmers Carry (50m)
+- Lunges (20 reps)
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic mobility + 5 min movement prep
+- Main Set: AMRAP circuit with `circuitSteps` array
+- Cooldown: 5 min walk + 5 min foam rolling + 5 min stretching
+
+---
+
+### Strength Workouts
+
+#### 7. Upper Body Strength
+**Purpose**: Push and pull development  
+**Volume Scaling**:
+- Max: 5 sets per exercise, 2 min rest (primary), 60s rest (secondary), 30s rest (accessory)
+- High: 4 sets per exercise, 2.5 min rest (primary), 75s rest (secondary), 45s rest (accessory)
+- Moderate: 3 sets per exercise, 90s rest (primary), 90s rest (secondary), 45s rest (accessory)
+
+**Exercise Pool** (5 randomly selected):
+- Pull-ups (10 reps) - Primary
+- Dumbbell Bench Press (12 reps) - Primary
+- Bent Over Rows (10 each arm) - Secondary
+- Overhead Press (12 reps) - Secondary
+- Face Pulls (15 reps) - Accessory
+- Tricep Dips (15 reps) - Accessory
+
+**Weight Scaling**: Uses `getGymWeights(gender, fitnessLevel)` based on Hyrox PB
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic stretching + 5 min activation sets
+- Main Set: Sequential exercises with explicit rest steps between each
+- Cooldown: 5 min light cardio + 8 min static stretching
+
+---
+
+#### 8. Lower Body Strength
+**Purpose**: Leg strength and explosiveness  
+**Volume Scaling**:
+- Max: 5 sets per exercise, 2.5 min rest (primary), 75s rest (secondary), 45s rest (accessory)
+- High: 4 sets per exercise, 3 min rest (primary), 90s rest (secondary), 60s rest (accessory)
+- Moderate: 3 sets per exercise, 2 min rest (primary), 90s rest (secondary), 60s rest (accessory)
+
+**Exercise Pool** (5 randomly selected):
+- Back Squats (8 reps) - Primary
+- Romanian Deadlifts (10 reps) - Primary
+- Walking Lunges (12 each leg) - Secondary
+- Box Jumps (8 reps) - Secondary
+- Calf Raises (15 each leg) - Accessory
+- Core - Plank (60s hold) - Accessory
+
+**Weight Scaling**: Uses `getGymWeights()` for gym lifts, `getHyroxWeights()` for lunges
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic stretching + 5 min activation sets
+- Main Set: Sequential exercises with explicit rest steps between each
+- Cooldown: 5 min light cardio + 8 min static stretching
+
+---
+
+## Technical Implementation
+
+### Duration Calculation Algorithm
+
+```typescript
+function calculateWorkoutDuration(blocks: WorkoutBlock[]): number {
+  let totalMinutes = 0;
+
+  blocks.forEach(block => {
+    block.steps.forEach(step => {
+      // 1. Explicit duration (e.g., "10 min", "60 sec")
+      if (step.duration) {
+        const match = step.duration.match(/(\d+)\s*(min|sec)/i);
+        totalMinutes += unit === 'min' ? value : value / 60;
+      }
+
+      // 2. Sets × reps (estimate ~3s per rep + rest)
+      if (step.sets && step.reps) {
+        const repsPerSet = parseInt(step.reps) || 10;
+        const restSeconds = parseRestTime(step.rest);
+        const workTime = step.sets * repsPerSet * 3; // ~3s per rep
+        const totalRest = step.sets * restSeconds;
+        totalMinutes += (workTime + totalRest) / 60;
+      }
+
+      // 3. Distance work (type-specific estimates)
+      if (step.distance && !step.sets) {
+        const meters = parseInt(step.distance.match(/(\d+)m/)[1]);
+        if (isRunning) totalMinutes += (meters / 1000) * 5; // ~5min/km
+        else if (isErg) totalMinutes += (meters / 500) * 2; // ~2min/500m
+        else totalMinutes += (meters / 100) * 1.5; // carries/sleds
+      }
+
+      // 4. Circuit steps (AMRAP)
+      if (step.circuitSteps) {
+        totalMinutes += parseInt(step.name.match(/(\d+)\s*min/)[1]);
+      }
+    });
+  });
+
+  return Math.round(totalMinutes);
+}
+```
+
+### Fitness Level Determination
+
+```typescript
+const fitnessLevel = profile.hyroxOpenPB || profile.hyroxProPB ? 
+  ((profile.hyroxOpenPB || profile.hyroxProPB || 0) < 3600 ? 'advanced' :    // <60 min
+   (profile.hyroxOpenPB || profile.hyroxProPB || 0) < 4500 ? 'intermediate' : // 60-75 min
+   'beginner')                                                                 // >75 min
+  : 'intermediate'; // default if no PB
+```
+
+### Training Pace Calculation
+
+Running PBs are converted to training zones via `calculateTrainingPaces()`:
+
+```typescript
+const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
+
+// Returns object with pace strings:
+{
+  recovery: "6:30/km",
+  easy: "6:00/km",
+  aerobic: "5:30/km",
+  tempo: "4:45/km",
+  anaerobic: "4:00/km"
+}
+```
+
+These paces are assigned to workout steps based on intensity zone.
+
+---
+
+## Usage Example
+
+### Input
+```typescript
+const params = {
+  type: 'long-run',
+  intensity: 'high'
+};
+
+const profile = {
+  gender: 'male',
+  hyroxOpenPB: 4200, // 70 minutes → intermediate
+  runningPBs: {
+    fiveK: 1260, // 21:00 → calculate training paces
+    tenK: null,
+    halfMarathon: null
+  }
+};
+
+const workout = generateCustomWorkout(params, profile, 'open', 'plan-123');
+```
+
+### Output
+```typescript
+{
+  id: "gen-1704585600000-abc123",
+  type: "run",
+  title: "Long Run",
+  duration: 143, // calculated: 10 warmup + 120 main + 10 cooldown + 3 dynamic
+  intensity: "high",
+  description: "Aerobic endurance builder",
+  paceGuidance: "5:30/km", // calculated from 5K PB
+  blocks: [
+    {
+      name: "Warm-up",
+      steps: [
+        { name: "Easy jog", duration: "10 min", pace: "6:00/km", ... },
+        { name: "Dynamic stretches", duration: "3 min", ... }
+      ]
+    },
+    {
+      name: "Main Set",
+      steps: [
+        { name: "Easy start", duration: "36 min", pace: "6:00/km", ... },
+        { name: "Aerobic cruise", duration: "60 min", pace: "5:30/km", ... },
+        { name: "Progressive finish", duration: "24 min", pace: "4:45/km", ... }
+      ]
+    },
+    {
+      name: "Cool-down",
+      steps: [
+        { name: "Easy jog", duration: "10 min", ... },
+        { name: "Static stretching", duration: "5 min", ... }
+      ]
+    }
+  ],
+  ...
+}
+```
+
+---
+
+## Intensity Scaling Summary
+
+| Intensity | Easy Run | Long Run | Tempo | Intervals | AMRAP | Strength Sets | Primary Rest |
+|-----------|----------|----------|-------|-----------|-------|---------------|--------------|
+| **Max**   | 90 min   | 150 min  | 80 min| 10-12 reps| 60 min| 5 sets        | 2-2.5 min    |
+| **High**  | 65 min   | 120 min  | 60 min| 8-10 reps | 45 min| 4 sets        | 2.5-3 min    |
+| **Moderate** | 40 min | 90 min   | 45 min| 6-8 reps  | 35 min| 3 sets        | 90s-2 min    |
+| **Easy**  | 20 min   | 60 min   | 30 min| 4-6 reps  | 25 min| 3 sets        | 90s-2 min    |
+
+---
+
+## Future Enhancements
+
+### 1. Station PB Integration
+Use individual station times to adjust station-specific difficulty:
+```typescript
+if (profile.stationPBs?.sledPush) {
+  const sledPace = calculateSledPace(profile.stationPBs.sledPush);
+  sledStep.targetTime = sledPace; // set target time for sled push
+}
+```
+
+### 2. Progressive Overload
+Track workout history to automatically increase volume/intensity:
+```typescript
+const lastWorkout = getLastWorkoutOfType(type);
+if (lastWorkout && intensity === 'max') {
+  sets += 1; // add one set if max intensity
+}
+```
+
+### 3. Periodization
+Adjust volume/intensity based on race proximity:
+```typescript
+const weeksToRace = calculateWeeksToRace(profile.raceDate);
+if (weeksToRace <= 2) {
+  intensity = 'easy'; // taper period
+  volume *= 0.6;
+}
+```
+
+### 4. Recovery Adjustment
+Factor in recent workout load to prevent overtraining:
+```typescript
+const recentLoad = calculateWeeklyLoad();
+if (recentLoad > threshold) {
+  restPeriods *= 1.2; // increase rest if high load
+}
+```
+
+---
+
+## File Structure
+
+```
+src/lib/
+├── generateCustomWorkout.ts    # Main generator logic (this file)
+├── workoutCommon.ts             # Shared helpers (paces, weights)
+├── generatedWorkoutStorage.ts   # LocalStorage persistence
+└── ...
+
+src/types/
+├── generatedWorkout.ts          # Type definitions for params/output
+└── training.ts                  # Workout/Block/Step types
+
+src/components/
+├── GenerateWorkoutModal.tsx     # UI for workout generation
+├── WorkoutDetailView.tsx        # Display generated workouts
+└── WorkoutPlayer.tsx            # Play/track workout execution
+```
+
+---
+
+## Developer Notes
+
+- **No User Duration Input**: The generator determines duration internally based on intensity
+- **PB-Driven**: Always prefer using user PBs to calculate paces/weights over defaults
+- **Randomization**: Exercise selection uses `shuffleArray()` to provide variety
+- **Explicit Rest Steps**: Strength workouts insert explicit rest steps between exercises for better UX in the player
+- **Circuit Format**: AMRAP workouts use `circuitSteps` array; player expands these into individual rounds
+- **Translation-Ready**: All step names, descriptions use translation keys from `LanguageContext.tsx`
+
+---
+
+## Maintenance
+
+When updating the generator:
+1. **Test duration calculation**: Ensure `calculateWorkoutDuration()` accurately estimates total time
+2. **Validate PB scaling**: Verify training paces make sense for various PB inputs
+3. **Check intensity progression**: Ensure max intensity is meaningfully harder than easy
+4. **Update documentation**: Keep this file in sync with code changes
+5. **Consider mobile UX**: Longer workouts (150min) should display clearly and be playable on mobile
+
+---
+
+**Last Updated**: January 6, 2026  
+**Maintainer**: HyXpert Development Team  
+**Related Files**: 
+- [generateCustomWorkout.ts](../src/lib/generateCustomWorkout.ts)
+- [workoutCommon.ts](../src/lib/workoutCommon.ts)
+- [generatedWorkout.ts](../src/types/generatedWorkout.ts)

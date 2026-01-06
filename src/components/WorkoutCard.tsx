@@ -74,6 +74,8 @@ const descriptionMap: Record<string, string> = {
   'Give it your all - this is what you trained for!': 'desc.raceDay',
   'Complete rest - save energy for race day': 'desc.preRaceRest',
   'Light movement to stay fresh for race day': 'desc.easyTaper',
+  'Recovery run to maintain fitness': 'desc.recoveryRunMaintain',
+  'Light aerobic session': 'desc.lightAerobicSession',
 };
 
 // Map day names

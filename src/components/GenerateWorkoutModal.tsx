@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Dumbbell, ArrowLeft, Plus, Minus, Zap, Flame, TrendingUp, Activity } from 'lucide-react';
+import { X, Dumbbell, ArrowLeft, Zap, Flame, TrendingUp, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkoutParams } from '@/types/generatedWorkout';
@@ -35,13 +35,11 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
   const { t } = useLanguage();
   const [step, setStep] = useState<Step>('select');
   const [selectedType, setSelectedType] = useState<GeneratedWorkoutType | null>(null);
-  const [duration, setDuration] = useState(60);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('moderate');
 
   const handleClose = () => {
     setStep('select');
     setSelectedType(null);
-    setDuration(60);
     setIntensity('moderate');
     onClose();
   };
@@ -52,13 +50,10 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
 
   const handleGenerate = () => {
     if (!selectedType) return;
-    onGenerate({ type: selectedType, duration, intensity });
+    onGenerate({ type: selectedType, intensity });
     handleClose();
   };
 
-  const adjustDuration = (delta: number) => {
-    setDuration(prev => Math.min(300, Math.max(30, prev + delta)));
-  };
 
   if (!open) return null;
 
@@ -142,33 +137,6 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
                       <span className="text-sm font-medium">{t(wt.labelKey)}</span>
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* Duration */}
-              <div className="mb-6">
-                <label className="text-sm font-medium text-foreground mb-3 block">{t('generate.duration')}</label>
-                <div className="flex items-center justify-center gap-4">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => adjustDuration(-15)}
-                    disabled={duration <= 30}
-                  >
-                    <Minus className="w-4 h-4" />
-                  </Button>
-                  <div className="text-center min-w-[100px]">
-                    <span className="text-3xl font-bold text-primary">{duration}</span>
-                    <span className="text-muted-foreground ml-1">{t('generate.minutes')}</span>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => adjustDuration(15)}
-                    disabled={duration >= 300}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
                 </div>
               </div>
 

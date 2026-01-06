@@ -14,7 +14,6 @@ export type WorkoutIntensity = 'low' | 'moderate' | 'high' | 'max';
 
 export interface GeneratedWorkoutParams {
   type: GeneratedWorkoutType;
-  duration: number; // minutes (30-300)
   intensity: WorkoutIntensity;
 }
 

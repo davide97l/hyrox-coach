@@ -67,13 +67,22 @@ export function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
 
   if (!baseSeconds) return null;
 
+  const easyFloorSeconds = 4 * 60; // 4:00 per km floor (easy should not be faster than this)
+  const recoverySec = baseSeconds * 1.40;
+  // Ensure easy pace is not faster than 4:00/km -> pick the slower (larger seconds)
+  const easySec = Math.max(baseSeconds * 1.25, easyFloorSeconds);
+  const aerobicSec = baseSeconds * 1.15;
+  const tempoSec = baseSeconds * 1.05;
+  const thresholdSec = baseSeconds;
+  const anaerobicSec = baseSeconds * 0.90;
+
   return {
-    recovery: `${formatPace(baseSeconds * 1.40)}/km`,
-    easy: `${formatPace(baseSeconds * 1.25)}/km`,
-    aerobic: `${formatPace(baseSeconds * 1.15)}/km`,
-    tempo: `${formatPace(baseSeconds * 1.05)}/km`,
-    threshold: `${formatPace(baseSeconds)}/km`,
-    anaerobic: `${formatPace(baseSeconds * 0.90)}/km`,
+    recovery: `${formatPace(recoverySec)}/km`,
+    easy: `${formatPace(easySec)}/km`,
+    aerobic: `${formatPace(aerobicSec)}/km`,
+    tempo: `${formatPace(tempoSec)}/km`,
+    threshold: `${formatPace(thresholdSec)}/km`,
+    anaerobic: `${formatPace(anaerobicSec)}/km`,
   };
 }
 

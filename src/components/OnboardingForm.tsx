@@ -61,6 +61,33 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
   
   const [showRunningPBs, setShowRunningPBs] = useState(false);
   const [showStationTimes, setShowStationTimes] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const setError = (key: string, msg?: string) => {
+    setErrors((s) => {
+      const next = { ...s };
+      if (msg) next[key] = msg;
+      else delete next[key];
+      return next;
+    });
+  };
+
+  const validateTimeRange = (key: string, seconds?: number, min?: number, max?: number) => {
+    if (seconds === undefined || seconds === null) {
+      setError(key, undefined);
+      return true;
+    }
+    if (typeof min === 'number' && seconds < min) {
+      setError(key, `Too fast — minimum ${Math.floor(min/60)}:${(min%60).toString().padStart(2,'0')}`);
+      return false;
+    }
+    if (typeof max === 'number' && seconds > max) {
+      setError(key, `Too slow — maximum ${Math.floor(max/60)}:${(max%60).toString().padStart(2,'0')}`);
+      return false;
+    }
+    setError(key, undefined);
+    return true;
+  };
 
   const buildProfile = useCallback((): UserProfile => {
     const runningPBs: RunningPBs = {};
@@ -87,15 +114,56 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     };
   }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
 
+  // Validation ranges (seconds)
+  const RANGES = {
+    hyroxPBMin: 50 * 60, // 50min
+    hyroxPBMax: 180 * 60, // 180min
+    oneKmMin: 2 * 60,
+    oneKmMax: 10 * 60,
+    fiveKmMin: 12 * 60,
+    fiveKmMax: 60 * 60,
+    tenKmMin: 26 * 60,
+    tenKmMax: 180 * 60,
+    stationMax: 20 * 60,
+  };
+
+  const validateAll = useCallback(() => {
+    let ok = true;
+    const hOpen = parseTimeInput(hyroxOpenPB);
+    const hPro = parseTimeInput(hyroxProPB);
+    ok = validateTimeRange('hyroxOpenPB', hOpen, RANGES.hyroxPBMin, RANGES.hyroxPBMax) && ok;
+    ok = validateTimeRange('hyroxProPB', hPro, RANGES.hyroxPBMin, RANGES.hyroxPBMax) && ok;
+
+    const one = parseTimeInput(oneKmPB);
+    const five = parseTimeInput(fiveKmPB);
+    const ten = parseTimeInput(tenKmPB);
+    ok = validateTimeRange('oneKmPB', one, RANGES.oneKmMin, RANGES.oneKmMax) && ok;
+    ok = validateTimeRange('fiveKmPB', five, RANGES.fiveKmMin, RANGES.fiveKmMax) && ok;
+    ok = validateTimeRange('tenKmPB', ten, RANGES.tenKmMin, RANGES.tenKmMax) && ok;
+
+    const stations = [skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls];
+    stations.forEach((s, idx) => {
+      const key = `station_${idx}`;
+      const val = parseTimeInput(s);
+      if (val !== undefined && val !== null) {
+        ok = validateTimeRange(key, val, undefined, RANGES.stationMax) && ok;
+      } else {
+        setError(key, undefined);
+      }
+    });
+
+    return ok;
+  }, [hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
+
   // Auto-save for existing profiles
   useEffect(() => {
     if (initialProfile) {
       const timer = setTimeout(() => {
-        onSubmit(buildProfile());
+        if (validateAll()) onSubmit(buildProfile());
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile]);
+  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,7 +231,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setHyroxOpenPB}
                   placeholder="75:30"
                   label={t('form.hyroxOpenPB.short')}
+                  minMinutes={50}
+                  maxMinutes={180}
                 />
+                {errors.hyroxOpenPB && <p className="text-xs text-destructive">{errors.hyroxOpenPB}</p>}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="hyroxProPB" className="text-xs text-muted-foreground">{t('form.hyroxProPB.short')}</Label>
@@ -173,7 +244,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setHyroxProPB}
                   placeholder="65:00"
                   label={t('form.hyroxProPB.short')}
+                  minMinutes={50}
+                  maxMinutes={180}
                 />
+                {errors.hyroxProPB && <p className="text-xs text-destructive">{errors.hyroxProPB}</p>}
               </div>
             </div>
           </CollapsibleContent>
@@ -203,7 +277,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setOneKmPB}
                   placeholder="3:45"
                   label={t('form.runningPBs.1km')}
+                  minMinutes={2}
+                  maxMinutes={10}
                 />
+                {errors.oneKmPB && <p className="text-xs text-destructive">{errors.oneKmPB}</p>}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="5km" className="text-xs text-muted-foreground">{t('form.runningPBs.5km')}</Label>
@@ -213,7 +290,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setFiveKmPB}
                   placeholder="22:00"
                   label={t('form.runningPBs.5km')}
+                  minMinutes={12}
+                  maxMinutes={60}
                 />
+                {errors.fiveKmPB && <p className="text-xs text-destructive">{errors.fiveKmPB}</p>}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="10km" className="text-xs text-muted-foreground">{t('form.runningPBs.10km')}</Label>
@@ -223,7 +303,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setTenKmPB}
                   placeholder="46:00"
                   label={t('form.runningPBs.10km')}
+                  minMinutes={26}
+                  maxMinutes={180}
                 />
+                {errors.tenKmPB && <p className="text-xs text-destructive">{errors.tenKmPB}</p>}
               </div>
             </div>
           </CollapsibleContent>
@@ -252,7 +335,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setSkiErg}
                   placeholder="4:30"
                   label={t('form.station.skiErg')}
+                  maxMinutes={20}
                 />
+                {errors.station_0 && <p className="text-xs text-destructive">{errors.station_0}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.sledPush')}</Label>
@@ -261,7 +346,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setSledPush}
                   placeholder="2:00"
                   label={t('form.station.sledPush')}
+                  maxMinutes={20}
                 />
+                {errors.station_1 && <p className="text-xs text-destructive">{errors.station_1}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.sledPull')}</Label>
@@ -270,7 +357,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setSledPull}
                   placeholder="2:15"
                   label={t('form.station.sledPull')}
+                  maxMinutes={20}
                 />
+                {errors.station_2 && <p className="text-xs text-destructive">{errors.station_2}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.burpeeBroadJump')}</Label>
@@ -279,7 +368,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setBurpeeBroadJump}
                   placeholder="5:00"
                   label={t('form.station.burpeeBroadJump')}
+                  maxMinutes={20}
                 />
+                {errors.station_3 && <p className="text-xs text-destructive">{errors.station_3}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.rowing')}</Label>
@@ -288,7 +379,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setRowing}
                   placeholder="4:00"
                   label={t('form.station.rowing')}
+                  maxMinutes={20}
                 />
+                {errors.station_4 && <p className="text-xs text-destructive">{errors.station_4}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.farmersCarry')}</Label>
@@ -297,7 +390,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setFarmersCarry}
                   placeholder="2:30"
                   label={t('form.station.farmersCarry')}
+                  maxMinutes={20}
                 />
+                {errors.station_5 && <p className="text-xs text-destructive">{errors.station_5}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.lunges')}</Label>
@@ -306,7 +401,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setLunges}
                   placeholder="6:00"
                   label={t('form.station.lunges')}
+                  maxMinutes={20}
                 />
+                {errors.station_6 && <p className="text-xs text-destructive">{errors.station_6}</p>}
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{t('form.station.wallBalls')}</Label>
@@ -315,7 +412,9 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
                   onChange={setWallBalls}
                   placeholder="4:00"
                   label={t('form.station.wallBalls')}
+                  maxMinutes={20}
                 />
+                {errors.station_7 && <p className="text-xs text-destructive">{errors.station_7}</p>}
               </div>
             </div>
           </CollapsibleContent>
@@ -324,9 +423,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
 
       {!initialProfile && (
         <motion.div variants={itemVariants}>
-          <Button type="submit" variant="hero" size="lg" className="w-full h-12 text-base font-heading">
+          <Button type="submit" variant="hero" size="lg" className="w-full h-12 text-base font-heading" disabled={Object.keys(errors).length > 0}>
             {t('form.continue')}
           </Button>
+          {Object.keys(errors).length > 0 && <p className="text-xs text-destructive mt-2">Please fix highlighted times before continuing.</p>}
         </motion.div>
       )}
     </motion.form>

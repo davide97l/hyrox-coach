@@ -529,6 +529,22 @@ const formatClock = (seconds: number) => {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
+const formatDistanceForSpeech = (distance: string, language: string) => {
+  if (!distance) return distance;
+  const d = distance.trim();
+  const kmMatch = d.match(/([\d\.]+)\s*km/i);
+  const mMatch = d.match(/([\d\.]+)\s*m\b/i);
+  if (language === 'zh') {
+    if (kmMatch) return `${kmMatch[1]} 公里`;
+    if (mMatch) return `${mMatch[1]} 米`;
+    return d;
+  }
+  // English / fallback: keep short unit but expand slightly for clarity
+  if (kmMatch) return `${kmMatch[1]} km`;
+  if (mMatch) return `${mMatch[1]} m`;
+  return d;
+};
+
 interface WorkoutPlayerProps {
   workout: Workout;
   onExit: () => void;
@@ -653,11 +669,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       } else if (step.reps) {
         parts.push(formatRepsForSpeech(step.reps, t, language));
       } else if (step.distance) {
-        const dist = step.distance.trim();
+        const raw = step.distance.trim();
+        const spokenDist = formatDistanceForSpeech(raw, language);
         const titlePart = parts[0] || '';
         // Avoid repeating the distance if it's already present in the translated title
-        if (!titlePart.toLowerCase().includes(dist.toLowerCase())) {
-          parts.push(dist);
+        if (!titlePart.toLowerCase().includes(raw.toLowerCase())) {
+          parts.push(spokenDist);
         }
       }
       if (step.pace) {

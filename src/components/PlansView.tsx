@@ -388,7 +388,7 @@ export function PlansView({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+            <Button variant="ghost" onClick={() => setDeleteDialogOpen(false)}>
               {t('plans.deleteConfirmCancel')}
             </Button>
             <Button

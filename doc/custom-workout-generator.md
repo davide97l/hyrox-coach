@@ -2,7 +2,17 @@
 
 ## Overview
 
-The custom workout generator (`src/lib/generateCustomWorkout.ts`) creates personalized, intensity-driven workouts tailored to user fitness data. Instead of accepting arbitrary duration inputs, it intelligently scales workout volume, difficulty, and duration based on the selected intensity level and available personal bests (PBs).
+The custom workout generator (`src/lib/generateCustomWorkout.ts`) creates on-demand, personalized workouts for athletes who want additional training sessions beyond their scheduled plan. Unlike the training plan generator which creates multi-week periodized programs, this generator produces single workouts with intensity-driven scaling.
+
+## Key Differences from Plan Generator
+
+| Aspect | Plan Generator | Custom Workout Generator |
+|--------|---------------|-------------------------|
+| Output | Multi-week training plan | Single workout |
+| Context | Part of structured periodization | Standalone session |
+| Scheduling | Calendar-based | On-demand |
+| Duration | Pre-calculated per phase | Calculated from intensity |
+| Storage | Saved as `SavedTrainingPlan` | Stored in `generatedWorkoutStorage` |
 
 ## Core Design Principles
 
@@ -15,18 +25,22 @@ Every workout parameter scales with intensity level:
 
 ### 2. **PB-Based Adaptation**
 The generator respects user fitness data:
-- **Running PBs** (5K, 10K, half marathon): Calculate training pace zones (recovery, easy, aerobic, tempo, anaerobic)
+- **Running PBs** (1km, 5km, 10km): Calculate training pace zones (recovery, easy, aerobic, tempo, anaerobic)
 - **Hyrox PB**: Determines fitness level for weight and volume scaling
-  - Advanced: <60 minutes
-  - Intermediate: 60-75 minutes
-  - Beginner: >75 minutes
+  - Advanced: <60 minutes (3600 seconds)
+  - Intermediate: 60-75 minutes (3600-4500 seconds)
+  - Beginner: >75 minutes (4500+ seconds)
 - **Station PBs**: Future enhancement for station-specific difficulty adjustment
 
 ### 3. **Smart Duration Calculation**
 Duration is **calculated** from workout composition, not user-provided:
 - Sums warmup + main set + cooldown
 - Estimates work time: sets × reps × ~3 seconds per rep
-- Estimates distance work: running (~5min/km), rowing/ski (~2min/500m), carries (~1.5min/100m)
+- Estimates distance work based on effort level:
+  - Running (fast): ~3:30/km for intervals
+  - Running (easy): ~6:00/km for recovery
+  - Rowing/Ski Erg: ~2min/500m
+  - Carries/Sleds: ~1.5min/100m
 - Accounts for all rest periods between sets and exercises
 - Returns total estimated duration in minutes
 
@@ -364,6 +378,101 @@ const workout = generateCustomWorkout(params, profile, 'open', 'plan-123');
 
 ---
 
+## API Reference
+
+### Main Function
+
+```typescript
+function generateCustomWorkout(
+  params: GeneratedWorkoutParams,
+  profile: UserProfile,
+  category: HyroxCategory,
+  planId: string
+): GeneratedWorkout
+```
+
+### Parameters
+
+```typescript
+interface GeneratedWorkoutParams {
+  type: GeneratedWorkoutType;
+  intensity: WorkoutIntensity;
+}
+
+type GeneratedWorkoutType = 
+  | 'easy-run' 
+  | 'long-run' 
+  | 'tempo' 
+  | 'intervals'
+  | 'hyrox-functional' 
+  | 'hyrox-circuit'
+  | 'upper-strength' 
+  | 'lower-strength';
+
+type WorkoutIntensity = 'easy' | 'moderate' | 'high' | 'max';
+```
+
+### Output
+
+```typescript
+interface GeneratedWorkout {
+  id: string;                    // Unique ID: "gen-{timestamp}-{random}"
+  day: string;                   // Day name
+  date: Date;                    // Generation timestamp
+  type: Workout['type'];         // 'run' | 'strength' | 'hyrox-specific'
+  title: string;                 // Workout title
+  duration: number;              // Calculated duration in minutes
+  description: string;           // Workout description
+  blocks: WorkoutBlock[];        // Workout structure
+  intensity: WorkoutIntensity;   // Selected intensity
+  paceGuidance?: string;         // Pace target for runs
+  isGenerated: true;             // Marker for generated workouts
+  planId: string;                // Associated plan ID
+  generatedAt: Date;             // Creation timestamp
+}
+```
+
+---
+
+## Storage & Persistence
+
+Generated workouts are stored separately from training plans using `generatedWorkoutStorage.ts`:
+
+```typescript
+// Storage key format: 'hyrox-generated-workouts-{planId}'
+
+// Save a generated workout
+saveGeneratedWorkout(planId: string, workout: GeneratedWorkout): void
+
+// Get all generated workouts for a plan
+getGeneratedWorkouts(planId: string): GeneratedWorkout[]
+
+// Delete a generated workout
+deleteGeneratedWorkout(planId: string, workoutId: string): void
+```
+
+---
+
+## UI Integration
+
+### GenerateWorkoutModal Component
+
+The modal (`src/components/GenerateWorkoutModal.tsx`) provides the UI for workout generation:
+
+1. **Type Selection**: Dropdown with all workout types
+2. **Intensity Selection**: Four-button toggle (Easy/Mod/High/Max)
+3. **Generate Button**: Creates workout and saves to storage
+4. **Preview**: Shows generated workout title and estimated duration
+
+### WorkoutsView Integration
+
+Generated workouts appear in the workouts view:
+- Marked with "Generated" badge
+- Can be deleted (with confirmation dialog)
+- Displayed alongside scheduled workouts
+
+---
+
 ## Future Enhancements
 
 ### 1. Station PB Integration
@@ -371,7 +480,7 @@ Use individual station times to adjust station-specific difficulty:
 ```typescript
 if (profile.stationPBs?.sledPush) {
   const sledPace = calculateSledPace(profile.stationPBs.sledPush);
-  sledStep.targetTime = sledPace; // set target time for sled push
+  sledStep.targetTime = sledPace;
 }
 ```
 
@@ -380,77 +489,33 @@ Track workout history to automatically increase volume/intensity:
 ```typescript
 const lastWorkout = getLastWorkoutOfType(type);
 if (lastWorkout && intensity === 'max') {
-  sets += 1; // add one set if max intensity
+  sets += 1; // Progressive overload
 }
 ```
 
-### 3. Periodization
-Adjust volume/intensity based on race proximity:
-```typescript
-const weeksToRace = calculateWeeksToRace(profile.raceDate);
-if (weeksToRace <= 2) {
-  intensity = 'easy'; // taper period
-  volume *= 0.6;
-}
-```
-
-### 4. Recovery Adjustment
-Factor in recent workout load to prevent overtraining:
+### 3. Recovery-Aware Generation
+Factor in recent workout load:
 ```typescript
 const recentLoad = calculateWeeklyLoad();
 if (recentLoad > threshold) {
-  restPeriods *= 1.2; // increase rest if high load
+  restPeriods *= 1.2; // Increase rest when fatigued
 }
 ```
 
 ---
 
-## File Structure
+## Related Files
 
-```
-src/lib/
-├── generateCustomWorkout.ts    # Main generator logic (this file)
-├── workoutCommon.ts             # Shared helpers (paces, weights)
-├── generatedWorkoutStorage.ts   # LocalStorage persistence
-└── ...
-
-src/types/
-├── generatedWorkout.ts          # Type definitions for params/output
-└── training.ts                  # Workout/Block/Step types
-
-src/components/
-├── GenerateWorkoutModal.tsx     # UI for workout generation
-├── WorkoutDetailView.tsx        # Display generated workouts
-└── WorkoutPlayer.tsx            # Play/track workout execution
-```
-
----
-
-## Developer Notes
-
-- **No User Duration Input**: The generator determines duration internally based on intensity
-- **PB-Driven**: Always prefer using user PBs to calculate paces/weights over defaults
-- **Randomization**: Exercise selection uses `shuffleArray()` to provide variety
-- **Explicit Rest Steps**: Strength workouts insert explicit rest steps between exercises for better UX in the player
-- **Circuit Format**: AMRAP workouts use `circuitSteps` array; player expands these into individual rounds
-- **Translation-Ready**: All step names, descriptions use translation keys from `LanguageContext.tsx`
-
----
-
-## Maintenance
-
-When updating the generator:
-1. **Test duration calculation**: Ensure `calculateWorkoutDuration()` accurately estimates total time
-2. **Validate PB scaling**: Verify training paces make sense for various PB inputs
-3. **Check intensity progression**: Ensure max intensity is meaningfully harder than easy
-4. **Update documentation**: Keep this file in sync with code changes
-5. **Consider mobile UX**: Longer workouts (150min) should display clearly and be playable on mobile
+| File | Purpose |
+|------|---------|
+| [generateCustomWorkout.ts](../src/lib/generateCustomWorkout.ts) | Main generator logic |
+| [generatedWorkoutStorage.ts](../src/lib/generatedWorkoutStorage.ts) | LocalStorage persistence |
+| [generatedWorkout.ts](../src/types/generatedWorkout.ts) | Type definitions |
+| [workoutCommon.ts](../src/lib/workoutCommon.ts) | Shared pace/weight calculations |
+| [GenerateWorkoutModal.tsx](../src/components/GenerateWorkoutModal.tsx) | Generation UI |
+| [WorkoutsView.tsx](../src/components/WorkoutsView.tsx) | Display integration |
 
 ---
 
 **Last Updated**: January 6, 2026  
-**Maintainer**: HyXpert Development Team  
-**Related Files**: 
-- [generateCustomWorkout.ts](../src/lib/generateCustomWorkout.ts)
-- [workoutCommon.ts](../src/lib/workoutCommon.ts)
-- [generatedWorkout.ts](../src/types/generatedWorkout.ts)
+**Related**: [Workout Plan Generator](./workout-plan-generator.md) | [App Logic](./app-logic.md)

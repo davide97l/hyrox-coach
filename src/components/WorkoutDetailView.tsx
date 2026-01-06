@@ -253,6 +253,12 @@ export const formatDuration = (duration: string, t: (key: string, params?: Recor
     return tail ? `${minutes} ${tail}` : minutes;
   }
 
+  // Handle "Xmin" without space (e.g., "2min") by adding the space
+  const compactMinMatch = trimmed.match(/^(\d+(?:\.\d+)?)min$/i);
+  if (compactMinMatch) {
+    return `${compactMinMatch[1]} ${t('workout.min')}`;
+  }
+
   // Fallback: replace bare "min" and try to translate any tail text
   const translatedTail = translateTail(trimmed);
   const withMin = translatedTail.replace(/\bmin\b/gi, t('workout.min'));
@@ -614,16 +620,6 @@ export const descriptionTextMap: Record<string, string> = {
   'Step down, explode up - Jump onto box with both feet.': 'stepDesc.boxJumpShort',
   // Short variants reuse main mappings above to avoid duplicate keys
   'No training today.': 'stepDesc.noTrainingToday',
-  // Duration/res rep literals that may appear directly
-  '1 min': 'duration.1min',
-  '2 min': 'duration.2min',
-  '3 min': 'duration.3min',
-  '5 min': 'duration.5min',
-  '8 min': 'duration.8min',
-  '10 min': 'duration.10min',
-  '20 min': 'duration.20min',
-  '22 min': 'duration.22min',
-  '25 min': 'duration.25min',
 };
 
 

@@ -106,48 +106,43 @@ const buildDisplaySteps = (steps: PlayerStep[]) => {
 
 /**
  * Parse rest duration string to seconds
- * Handles formats: "90s", "2 min", "1:30"
+ * Handles formats: "90s", "2 min", "1:30", "1min30", "1 min 30s"
  */
 const parseRestToSeconds = (rest?: string): number | null => {
   if (!rest) return null;
   const lower = rest.toLowerCase();
-  const match = lower.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return null;
-  const value = parseFloat(match[1]);
-  if (lower.includes('min')) return Math.round(value * 60);
-  return Math.round(value); // assume seconds
-};
-
-const formatRestForSpeech = (rest: string, language: string) => {
-  const lower = rest.toLowerCase();
-  // Detect mixed formats like "1:30", "1 min 30s", or "90s"
+  
+  // Handle "1:30" format (mm:ss)
   const colonMatch = lower.match(/(\d+):(\d{1,2})/);
   if (colonMatch) {
     const mins = parseInt(colonMatch[1], 10);
     const secs = parseInt(colonMatch[2], 10);
-    return formatRestSecondsToSpeech(mins * 60 + secs, language) || rest;
+    return mins * 60 + secs;
   }
-
-  const minSecMatch = lower.match(/(\d+(?:\.\d+)?)\s*min[^\d]*(\d+)?\s*s?/);
+  
+  // Handle "1min30", "1min30s", "1 min 30s", "1 min 30" formats
+  const minSecMatch = lower.match(/(\d+(?:\.\d+)?)\s*min\s*(\d+)?/);
   if (minSecMatch) {
     const mins = parseFloat(minSecMatch[1]);
     const secs = minSecMatch[2] ? parseFloat(minSecMatch[2]) : 0;
-    return formatRestSecondsToSpeech(Math.round(mins * 60 + secs), language) || rest;
+    return Math.round(mins * 60 + secs);
   }
-
-  const secOnlyMatch = lower.match(/(\d+(?:\.\d+)?)\s*s/);
-  if (secOnlyMatch) {
-    const secs = parseFloat(secOnlyMatch[1]);
-    return formatRestSecondsToSpeech(Math.round(secs), language) || rest;
+  
+  // Handle "90s" or "90 sec" format
+  const secMatch = lower.match(/(\d+(?:\.\d+)?)\s*s(?:ec)?/);
+  if (secMatch) {
+    return Math.round(parseFloat(secMatch[1]));
   }
-
+  
+  // Fallback: extract first number, assume seconds
   const numMatch = lower.match(/(\d+(?:\.\d+)?)/);
-  if (numMatch) {
-    const value = parseFloat(numMatch[1]);
-    // Default to seconds if unit is unknown
-    return formatRestSecondsToSpeech(Math.round(value), language) || rest;
-  }
+  if (!numMatch) return null;
+  return Math.round(parseFloat(numMatch[1]));
+};
 
+const formatRestForSpeech = (rest: string, language: string) => {
+  const secs = parseRestToSeconds(rest);
+  if (secs && secs > 0) return formatRestSecondsToSpeech(secs, language);
   return rest;
 };
 
@@ -653,12 +648,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       }
       
       if (step.durationSec && !isAmrapStep) {
-        const mins = Math.round(step.durationSec / 60);
-        if (mins >= 1) {
-          parts.push(`${mins} ${t('workout.min')}`);
-        } else {
-          parts.push(`${step.durationSec} s`);
-        }
+        const spoken = formatRestSecondsToSpeech(step.durationSec, language);
+        if (spoken) parts.push(spoken);
       } else if (step.reps) {
         parts.push(formatRepsForSpeech(step.reps, t, language));
       } else if (step.distance) {

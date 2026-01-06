@@ -428,6 +428,16 @@ export const descriptionMap: Record<string, string> = {
   'Keep moving, let heart rate settle.': 'desc.keepMoving',
   'Drink water/electrolytes, eat carbs + protein within 30 min.': 'desc.hydrateRefuelDetail',
   'Gentle stretches for legs, back, shoulders.': 'desc.gentleStretches',
+  'Settle into race rhythm.': 'desc.settleRaceRhythm',
+  'Stay low, drive with legs.': 'desc.stayLowDriveLegs',
+  'Recover on the run, find your pace.': 'desc.recoverOnRun',
+  'Hand over hand, use your legs.': 'desc.handOverHand',
+  'Halfway there, stay focused.': 'desc.halfwayFocused',
+  'Keep moving, stay strong.': 'desc.keepMovingStrong',
+  'Two stations left, dig deep.': 'desc.twoStationsLeft',
+  'Grip tight, walk tall.': 'desc.gripTightWalkTall',
+  'Last station ahead, push through.': 'desc.lastStationAhead',
+  'Control each step.': 'desc.controlEachStep',
 };
 
 // Map day names
@@ -772,7 +782,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           )}
           {step.pace && (
             <span className="text-primary font-medium">
-              @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
+              @ {getPaceLabel(step.pace, t) ?? step.pace}
             </span>
           )}
         </div>
@@ -996,7 +1006,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
               )}
               {step.pace && (
                 <span className="text-primary font-medium">
-                  @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}
+                  @ {getPaceLabel(step.pace, t) ?? step.pace}
                 </span>
               )}
               {step.rest && !isRestStep(nextStep) && (
@@ -1298,7 +1308,7 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
           workout.paceGuidance && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/30">
               <Activity className="w-3.5 h-3.5 text-primary" />
-              <span className="text-xs font-medium text-primary">{paceMap[workout.paceGuidance] ? t(paceMap[workout.paceGuidance]) : workout.paceGuidance}</span>
+              <span className="text-xs font-medium text-primary">{getPaceLabel(workout.paceGuidance, t) ?? workout.paceGuidance}</span>
             </div>
           )
         )}

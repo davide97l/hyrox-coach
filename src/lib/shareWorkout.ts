@@ -164,10 +164,13 @@ export function extractMainWorkoutSteps(
 ): string[] {
   if (workout.type === 'rest') return [];
 
-  // 1. Select blocks - prioritize "Main" or "Race" blocks
+  // 1. Select blocks - prioritize "Main" or "Race" blocks, exclude warmup/cooldown
   const blocks = workout.blocks ?? [];
-  const mainBlocks = blocks.filter((b) => /main|race/i.test(b.name));
-  const selectedBlocks = mainBlocks.length > 0 ? mainBlocks : blocks;
+  const excludePattern = /warm-?up|cool-?down|pre-race|post-race|stretching|mobility/i;
+  const mainBlocks = blocks.filter((b) => /main|race/i.test(b.name) && !excludePattern.test(b.name));
+  const selectedBlocks = mainBlocks.length > 0 
+    ? mainBlocks 
+    : blocks.filter((b) => !excludePattern.test(b.name));
 
   // 2. Flatten steps from selected blocks
   const rawSteps: WorkoutStep[] = selectedBlocks.flatMap((b) => b.steps || []);
@@ -286,7 +289,10 @@ export function extractMainWorkoutSteps(
     results.push(output);
   }
   
-  return results.filter(Boolean).slice(0, 12);
+  // For race day workouts, show more steps (up to 20) to include all stations
+  // For other workouts, keep at 12 for better readability
+  const maxSteps = workout.title === 'Race Day' || /race|hyrox.*simulation/i.test(workout.title) ? 20 : 12;
+  return results.filter(Boolean).slice(0, maxSteps);
 }
 
 /**

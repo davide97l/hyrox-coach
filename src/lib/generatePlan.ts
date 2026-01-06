@@ -497,6 +497,11 @@ function buildRaceDayWorkout(
     return ergPaces.skiErgMax;
   };
 
+  const getRowPace = (): string => {
+    if (!ergPaces) return 'Race pace';
+    return ergPaces.rowMax;
+  };
+
   return {
     title: 'Race Day',
     description: 'Give it your all - this is what you trained for!',
@@ -516,20 +521,20 @@ function buildRaceDayWorkout(
         steps: [
           { name: 'Run 1', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Start controlled, find your rhythm.' },
           { name: 'Ski Erg', distance: '1000m', pace: getSkiPace(), intensity: 'hard', description: 'Consistent pulls, drive with hips.' },
-          { name: 'Run 2', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Push', distance: '50m', intensity: 'max', description: weights.sledPush },
-          { name: 'Run 3', distance: '1km', intensity: 'hard' },
-          { name: 'Sled Pull', distance: '50m', intensity: 'max', description: weights.sledPull },
-          { name: 'Run 4', distance: '1km', intensity: 'hard' },
+          { name: 'Run 2', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Settle into race rhythm.' },
+          { name: 'Sled Push', distance: '50m', intensity: 'max', description: `${weights.sledPush} - Stay low, drive with legs.` },
+          { name: 'Run 3', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Recover on the run, find your pace.' },
+          { name: 'Sled Pull', distance: '50m', intensity: 'max', description: `${weights.sledPull} - Hand over hand, use your legs.` },
+          { name: 'Run 4', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Halfway there, stay focused.' },
           { name: 'Burpee Broad Jumps', reps: '80m', intensity: 'hard', description: 'Steady rhythm, control your breathing.' },
-          { name: 'Run 5', distance: '1km', intensity: 'hard' },
-          { name: 'Rowing', distance: '1000m', intensity: 'hard', description: 'Power through the legs, stay efficient.' },
-          { name: 'Run 6', distance: '1km', intensity: 'hard' },
-          { name: 'Farmers Carry', distance: '200m', intensity: 'hard', description: weights.farmersCarry },
-          { name: 'Run 7', distance: '1km', intensity: 'hard' },
-          { name: 'Sandbag Lunges', distance: '100m', intensity: 'hard', description: weights.lunges },
-          { name: 'Run 8 - Final Push', distance: '1km', intensity: 'max', description: 'Leave it all on the course!' },
-          { name: 'Wall Balls', reps: '100', intensity: 'max', rest: 'Finish strong!', description: weights.wallBall },
+          { name: 'Run 5', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Keep moving, stay strong.' },
+          { name: 'Rowing', distance: '1000m', pace: getRowPace(), intensity: 'hard', description: 'Power through the legs, stay efficient.' },
+          { name: 'Run 6', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Two stations left, dig deep.' },
+          { name: 'Farmers Carry', distance: '200m', intensity: 'hard', description: `${weights.farmersCarry} - Grip tight, walk tall.` },
+          { name: 'Run 7', distance: '1km', pace: getRunPace('tempo'), intensity: 'hard', description: 'Last station ahead, push through.' },
+          { name: 'Sandbag Lunges', distance: '100m', intensity: 'hard', description: `${weights.lunges} - Control each step.` },
+          { name: 'Run 8 - Final Push', distance: '1km', pace: getRunPace('tempo'), intensity: 'max', description: 'Leave it all on the course!' },
+          { name: 'Wall Balls', reps: '100', intensity: 'max', description: `${weights.wallBall} - Finish strong!` },
         ],
       },
       {

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
 import { blockNameMap, descriptionTextMap, descriptionMap, formatReps, noteMap, paceMap, stepNameMap, dayMap, titleMap } from '@/components/WorkoutDetailView';
+import { getPaceLabel as sharedGetPaceLabel } from '@/lib/translationHelpers';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
 
@@ -950,9 +951,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   };
 
   const getPaceLabel = (pace: string | undefined, t: (key: string) => string) => {
-    if (!pace) return null;
-    const key = paceMap[pace];
-    return key ? t(key) : pace;
+    return sharedGetPaceLabel(pace, t);
   };
 
   if (!steps.length) {

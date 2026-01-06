@@ -988,6 +988,12 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
                   {step.sets} × {step.distance}
                 </span>
               )}
+              {!step.sets && !step.reps && step.distance && (
+                <span className="flex items-center gap-1">
+                  <Activity className="w-3 h-3" />
+                  {step.distance}
+                </span>
+              )}
               {step.pace && (
                 <span className="text-primary font-medium">
                   @ {paceMap[step.pace] ? t(paceMap[step.pace]) : step.pace}

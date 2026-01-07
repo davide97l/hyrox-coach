@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format, differenceInDays } from 'date-fns';
 import { zhCN, enUS } from 'date-fns/locale';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
-import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types/training';
+import { SavedTrainingPlan, TrainingPlanConfig, UserProfile } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { handlePlanCreation } from '@/config/features';

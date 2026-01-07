@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, type ChangeEvent } from 'react';
-import { Workout } from '@/types/training';
+import { Workout } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';

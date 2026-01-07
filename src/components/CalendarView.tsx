@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SavedTrainingPlan, Workout } from '@/types/training';
+import { SavedTrainingPlan, Workout } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';

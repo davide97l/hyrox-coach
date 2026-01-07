@@ -99,3 +99,37 @@ export interface SavedTrainingPlan {
   startDate: Date;
   raceDate: Date;
 }
+
+export type GeneratedWorkoutType = 
+  | 'easy-run' 
+  | 'aerobic-run'
+  | 'long-run' 
+  | 'tempo'
+  | 'fartlek'
+  | 'intervals' 
+  | 'hyrox-functional'
+  | 'hyrox-stations'
+  | 'hyrox-endurance' 
+  | 'hyrox-circuit' 
+  | 'upper-strength' 
+  | 'lower-strength'
+  | 'full-body-strength'
+  | 'power-strength';
+
+// Custom workout intensity levels (distinct from Workout.intensity which uses 'low')
+export type WorkoutIntensity = 'easy' | 'moderate' | 'high' | 'max';
+
+export interface GeneratedWorkoutParams {
+  type: GeneratedWorkoutType;
+  intensity: WorkoutIntensity;
+}
+
+export interface GeneratedWorkout extends Workout {
+  isGenerated: true;
+  planId: string; // The plan ID this workout belongs to
+  generatedAt: Date;
+}
+
+export interface StoredGeneratedWorkouts {
+  [planId: string]: GeneratedWorkout[];
+}

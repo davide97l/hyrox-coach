@@ -1,5 +1,5 @@
 import { addDays } from 'date-fns';
-import { SavedTrainingPlan } from '@/types/training';
+import { SavedTrainingPlan } from '@/types';
 
 const getLastWorkoutDate = (plan: SavedTrainingPlan) => {
   const lastWeek = plan.weeks[plan.weeks.length - 1];

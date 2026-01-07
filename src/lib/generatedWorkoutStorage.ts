@@ -1,4 +1,4 @@
-import { GeneratedWorkout, StoredGeneratedWorkouts } from '@/types/generatedWorkout';
+import { GeneratedWorkout, StoredGeneratedWorkouts } from '@/types';
 
 const STORAGE_KEY = 'generated_workouts';
 

@@ -37,8 +37,8 @@ All core state lives in `pages/Index.tsx`:
 
 - `src/main.tsx` boots the app and lets `App.tsx` wrap the UI with `QueryClientProvider`, `LanguageProvider`, shadcn `TooltipProvider`/`Toaster`, and a `BrowserRouter` that renders `pages/Index.tsx` plus the catch-all `NotFound` page.
 - `pages/Index.tsx` drives the experience: it stores `UserProfile`, saved plans, and active plan state, persists them to localStorage, and orchestrates the hero, onboarding, plans, workouts, and bottom navigation views.
-- `lib/generatePlan.ts` creates periodized multi-week training plans with workout scheduling, fitness-based scaling, and race day handling.
-- `lib/generateCustomWorkout.ts` creates on-demand single workouts with intensity-driven scaling.
+- `lib/plans/` creates periodized multi-week training plans with workout scheduling, fitness-based scaling, and race day handling, using shared generators from `lib/workouts/planBuilders.ts`.
+- `lib/workouts/generateCustomWorkout.ts` creates on-demand single workouts with intensity-driven scaling and the same modular generator library.
 
 ## Key Directories
 
@@ -57,19 +57,25 @@ src/
 │   ├── BottomNav.tsx      # Tab navigation
 │   └── ui/                # shadcn/ui primitives
 ├── lib/
-│   ├── generatePlan.ts    # Training plan generator (multi-week)
-│   ├── generateCustomWorkout.ts # Custom workout generator (single)
-│   ├── workoutCommon.ts   # Pace/weight calculations (shared)
-│   ├── translationHelpers.ts # Translation utility functions
+│   ├── plans/
+│   │   └── generatePlan.ts    # Plan generator implementation
+│   ├── workouts/
+│   │   ├── generateCustomWorkout.ts # Custom workout generator (single)
+│   │   ├── workoutCommon.ts   # Pace/weight calculations (shared)
+│   │   ├── generators/        # Modular run/hyrox/strength generators
+│   │   ├── builders/
+│   │   ├── planBuilders.ts
+│   │   ├── specialWorkouts.ts
+│   │   └── utils/
 │   ├── generatedWorkoutStorage.ts # Generated workout persistence
+│   ├── translationHelpers.ts # Translation utility functions
 │   ├── shareImage.ts      # Share card image generation
 │   └── shareWorkout.ts    # Share functionality
 ├── contexts/
 │   ├── LanguageContext.tsx # i18n with all EN/ZH strings + t()
 │   └── RevenueCatContext.tsx # Subscription management
 ├── types/
-│   ├── training.ts        # Core types (UserProfile, Workout, etc.)
-│   └── generatedWorkout.ts # Generated workout types
+│   └── index.ts          # Core + generated workout types
 └── config/
     ├── appConfig.ts       # App constants (APP_NAME, MAX_ACTIVE_PLANS)
     └── features.ts        # Feature flags
@@ -83,20 +89,21 @@ src/
 
 ## Workout Generation
 
-### Training Plan Generator (`lib/generatePlan.ts`)
+### Training Plan Generator (`lib/plans/`)
 Creates periodized multi-week plans:
 - **Input**: UserProfile + TrainingPlanConfig
 - **Output**: TrainingPlan[] (array of weeks with workouts)
 - **Features**: Week structure (partial first week), periodization phases (Base/Build/Peak/Taper), recovery weeks (every 4th), fitness-based scaling, race day handling
+- **Implementation**: delegates to `lib/workouts/planBuilders.ts` so plan workouts share the same modular generators as custom workouts
 
-### Custom Workout Generator (`lib/generateCustomWorkout.ts`)
+### Custom Workout Generator (`lib/workouts/generateCustomWorkout.ts`)
 Creates on-demand single workouts:
 - **Input**: type, intensity, profile, category, planId
 - **Output**: GeneratedWorkout
-- **Types**: easy-run, long-run, tempo, intervals, hyrox-functional, hyrox-circuit, upper-strength, lower-strength
-- **Features**: Intensity-driven scaling (easy→max), duration calculated from composition
+- **Types**: easy-run, aerobic-run, long-run, tempo, fartlek, intervals, hyrox-functional, hyrox-stations, hyrox-endurance, hyrox-circuit, upper-strength, lower-strength, full-body-strength, power-strength
+- **Features**: Intensity-driven scaling (easy→max), duration calculated from composition, uses modular `lib/workouts/generators/{run,hyrox,strength}`
 
-### Shared Calculations (`lib/workoutCommon.ts`)
+### Shared Calculations (`lib/workouts/workoutCommon.ts`)
 - `calculateTrainingPaces(runningPBs)` → pace zones (recovery, easy, aerobic, tempo, threshold, anaerobic)
 - `calculateErgPaces(stationTimes)` → erg targets
 - `getHyroxWeights(gender, category)` → station weights
@@ -140,7 +147,7 @@ Maps English workout content to translation keys:
 - Mobile-first design with Tailwind breakpoints
 - Animations with `framer-motion` variants (`hidden/visible`)
 
-## Data Types (types/training.ts)
+## Data Types (types/index.ts)
 
 ```typescript
 interface UserProfile {

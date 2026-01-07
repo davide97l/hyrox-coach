@@ -190,7 +190,7 @@ Features:
 
 ## Data Types
 
-### Core Types (types/training.ts)
+### Core Types (types/index.ts)
 
 ```typescript
 // User fitness profile
@@ -284,26 +284,36 @@ interface WorkoutStep {
 
 ## Key Logic Modules
 
-### Plan Generation (lib/generatePlan.ts)
+### Plan Generation (lib/plans/)
 
 Creates periodized multi-week training plans:
 - Week structure (partial first week, full weeks after)
 - Workout scheduling based on availability
 - Fitness-based scaling
 - Race day handling
+- Uses modular workout builders from `lib/workouts/planBuilders.ts`
 
 See: [Workout Plan Generator Documentation](./workout-plan-generator.md)
 
-### Custom Workout Generation (lib/generateCustomWorkout.ts)
+### Custom Workout Generation (lib/workouts/generateCustomWorkout.ts)
 
 Creates on-demand single workouts:
+- 14 workout types across run/hyrox/strength categories
 - Intensity-driven scaling
 - Duration calculation
-- Exercise randomization
+- Uses modular generators from `lib/workouts/generators/`
 
 See: [Custom Workout Generator Documentation](./custom-workout-generator.md)
 
-### Pace/Weight Calculations (lib/workoutCommon.ts)
+### Workout Generators (lib/workouts/generators/)
+
+Modular workout generators organized by category:
+- **Run**: easyRun, aerobicRun, longRun, tempoRun, fartlek, intervals
+- **Hyrox**: functional, stations, enduranceMix, circuit
+- **Strength**: upper, lower, fullBody, power
+- Each generator has separate `.ts` and `.config.ts` files
+
+### Pace/Weight Calculations (lib/workouts/workoutCommon.ts)
 
 Shared utilities:
 - `calculateTrainingPaces()`: Running PBs → pace zones
@@ -319,6 +329,20 @@ Plan classification and progress:
 - Days remaining
 
 ---
+
+## Refactored Code Structure
+
+The repository's workout and plan generation code was reorganized to better group related functionality:
+
+- `src/lib/plans/` now contains the main plan generation implementation (periodized plan builders and exports). A lightweight `src/lib/generatePlan.ts` re-exports the implementation for backwards compatibility.
+- `src/lib/workouts/` contains the custom workout generator, shared utilities, modular workout generators, and plan-related builders:
+  - `generateCustomWorkout.ts` — top-level custom workout generator that composes generators.
+  - `workoutCommon.ts` — shared pace/weight calculation utilities.
+  - `generators/` — per-category generators (`run/`, `hyrox/`, `strength/`) with individual `.ts` and `.config.ts` files.
+  - `builders/`, `planBuilders.ts`, `specialWorkouts.ts`, and `utils/` — helper builders and rules used by both plans and generators.
+
+This keeps all workout-generation logic centralized under `src/lib/workouts/` while plan-level orchestration lives in `src/lib/plans/`.
+
 
 ## Configuration
 
@@ -400,17 +424,27 @@ src/
 │   ├── BottomNav.tsx         # Navigation
 │   └── ui/                   # shadcn components
 ├── lib/
-│   ├── generatePlan.ts       # Plan generator
-│   ├── generateCustomWorkout.ts  # Custom workout generator
-│   ├── workoutCommon.ts      # Shared calculations
+│   ├── plans/                # Multi-week plan generator implementation
+│   │   └── generatePlan.ts
+│   ├── workouts/             # Centralized workout generation code
+│   │   ├── generateCustomWorkout.ts
+│   │   ├── workoutCommon.ts
+│   │   ├── generators/
+│   │   │   ├── run/
+│   │   │   ├── hyrox/
+│   │   │   └── strength/
+│   │   ├── builders/
+│   │   ├── planBuilders.ts
+│   │   └── specialWorkouts.ts
+│   ├── generatedWorkoutStorage.ts
+│   ├── planStatus.ts
 │   ├── translationHelpers.ts # Translation utilities
 │   └── shareImage.ts         # Share card generation
 ├── contexts/
 │   ├── LanguageContext.tsx   # i18n context
 │   └── RevenueCatContext.tsx # Subscriptions
 ├── types/
-│   ├── training.ts           # Core types
-│   └── generatedWorkout.ts   # Generated workout types
+│   └── index.ts             # Core + generated workout types
 └── config/
     ├── appConfig.ts          # App constants
     └── features.ts           # Feature flags
@@ -418,5 +452,5 @@ src/
 
 ---
 
-**Last Updated**: January 6, 2026  
+**Last Updated**: January 7, 2026  
 **Related**: [Workout Plan Generator](./workout-plan-generator.md) | [Custom Workout Generator](./custom-workout-generator.md) | [Translation System](./translation-system.md)

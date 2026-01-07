@@ -2,7 +2,7 @@
 
 ## Overview
 
-The training plan generator (`src/lib/generatePlan.ts`) creates comprehensive, periodized training plans for Hyrox athletes. It generates multi-week training schedules that adapt to user fitness levels, available training days, and race dates.
+The training plan generator (`src/lib/plans/`) creates comprehensive, periodized training plans for Hyrox athletes. It generates multi-week training schedules that adapt to user fitness levels, available training days, and race dates. The generator uses a modular architecture with workout builders (`src/lib/workouts/planBuilders.ts`) that wrap individual workout generators.
 
 ## Core Concepts
 
@@ -193,14 +193,19 @@ Calculated from running PBs via `calculateTrainingPaces()`:
 // Base pace derived from 5km PB (or fallback to 10km/1km)
 const basePacePerKm = fiveKmPB / 5;
 
-// Training zones as percentage of base pace
-recovery: basePace * 1.40  // Slowest
-easy: basePace * 1.25
-aerobic: basePace * 1.15
+// Training zones as percentage of base pace (with pace floors for safety)
+recovery: max(basePace * 1.40, 4:30/km)  // Slowest, not faster than 4:30/km
+easy: max(basePace * 1.25, 4:00/km)      // Not faster than 4:00/km
+aerobic: max(basePace * 1.15, 3:30/km)   // Not faster than 3:30/km
 tempo: basePace * 1.05
 threshold: basePace * 1.00  // Race pace
 anaerobic: basePace * 0.90  // Fastest
 ```
+
+**Pace Safety Limits**: To prevent overly aggressive paces for recovery and aerobic work:
+- Recovery pace has a floor of 4:30/km (slower is always safe)
+- Easy pace has a floor of 4:00/km
+- Aerobic pace has a floor of 3:30/km
 
 If no PBs provided, workouts display intensity labels (e.g., "Easy (conversational)").
 
@@ -339,16 +344,26 @@ interface SavedTrainingPlan {
 ---
 
 ## Related Files
-
 | File | Purpose |
 |------|---------|
-| [generatePlan.ts](../src/lib/generatePlan.ts) | Main generator logic |
-| [workoutCommon.ts](../src/lib/workoutCommon.ts) | Pace/weight calculations |
-| [training.ts](../src/types/training.ts) | Type definitions |
+| [plans/](../src/lib/plans/) | Main plan generation logic |
+| [planBuilders.ts](../src/lib/workouts/planBuilders.ts) | Workout builders for plans |
+| [workoutCommon.ts](../src/lib/workouts/workoutCommon.ts) | Pace/weight calculations |
+| [generators/](../src/lib/workouts/generators/) | Individual workout generators |
+| [types/](../src/types/) | Type definitions |
 | [Index.tsx](../src/pages/Index.tsx) | Plan state management |
 | [PlansView.tsx](../src/components/PlansView.tsx) | Plan UI |
 
----
+## Refactored Code Structure
 
-**Last Updated**: January 6, 2026  
+The plan generation and workout generator code has been refactored for clarity and separation of concerns:
+
+- `src/lib/plans/` contains the multi-week plan generation implementation and exports.
+- `src/lib/workouts/` centralizes workout-generation logic, including `generateCustomWorkout.ts`, `workoutCommon.ts`, and the `generators/` subfolders.
+- A compatibility re-export `src/lib/generatePlan.ts` points to the new `plans` implementation for callers using the older path.
+
+This reorganization keeps plan orchestration and low-level workout generators in separate, focused modules.
+
+
+**Last Updated**: January 7, 2026  
 **Related**: [Custom Workout Generator](./custom-workout-generator.md) | [App Logic](./app-logic.md)

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Workout } from '@/types/training';
+import { Workout } from '@/types';
 import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';

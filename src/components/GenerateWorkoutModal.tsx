@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Dumbbell, ArrowLeft, Zap, Flame, TrendingUp, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkoutParams } from '@/types/generatedWorkout';
+import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkoutParams } from '@/types';
 
 interface GenerateWorkoutModalProps {
   open: boolean;
@@ -13,17 +13,23 @@ interface GenerateWorkoutModalProps {
 
 const workoutTypes: { value: GeneratedWorkoutType; labelKey: string; icon: React.ReactNode }[] = [
   { value: 'easy-run', labelKey: 'generate.type.easyRun', icon: <Activity className="w-5 h-5" /> },
+  { value: 'aerobic-run', labelKey: 'generate.type.aerobicRun', icon: <Activity className="w-5 h-5" /> },
   { value: 'long-run', labelKey: 'generate.type.longRun', icon: <Activity className="w-5 h-5" /> },
   { value: 'tempo', labelKey: 'generate.type.tempo', icon: <TrendingUp className="w-5 h-5" /> },
+  { value: 'fartlek', labelKey: 'generate.type.fartlek', icon: <TrendingUp className="w-5 h-5" /> },
   { value: 'intervals', labelKey: 'generate.type.intervals', icon: <Zap className="w-5 h-5" /> },
   { value: 'hyrox-functional', labelKey: 'generate.type.hyroxFunctional', icon: <Flame className="w-5 h-5" /> },
+  { value: 'hyrox-stations', labelKey: 'generate.type.hyroxStations', icon: <Flame className="w-5 h-5" /> },
+  { value: 'hyrox-endurance', labelKey: 'generate.type.hyroxEndurance', icon: <Flame className="w-5 h-5" /> },
   { value: 'hyrox-circuit', labelKey: 'generate.type.hyroxCircuit', icon: <Flame className="w-5 h-5" /> },
   { value: 'upper-strength', labelKey: 'generate.type.upperStrength', icon: <Dumbbell className="w-5 h-5" /> },
   { value: 'lower-strength', labelKey: 'generate.type.lowerStrength', icon: <Dumbbell className="w-5 h-5" /> },
+  { value: 'full-body-strength', labelKey: 'generate.type.fullBodyStrength', icon: <Dumbbell className="w-5 h-5" /> },
+  { value: 'power-strength', labelKey: 'generate.type.powerStrength', icon: <Dumbbell className="w-5 h-5" /> },
 ];
 
 const intensities: { value: WorkoutIntensity; labelKey: string; color: string }[] = [
-  { value: 'low', labelKey: 'generate.intensity.low', color: 'bg-green-500/20 text-green-400 border-green-500/30' },
+  { value: 'easy', labelKey: 'generate.intensity.easy', color: 'bg-green-500/20 text-green-400 border-green-500/30' },
   { value: 'moderate', labelKey: 'generate.intensity.moderate', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' },
   { value: 'high', labelKey: 'generate.intensity.high', color: 'bg-orange-500/20 text-orange-400 border-orange-500/30' },
   { value: 'max', labelKey: 'generate.intensity.max', color: 'bg-red-500/20 text-red-400 border-red-500/30' },

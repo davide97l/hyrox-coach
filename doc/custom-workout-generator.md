@@ -2,7 +2,9 @@
 
 ## Overview
 
-The custom workout generator (`src/lib/generateCustomWorkout.ts`) creates on-demand, personalized workouts for athletes who want additional training sessions beyond their scheduled plan. Unlike the training plan generator which creates multi-week periodized programs, this generator produces single workouts with intensity-driven scaling.
+The custom workout generator (`src/lib/workouts/generateCustomWorkout.ts`) creates on-demand, personalized workouts for athletes who want additional training sessions beyond their scheduled plan. Unlike the training plan generator which creates multi-week periodized programs, this generator produces single workouts with intensity-driven scaling.
+
+The generator uses a modular architecture with individual workout generators organized in `src/lib/workouts/generators/{run,hyrox,strength}/`, each with separate `.ts` and `.config.ts` files for maintainability.
 
 ## Key Differences from Plan Generator
 
@@ -46,6 +48,11 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ## Workout Types
 
+The generator supports **14 workout types** across three categories:
+- **Running**: 6 types (easy-run, aerobic-run, long-run, tempo, fartlek, intervals)
+- **Hyrox-Specific**: 4 types (hyrox-functional, hyrox-stations, hyrox-endurance, hyrox-circuit)
+- **Strength**: 4 types (upper-strength, lower-strength, full-body-strength, power-strength)
+
 ### Running Workouts
 
 #### 1. Easy Run
@@ -66,7 +73,25 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ---
 
-#### 2. Long Run
+#### 2. Aerobic Run
+**Purpose**: Aerobic base building, Zone 2 training  
+**Duration Range**: 30-80 min  
+**Intensity Scaling**:
+- Max: 80 min main set
+- High: 60 min main set
+- Moderate: 45 min main set
+- Easy: 30 min main set
+
+**PB Integration**: Uses calculated aerobic pace from running PBs
+
+**Structure**:
+- Warmup: 8 min easy jog
+- Main Set: Steady aerobic pace (controlled breathing, can speak in sentences)
+- Cooldown: 5 min easy jog + 5 min static stretching
+
+---
+
+#### 3. Long Run
 **Purpose**: Aerobic endurance builder  
 **Duration Range**: 60-150 min  
 **Intensity Scaling**:
@@ -87,7 +112,7 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ---
 
-#### 3. Tempo Run
+#### 4. Tempo Run
 **Purpose**: Lactate threshold training  
 **Duration Range**: 30-80 min tempo blocks  
 **Intensity Scaling**:
@@ -108,7 +133,29 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ---
 
-#### 4. Intervals
+#### 5. Fartlek (Speed Play)
+**Purpose**: Varied pace running, speed endurance  
+**Duration Range**: 30-75 min  
+**Intensity Scaling**:
+- Max: 60 min main set (15 cycles)
+- High: 45 min main set (11 cycles)
+- Moderate: 35 min main set (8 cycles)
+- Easy: 30 min main set (7 cycles)
+
+**PB Integration**: Uses multiple pace zones (anaerobic for surges, easy for recovery, tempo for sustained efforts)
+
+**Structure**:
+- Warmup: 10 min easy jog + 3 min dynamic stretches
+- Main Set: Repeating cycles of:
+  - Hard surge (1 min at anaerobic pace)
+  - Easy recovery (2 min at easy pace)
+  - Tempo effort (3 min at tempo pace)
+  - Sprint (30s at max effort)
+- Cooldown: 10 min easy jog + 5 min static stretching
+
+---
+
+#### 6. Intervals
 **Purpose**: VO2max development, speed work  
 **Volume Range**: 4-12 reps per workout  
 **Intensity Scaling**:
@@ -133,7 +180,7 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ### Hyrox-Specific Workouts
 
-#### 5. Hyrox Functional
+#### 7. Hyrox Functional
 **Purpose**: Race-specific functional movements (non-circuit format)  
 **Volume Scaling**:
 - Max: 5 sets per exercise, 60s rest
@@ -156,7 +203,58 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ---
 
-#### 6. Hyrox Circuit
+#### 8. Hyrox Stations
+**Purpose**: Station-specific technique and pacing work  
+**Volume Scaling**:
+- Max: 5 sets per station, 90s rest
+- High: 4 sets per station, 2 min rest
+- Moderate: 3 sets per station, 2.5 min rest
+- Easy: 2 sets per station, 3 min rest
+
+**Station Work** (all 8 Hyrox stations):
+- Ski Erg (1000m)
+- Sled Push (50m)
+- Sled Pull (50m)
+- Burpee Broad Jumps (80m)
+- Row (1000m)
+- Farmers Carry (200m)
+- Lunges (100m)
+- Wall Balls (100 reps)
+
+**Weight Scaling**: Uses `getHyroxWeights(gender, category)` for race-appropriate loads
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic mobility + 5 min movement prep
+- Main Set: Sequential station work with rest between sets
+- Cooldown: 5 min walk + 5 min foam rolling + 5 min stretching
+
+---
+
+#### 9. Hyrox Endurance Mix
+**Purpose**: Combined running and station endurance  
+**Volume Scaling**:
+- Max: 6 rounds (1200m runs), 2 min rest
+- High: 5 rounds (1000m runs), 2.5 min rest
+- Moderate: 4 rounds (1000m runs), 3 min rest
+- Easy: 3 rounds (800m runs), 3 min rest
+
+**Round Structure** (randomly selected stations per round):
+- Run (800-1200m)
+- Station work: 2 stations per round from pool:
+  - Ski Erg (500m)
+  - Row (500m)
+  - Sled Push (25m)
+  - Burpee Broad Jumps (15 reps)
+  - Farmers Carry (100m)
+
+**Structure**:
+- Warmup: 10 min easy jog + 5 min dynamic mobility
+- Main Set: Rounds of running + station work with rest between rounds
+- Cooldown: 5 min walk + 5 min stretching
+
+---
+
+#### 10. Hyrox Circuit
 **Purpose**: High-intensity circuit for race conditioning (AMRAP format)  
 **Duration Range**: 25-60 min  
 **Intensity Scaling**:
@@ -182,7 +280,7 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ### Strength Workouts
 
-#### 7. Upper Body Strength
+#### 11. Upper Body Strength
 **Purpose**: Push and pull development  
 **Volume Scaling**:
 - Max: 5 sets per exercise, 2 min rest (primary), 60s rest (secondary), 30s rest (accessory)
@@ -206,7 +304,7 @@ Duration is **calculated** from workout composition, not user-provided:
 
 ---
 
-#### 8. Lower Body Strength
+#### 12. Lower Body Strength
 **Purpose**: Leg strength and explosiveness  
 **Volume Scaling**:
 - Max: 5 sets per exercise, 2.5 min rest (primary), 75s rest (secondary), 45s rest (accessory)
@@ -226,6 +324,55 @@ Duration is **calculated** from workout composition, not user-provided:
 **Structure**:
 - Warmup: 5 min cardio + 5 min dynamic stretching + 5 min activation sets
 - Main Set: Sequential exercises with explicit rest steps between each
+- Cooldown: 5 min light cardio + 8 min static stretching
+
+---
+
+#### 13. Full Body Strength
+**Purpose**: Complete full-body strength with compound movements  
+**Volume Scaling**:
+- Max: 4 sets per exercise, 2.5-3 min rest (primary), 90s rest (secondary)
+- High: 3 sets per exercise, 3 min rest (primary), 2 min rest (secondary)
+- Moderate: 3 sets per exercise, 2 min rest (primary), 90s rest (secondary)
+
+**Exercise Pool** (6 randomly selected - 3 compound, 3 accessory):
+- Deadlifts (6 reps) - Primary
+- Front Squats (8 reps) - Primary
+- Bench Press (8 reps) - Primary
+- Pull-ups (10 reps) - Primary
+- Farmers Carry (100m) - Accessory
+- Wall Balls (20 reps) - Accessory
+- Planks (60s) - Accessory
+
+**Weight Scaling**: Uses `getGymWeights()` for gym lifts, `getHyroxWeights()` for carries/wall balls
+
+**Structure**:
+- Warmup: 5 min cardio + 5 min dynamic stretching + 5 min activation sets
+- Main Set: Sequential exercises with explicit rest steps between each
+- Cooldown: 5 min light cardio + 8 min static stretching
+
+---
+
+#### 14. Explosive Power
+**Purpose**: Power development with Olympic lifts and plyometrics  
+**Volume Scaling**:
+- Max: 5 sets per exercise, 3 min rest (primary), 2 min rest (secondary)
+- High: 4 sets per exercise, 3.5 min rest (primary), 2.5 min rest (secondary)
+- Moderate: 3 sets per exercise, 2.5 min rest (primary), 2 min rest (secondary)
+
+**Exercise Pool** (5 randomly selected):
+- Power Cleans (5 reps) - Primary
+- Hang Snatches (5 reps) - Primary
+- Box Jumps (8 reps) - Secondary
+- Medicine Ball Slams (12 reps) - Secondary
+- Broad Jumps (10 reps) - Secondary
+- Kettlebell Swings (15 reps) - Secondary
+
+**Weight Scaling**: Uses `getGymWeights()` for barbell lifts, `getHyroxWeights()` for medicine balls
+
+**Structure**:
+- Warmup: 5 min cardio + 8 min dynamic stretching + 5 min activation sets
+- Main Set: Sequential exercises with longer rest for power output
 - Cooldown: 5 min light cardio + 8 min static stretching
 
 ---
@@ -369,12 +516,12 @@ const workout = generateCustomWorkout(params, profile, 'open', 'plan-123');
 
 ## Intensity Scaling Summary
 
-| Intensity | Easy Run | Long Run | Tempo | Intervals | AMRAP | Strength Sets | Primary Rest |
-|-----------|----------|----------|-------|-----------|-------|---------------|--------------|
-| **Max**   | 90 min   | 150 min  | 80 min| 10-12 reps| 60 min| 5 sets        | 2-2.5 min    |
-| **High**  | 65 min   | 120 min  | 60 min| 8-10 reps | 45 min| 4 sets        | 2.5-3 min    |
-| **Moderate** | 40 min | 90 min   | 45 min| 6-8 reps  | 35 min| 3 sets        | 90s-2 min    |
-| **Easy**  | 20 min   | 60 min   | 30 min| 4-6 reps  | 25 min| 3 sets        | 90s-2 min    |
+| Intensity | Easy Run | Aerobic | Long Run | Tempo | Fartlek | Intervals | Stations | AMRAP | Strength Sets | Power Rest |
+|-----------|----------|---------|----------|-------|---------|-----------|----------|-------|---------------|------------|
+| **Max**   | 90 min   | 80 min  | 150 min  | 80 min| 60 min  | 10-12 reps| 5 sets   | 60 min| 5 sets        | 3 min      |
+| **High**  | 65 min   | 60 min  | 120 min  | 60 min| 45 min  | 8-10 reps | 4 sets   | 45 min| 4 sets        | 3.5 min    |
+| **Moderate** | 40 min | 45 min | 90 min   | 45 min| 35 min  | 6-8 reps  | 3 sets   | 35 min| 3 sets        | 2.5 min    |
+| **Easy**  | 20 min   | 30 min  | 60 min   | 30 min| 30 min  | 4-6 reps  | 2 sets   | 25 min| 3 sets        | 2.5 min    |
 
 ---
 
@@ -401,13 +548,19 @@ interface GeneratedWorkoutParams {
 
 type GeneratedWorkoutType = 
   | 'easy-run' 
+  | 'aerobic-run'
   | 'long-run' 
-  | 'tempo' 
+  | 'tempo'
+  | 'fartlek'
   | 'intervals'
-  | 'hyrox-functional' 
+  | 'hyrox-functional'
+  | 'hyrox-stations'
+  | 'hyrox-endurance' 
   | 'hyrox-circuit'
   | 'upper-strength' 
-  | 'lower-strength';
+  | 'lower-strength'
+  | 'full-body-strength'
+  | 'power-strength';
 
 type WorkoutIntensity = 'easy' | 'moderate' | 'high' | 'max';
 ```
@@ -504,18 +657,30 @@ if (recentLoad > threshold) {
 
 ---
 
+## Refactored Code Structure
+
+The custom workout generator and its helpers were moved into a dedicated `workouts` area to keep workout-related code centralized:
+
+- `src/lib/workouts/generateCustomWorkout.ts` — top-level custom workout generator that composes modular generators.
+- `src/lib/workouts/workoutCommon.ts` — shared pace/weight calculation utilities used by both plans and generators.
+- `src/lib/workouts/generators/` — folder containing run, hyrox, and strength generators (each with `.ts` and `.config.ts`).
+
+This organization makes it easier to add new generator types and keep plan and generator code separate.
+
+
 ## Related Files
 
 | File | Purpose |
 |------|---------|
-| [generateCustomWorkout.ts](../src/lib/generateCustomWorkout.ts) | Main generator logic |
+| [generateCustomWorkout.ts](../src/lib/workouts/generateCustomWorkout.ts) | Main generator logic |
+| [generators/](../src/lib/workouts/generators/) | Individual workout generators (run, hyrox, strength) |
+| [workoutCommon.ts](../src/lib/workouts/workoutCommon.ts) | Shared pace/weight calculations |
 | [generatedWorkoutStorage.ts](../src/lib/generatedWorkoutStorage.ts) | LocalStorage persistence |
-| [generatedWorkout.ts](../src/types/generatedWorkout.ts) | Type definitions |
-| [workoutCommon.ts](../src/lib/workoutCommon.ts) | Shared pace/weight calculations |
+| [types/](../src/types/) | Type definitions |
 | [GenerateWorkoutModal.tsx](../src/components/GenerateWorkoutModal.tsx) | Generation UI |
 | [WorkoutsView.tsx](../src/components/WorkoutsView.tsx) | Display integration |
 
 ---
 
-**Last Updated**: January 6, 2026  
+**Last Updated**: January 7, 2026  
 **Related**: [Workout Plan Generator](./workout-plan-generator.md) | [App Logic](./app-logic.md)

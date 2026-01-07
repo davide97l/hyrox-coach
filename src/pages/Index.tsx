@@ -6,10 +6,10 @@ import { BottomNav, TabType } from '@/components/BottomNav';
 import { ProfileView } from '@/components/ProfileView';
 import { PlansView } from '@/components/PlansView';
 import { WorkoutsView } from '@/components/WorkoutsView';
-import { generateTrainingPlan } from '@/lib/generatePlan';
+import { generateTrainingPlan } from '@/lib/plans';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
-import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types/training';
+import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const Index = () => {

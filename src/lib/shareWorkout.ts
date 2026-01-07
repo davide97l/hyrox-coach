@@ -3,7 +3,7 @@
  * Helper functions for extracting and formatting workout data for share images
  */
 
-import { Workout, WorkoutStep } from '@/types/training';
+import { Workout, WorkoutStep } from '@/types';
 import { stepNameMap, paceMap } from '@/components/WorkoutDetailView';
 
 /** Translation function type */

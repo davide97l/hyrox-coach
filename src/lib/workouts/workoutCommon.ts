@@ -1,4 +1,4 @@
-import { HyroxCategory, HyroxStationTimes, RunningPBs } from '@/types/training';
+import { HyroxCategory, HyroxStationTimes, RunningPBs } from '@/types';
 
 export interface TrainingPaces {
   recovery: string;
@@ -67,11 +67,14 @@ export function calculateTrainingPaces(pbs: RunningPBs): TrainingPaces | null {
 
   if (!baseSeconds) return null;
 
+  const recoveryFloorSeconds = 4 * 60 + 30; // 4:30 per km floor (recovery should not be faster than this)
   const easyFloorSeconds = 4 * 60; // 4:00 per km floor (easy should not be faster than this)
-  const recoverySec = baseSeconds * 1.40;
-  // Ensure easy pace is not faster than 4:00/km -> pick the slower (larger seconds)
+  const aerobicFloorSeconds = 3 * 60 + 30; // 3:30 per km floor (aerobic should not be faster than this)
+  
+  // Ensure paces are not faster than their respective floors -> pick the slower (larger seconds)
+  const recoverySec = Math.max(baseSeconds * 1.40, recoveryFloorSeconds);
   const easySec = Math.max(baseSeconds * 1.25, easyFloorSeconds);
-  const aerobicSec = baseSeconds * 1.15;
+  const aerobicSec = Math.max(baseSeconds * 1.15, aerobicFloorSeconds);
   const tempoSec = baseSeconds * 1.05;
   const thresholdSec = baseSeconds;
   const anaerobicSec = baseSeconds * 0.90;

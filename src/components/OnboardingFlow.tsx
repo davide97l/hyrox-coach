@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { HeroSection } from '@/components/HeroSection';
 import { OnboardingForm } from '@/components/OnboardingForm';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
-import { UserProfile, TrainingPlanConfig } from '@/types/training';
+import { UserProfile, TrainingPlanConfig } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { Flame, ChevronLeft } from 'lucide-react';

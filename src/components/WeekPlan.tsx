@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { TrainingPlan, Workout } from '@/types/training';
+import { TrainingPlan, Workout } from '@/types';
 import { WorkoutCard } from './WorkoutCard';
 import { Clock, TrendingUp, MessageSquare } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';

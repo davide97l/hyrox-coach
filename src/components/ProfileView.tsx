@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import * as React from 'react';
 import { OnboardingForm } from '@/components/OnboardingForm';
-import { UserProfile } from '@/types/training';
+import { UserProfile } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button } from '@/components/ui/button';

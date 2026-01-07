@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Workout, WorkoutBlock, WorkoutStep } from '@/types/training';
+import { Workout, WorkoutBlock, WorkoutStep } from '@/types';
 import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
@@ -377,6 +377,8 @@ export const titleMap: Record<string, string> = {
   'Lower Body Power': 'workout.lowerStrength',
   'Full Body Strength': 'workout.fullStrength',
   'Power & Explosiveness': 'workout.powerExplosive',
+  'Explosive Power': 'workout.powerExplosive',
+  'Fartlek (Speed Play)': 'workout.fartlek',
   'Hyrox Functional Strength': 'workout.hyroxStrength',
   'Race Day': 'workout.raceDay',
   'Pre-Race Rest': 'workout.preRaceRest',

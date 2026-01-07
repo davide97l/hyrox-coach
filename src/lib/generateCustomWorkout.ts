@@ -280,11 +280,11 @@ function generateHyroxFunctional(intensity: WorkoutIntensity, gender: 'male' | '
   const sledRest = intensity === 'max' ? '75s' : intensity === 'high' ? '90s' : '90s';
   
   const baseExercises = shuffleArray([
-    { name: 'Farmers Carry', distance: '100m', rest, description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
-    { name: 'Wall Balls', reps: '20', rest, description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
-    { name: 'Weighted Lunges', distance: '25m', rest, description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
-    { name: 'Sled Push', distance: '25m', rest: sledRest, description: `${weights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
-    { name: 'Burpee Broad Jumps', reps: '15', rest, description: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
+    { name: 'Farmers Carry', distance: '150m', rest, description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
+    { name: 'Wall Balls', reps: '30', rest, description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+    { name: 'Weighted Lunges', distance: '50m', rest, description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
+    { name: 'Sled Push', distance: '40m', rest: sledRest, description: `${weights.sledPush} - Drive through legs, keep arms straight. Stay low, push hard.` },
+    { name: 'Burpee Broad Jumps', reps: '20', rest, description: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.' },
   ]).slice(0, 4);
 
   // Expand exercises into individual sets
@@ -358,12 +358,14 @@ function generateHyroxCircuit(intensity: WorkoutIntensity, gender: 'male' | 'fem
           intensity: 'hard',
           circuitSteps: shuffleArray([
             { name: 'Ski Erg', distance: '250m', intensity: 'hard' as const, description: 'Pull handles down with straight arms.' },
-            { name: 'Wall Balls', reps: '15', intensity: 'hard' as const, description: `${weights.wallBall} - Squat deep, throw ball to target.` },
+            { name: 'Wall Balls', reps: '30', intensity: 'hard' as const, description: `${weights.wallBall} - Squat deep, throw ball to target.` },
             { name: 'Row', distance: '250m', intensity: 'hard' as const, description: 'Drive with legs first, then pull with arms.' },
-            { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard' as const, description: 'Drop to floor, chest down. Jump up and forward.' },
-            { name: 'Farmers Carry', distance: '50m', intensity: 'hard' as const, description: `${weights.farmersCarry} - Grip heavy weights at sides.` },
-            { name: 'Lunges', reps: '20', intensity: 'hard' as const, description: `${weights.lunges} - Hold weight, step and drop knee.` },
-          ]).slice(0, 5)
+            { name: 'Burpee Broad Jumps', reps: '15', intensity: 'hard' as const, description: 'Drop to floor, chest down. Jump up and forward.' },
+            { name: 'Farmers Carry', distance: '100m', intensity: 'hard' as const, description: `${weights.farmersCarry} - Grip heavy weights at sides.` },
+            { name: 'Lunges', reps: '30', intensity: 'hard' as const, description: `${weights.lunges} - Hold weight, step and drop knee.` },
+            { name: 'Sled Push', distance: '50m', intensity: 'hard' as const, description: `${weights.sledPush} - Drive through legs, keep arms straight.` },
+            { name: 'Sled Pull', distance: '50m', intensity: 'hard' as const, description: `${weights.sledPull} - Hand over hand, pull rope toward you.` },
+          ])
         },
       ]},
       { name: 'Cool-down', steps: [

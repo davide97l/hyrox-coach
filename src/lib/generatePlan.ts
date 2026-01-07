@@ -289,11 +289,11 @@ function buildHyroxWorkout(
             intensity: 'hard',
             circuitSteps: [
               { name: 'Ski Erg', distance: '250m', pace: getSkiPace('hard'), intensity: 'hard', description: 'Pull handles down with straight arms. Drive with core and hips.' },
-              { name: 'Wall Balls', reps: '15', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
+              { name: 'Wall Balls', reps: '25', intensity: 'hard', description: `${weights.wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.` },
               { name: 'Rowing', distance: '250m', pace: getRowPace('hard'), intensity: 'hard', description: 'Drive with legs first, then pull with arms. Return controlled.' },
-              { name: 'Burpee Broad Jumps', reps: '10', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
+              { name: 'Burpee Broad Jumps', reps: '20', intensity: 'hard', description: 'Drop to floor, chest down. Jump up and forward, repeat.' },
               { name: 'Farmers Carry', distance: '50m', intensity: 'hard', description: `${weights.farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.` },
-              { name: 'Lunges', reps: '20', intensity: 'hard', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
+              { name: 'Lunges', reps: '30', intensity: 'hard', description: `${weights.lunges} - Hold weight, step and drop knee. Alternate legs forward.` },
             ]
           },
         ],

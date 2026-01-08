@@ -14,41 +14,17 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
-import { blockNameMap, descriptionMap, paceMap, stepNameMap, dayMap, titleMap } from '@/lib/translationMaps';
-
-// Format reps utility (moved inline since formatReps was removed from centralized maps)
-const formatReps = (reps: string, t: (key: string) => string) => {
-  const trimmed = reps.trim();
-  const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
-  if (eachLegMatch) {
-    const num = eachLegMatch[1];
-    const eachLeg = t('workout.eachLeg');
-    const unit = t('workout.reps');
-    if (eachLeg.toLowerCase() !== 'each leg') {
-      return `${eachLeg}${num}${unit}`;
-    }
-    return `${num} ${eachLeg}`;
-  }
-  const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
-  if (eachArmMatch) {
-    const num = eachArmMatch[1];
-    const eachArm = t('workout.eachArm');
-    const unit = t('workout.reps');
-    if (eachArm.toLowerCase() !== 'each arm') {
-      return `${eachArm}${num}${unit}`;
-    }
-    return `${num} ${eachArm}`;
-  }
-  return reps.replace(/each leg/gi, t('workout.eachLeg')).replace(/each arm/gi, t('workout.eachArm'));
-};
-import { getPaceLabel as sharedGetPaceLabel } from '@/lib/translationHelpers';
+import { blockNameMap, descriptionMap, stepNameMap, titleMap, dayMap } from '@/lib/translationMaps';
+import { 
+  translateStepName,
+  translateBlockName as helperTranslateBlockName,
+  getPaceLabel as sharedGetPaceLabel
+} from '@/lib/translationHelpers';
+import { formatReps as sharedFormatReps, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
 
-const lowerStepNameMap: Record<string, string> = Object.keys(stepNameMap).reduce((acc, key) => {
-  acc[key.toLowerCase()] = stepNameMap[key];
-  return acc;
-}, {} as Record<string, string>);
+// Use shared formatter for reps where appropriate; player keeps speech-specific formatter separate
 
 interface PlayerStep {
   id: string;
@@ -249,59 +225,6 @@ const parseDurationToSeconds = (duration?: string | number | null): number | nul
   return Math.round(first * (isMinutes ? 60 : 1));
 };
 
-interface TranslateStepNameOptions {
-  forVoice?: boolean;
-  setTotal?: number;
-}
-
-const translateStepName = (name: string, t: (key: string, params?: Record<string, string | number>) => string, options?: TranslateStepNameOptions) => {
-  let value = name.trim();
-  const { forVoice = false, setTotal } = options || {};
-  
-  // Handle fraction suffixes like " 1/3" created by older generated workouts
-  const fractionMatch = value.match(/^(.*)\s+(\d+)\/(\d+)$/);
-  let setLabelSuffix = '';
-  if (fractionMatch) {
-    value = fractionMatch[1];
-    const setNum = parseInt(fractionMatch[2], 10);
-    const total = parseInt(fractionMatch[3], 10);
-    if (forVoice) {
-      setLabelSuffix = `, ${t('workout.setOf', { current: setNum, total })}`;
-    } else {
-      setLabelSuffix = ` - ${t('workout.setOf', { current: setNum, total })}`;
-    }
-  }
-
-  // Handle "- SET_LABEL X" suffix for expanded steps
-  const setMatch = value.match(/ - SET_LABEL (\d+)$/);
-    if (setMatch) {
-    value = value.replace(/ - SET_LABEL \d+$/, '');
-    const setNum = parseInt(setMatch[1], 10);
-    if (forVoice && setTotal && setTotal > 1) {
-      // For voice: say "Set X of Y"
-      setLabelSuffix = `, ${t('workout.setOf', { current: setNum, total: setTotal })}`;
-    } else if (!forVoice && setTotal && setTotal > 1) {
-      // For display: show " - Set X of Y"
-      setLabelSuffix = ` - ${t('workout.setOf', { current: setNum, total: setTotal })}`;
-    } else {
-      // Fallback display: show "- Set X"
-      setLabelSuffix = ` - ${t('workout.set')} ${setMatch[1]}`;
-    }
-  }
-  
-  if (value.startsWith('AMRAP')) {
-    const mins = value.match(/\d+/)?.[0] || '20';
-    return t('step.amrap').replace('{n}', mins) + setLabelSuffix;
-  }
-  if (value.startsWith('Repeat cycle')) {
-    const reps = value.match(/×(\d+)/)?.[1] || '3';
-    return t('step.repeatCycle').replace('{n}', reps) + setLabelSuffix;
-  }
-  const key = stepNameMap[value] || lowerStepNameMap[value.toLowerCase()];
-  if (key) return t(key) + setLabelSuffix;
-  return value + setLabelSuffix;
-};
-
 const translateDetailText = (detail: string, t: (key: string, params?: Record<string, string | number>) => string) => {
   let result = detail;
   // translate reps unit
@@ -311,22 +234,12 @@ const translateDetailText = (detail: string, t: (key: string, params?: Record<st
   return result;
 };
 
-const appendRepUnit = (text: string, t: (key: string) => string) => {
-  const unit = t('workout.reps');
-  const trimmed = text.trim();
-  if (/^\d+(\s*-\s*\d+)?$/.test(trimmed)) {
-    return `${trimmed} ${unit}`;
-  }
-  if (/^\d+\s*x$/i.test(trimmed)) {
-    return `${trimmed.replace(/x$/i, '').trim()} ${unit}`;
-  }
-  return trimmed;
-};
+const appendRepUnit = (text: string, t: (key: string) => string) => sharedAppendRepUnit(text, t);
 
+// Use the imported helperTranslateBlockName as translateBlockName
 const translateBlockName = (name?: string, t?: (key: string) => string) => {
   if (!name || !t) return name || '';
-  const key = blockNameMap[name];
-  return key ? t(key) : name;
+  return helperTranslateBlockName(name, t);
 };
 
 
@@ -893,7 +806,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     // Don't show "Repetition X out of Y" in text - we show it as badges in UI
     // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps
     if (!step.round && step.roundTotal && step.reps && !step.parentName?.startsWith('Repeat cycle')) {
-      const repsText = formatReps(step.reps, t).trim();
+      const repsText = sharedFormatReps(step.reps as string, t, language).trim();
       const withUnit = appendRepUnit(repsText, t);
       pieces.push(`${step.roundTotal} × ${withUnit}`);
       // Rest will be shown via countdown, not inline label
@@ -909,7 +822,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       }
     }
     if (step.reps) {
-      const formattedReps = formatReps(step.reps, t).trim();
+      const formattedReps = sharedFormatReps(step.reps as string, t, language).trim();
       if (/^\d+(\s*-\s*\d+)?$/.test(formattedReps)) {
         pieces.push(`${formattedReps} ${t('workout.reps')}`);
       } else if (/^\d+\s*x$/i.test(formattedReps)) {

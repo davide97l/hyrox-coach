@@ -5,6 +5,7 @@
 
 import { Workout, WorkoutStep } from '@/types';
 import { stepNameMap, paceMap } from '@/lib/translationMaps';
+import { formatReps as sharedFormatReps, formatDuration as sharedFormatDuration, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
 
 /** Translation function type */
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
@@ -47,51 +48,8 @@ function isRestStep(step: WorkoutStep): boolean {
   return false;
 }
 
-/**
- * Format reps with localization
- * Handles "N each leg/arm" patterns with proper word order for different languages
- */
-function formatReps(reps: string | number, t: TranslateFn, language?: string): string {
-  if (typeof reps === 'number') {
-    const unit = t('workout.reps');
-    return language === 'zh' ? `${reps}${unit}` : `${reps} ${unit}`;
-  }
-
-  const trimmed = reps.trim();
-  
-  // Check if it maps to a step name translation
-  const key = stepNameMap[trimmed];
-  if (key) return t(key);
-
-  // Handle "N each leg" pattern
-  const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
-  if (eachLegMatch) {
-    const num = eachLegMatch[1];
-    const eachLeg = t('workout.eachLeg');
-    const unit = t('workout.reps');
-    return language === 'zh' ? `${eachLeg}${num}${unit}` : `${num} ${eachLeg}`;
-  }
-
-  // Handle "N each arm" pattern
-  const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
-  if (eachArmMatch) {
-    const num = eachArmMatch[1];
-    const eachArm = t('workout.eachArm');
-    const unit = t('workout.reps');
-    return language === 'zh' ? `${eachArm}${num}${unit}` : `${num} ${eachArm}`;
-  }
-
-  // Pure numeric string
-  if (/^\d+$/.test(trimmed)) {
-    const unit = t('workout.reps');
-    return language === 'zh' ? `${trimmed}${unit}` : `${trimmed} ${unit}`;
-  }
-
-  // Replace inline English phrases
-  return trimmed
-    .replace(/each leg/gi, t('workout.eachLeg'))
-    .replace(/each arm/gi, t('workout.eachArm'));
-}
+// Use shared formatter for reps
+const formatReps = (reps: string | number, t: TranslateFn, language?: string) => sharedFormatReps(reps, t, language);
 
 /**
  * Normalize distance - ensure unit is present (default to meters)
@@ -105,28 +63,8 @@ function formatDistance(distance: string): string {
   return d;
 }
 
-/**
- * Format duration - translate minute patterns
- */
-function formatDuration(duration: string, t: TranslateFn): string {
-  const trimmed = duration.trim();
-  
-  // Check step name mapping
-  const key = stepNameMap[trimmed];
-  if (key) return t(key);
-
-  // Pattern: "6 min" or "6 min jog"
-  const minuteMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b(.*)$/i);
-  if (minuteMatch) {
-    const minutes = minuteMatch[1];
-    const tail = minuteMatch[2]?.trim() || '';
-    const label = t('workout.durationMinutes', { n: minutes });
-    return tail ? `${label} ${tail}` : label;
-  }
-
-  // Replace bare "min"
-  return trimmed.replace(/\bmin\b/gi, t('workout.min'));
-}
+// Use shared duration formatter
+const formatDuration = (duration: string, t: TranslateFn) => sharedFormatDuration(duration, t);
 
 /**
  * Translate step name using stepNameMap

@@ -10,6 +10,7 @@ import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { getRandomElement } from '../../utils/random';
 import { INTERVALS_CONFIG, IntervalVariation } from './intervals.config';
+import { formatDurationFromSeconds, formatRestTimeFromSeconds } from '@/lib/formatters';
 
 export interface IntervalsResult {
   blocks: WorkoutBlock[];
@@ -25,32 +26,7 @@ interface IntervalsOptions {
   fitnessLevel?: string;
 }
 
-/**
- * Format rest time into readable string
- */
-function formatRestTime(seconds: number): string {
-  if (seconds >= 120) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${mins} min ${secs}s` : `${mins} min`;
-  }
-  return `${seconds}s`;
-}
-
-/**
- * Format rest duration for display in step duration
- */
-function formatDuration(seconds: number): string {
-  if (seconds >= 60) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    if (secs > 0) {
-      return `${mins} min ${secs} sec`;
-    }
-    return `${mins} min`;
-  }
-  return `${seconds} sec`;
-}
+// Formatting helpers moved to shared formatters
 
 export function generateIntervals(
   intensity: WorkoutIntensity,
@@ -73,7 +49,7 @@ export function generateIntervals(
   }
   
   const restSeconds = variation.restByIntensity[intensity];
-  const restFormatted = formatRestTime(restSeconds);
+  const restFormatted = formatRestTimeFromSeconds(restSeconds);
   const restLabel = variation.restFormat.replace('{time}', restFormatted);
   
   // Helper to get pace with fallback
@@ -96,7 +72,7 @@ export function generateIntervals(
     if (i < reps - 1) {
       intervalSteps.push({
         name: 'Recovery',
-        duration: formatDuration(restSeconds),
+        duration: formatDurationFromSeconds(restSeconds),
         intensity: 'recovery' as const,
         pace: getPace('recovery'),
         description: 'Easy jog to recover before next set.',

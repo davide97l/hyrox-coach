@@ -368,7 +368,6 @@ export const descriptionMap: Record<string, string> = {
   'Hinge at hips, pull weight to hip.': 'stepDesc.rowBentShort',
   'Grip bar, drive through heels. Keep bar close, back flat.': 'stepDesc.deadliftTechnique',
   'Pull bar explosively, catch at shoulders. Extend hips fast.': 'stepDesc.powerCleanTechnique',
-  'Explosive triple extension, catch in quarter squat': 'desc.cleanWeightExplosive',
   'Hinge and snap hips forward. Let arms swing naturally.': 'stepDesc.kbSwingTechnique',
   'Press weight overhead. Lock arms at top, core tight.': 'stepDesc.overheadPressTechnique',
   'Press weight overhead. Lock arms at top.': 'stepDesc.overheadPressShort',

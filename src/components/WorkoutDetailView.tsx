@@ -1,20 +1,16 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types';
-import { ArrowLeft, Timer, Flame, Dumbbell, Heart, Moon, Activity, CheckCircle2, Repeat, Play, Trash2, Share2 } from 'lucide-react';
+import { ArrowLeft, Timer, Dumbbell, Moon, Activity, CheckCircle2, Repeat, Play, Trash2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
-import { 
-  translateStepName, 
-  translateDescription, 
-  translateTitle, 
-  translateDay, 
-  translateIntensity, 
-  getPaceLabel,
-} from '@/lib/translationHelpers';
+import { getPaceLabel } from '@/lib/translationHelpers';
+import { useWorkoutTranslations } from '@/hooks/useWorkoutTranslations';
+import { workoutTypeConfig, intensityColors, getBlockBorderColor } from '@/lib/workoutUIConfig';
+import { formatReps as sharedFormatReps, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -24,22 +20,6 @@ interface WorkoutDetailViewProps {
   isGenerated?: boolean;
   onDelete?: () => void;
 }
-
-const typeConfig = {
-  run: { icon: Activity, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30', accent: 'bg-blue-400' },
-  strength: { icon: Dumbbell, color: 'text-green-400', bg: 'bg-green-400/10', border: 'border-green-400/30', accent: 'bg-green-400' },
-  'hyrox-specific': { icon: Flame, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30', accent: 'bg-primary' },
-  recovery: { icon: Heart, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30', accent: 'bg-purple-400' },
-  rest: { icon: Moon, color: 'text-muted-foreground', bg: 'bg-muted/50', border: 'border-muted', accent: 'bg-muted-foreground' },
-};
-
-const intensityColors = {
-  recovery: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-  easy: 'bg-green-500/20 text-green-400 border-green-500/30',
-  moderate: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-  hard: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
-  max: 'bg-red-500/20 text-red-400 border-red-500/30',
-};
 
 // Re-export translation maps from centralized location for backwards compatibility
 export {
@@ -55,60 +35,10 @@ export {
 // Import translation maps for internal use in this file
 import { 
   stepNameMap, 
-  blockNameMap, 
-  paceMap, 
-  titleMap, 
-  titleEffortMap, 
   descriptionMap,
-  dayMap
+  paceMap,
+  titleEffortMap,
 } from '@/lib/translationMaps';
-
-/**
- * Utility function to format duration strings
- * Converts durations like "10 min", "30s", "45 sec" to translated format
- */
-function formatDuration(duration: string | undefined, t: (key: string, params?: Record<string, string | number>) => string): string {
-  if (!duration) return '';
-  
-  const minMatch = duration.match(/(\d+)\s*min/i);
-  if (minMatch) {
-    const mins = parseInt(minMatch[1]);
-    return t('workout.durationMinutes', { n: mins });
-  }
-  
-  const secMatch = duration.match(/(\d+)\s*(?:s|sec)/i);
-  if (secMatch) {
-    const secs = parseInt(secMatch[1]);
-    return t('workout.durationSeconds', { n: secs });
-  }
-  
-  return duration;
-}
-
-/**
- * Utility function to format reps
- * Handles various rep formats: "10", "12 each leg", "8 each arm", etc.
- */
-function formatReps(reps: string | undefined, t: (key: string, params?: Record<string, string | number>) => string): string {
-  if (!reps) return '';
-  
-  const eachLegMatch = reps.match(/(\d+)\s*each\s*leg/i);
-  if (eachLegMatch) {
-    return t('workout.repsEachLeg', { n: parseInt(eachLegMatch[1]) });
-  }
-  
-  const eachArmMatch = reps.match(/(\d+)\s*each\s*arm/i);
-  if (eachArmMatch) {
-    return t('workout.repsEachArm', { n: parseInt(eachArmMatch[1]) });
-  }
-  
-  const eachSideMatch = reps.match(/(\d+)\s*each\s*side/i);
-  if (eachSideMatch) {
-    return t('workout.repsEachSide', { n: parseInt(eachSideMatch[1]) });
-  }
-  
-  return reps;
-}
 
 /**
  * Utility function to format reps with unit
@@ -116,18 +46,8 @@ function formatReps(reps: string | undefined, t: (key: string, params?: Record<s
  */
 function formatRepsWithUnit(reps: string | undefined, t: (key: string, params?: Record<string, string | number>) => string): string {
   if (!reps) return '';
-  const formatted = formatReps(reps, t);
-  
-  // Check if already contains "reps" or "rep"
-  if (/reps?/i.test(formatted)) return formatted;
-  
-  // Check if it's a number only
-  const numMatch = formatted.match(/^(\d+)$/);
-  if (numMatch) {
-    return t('workout.reps', { n: parseInt(numMatch[1]) });
-  }
-  
-  return formatted;
+  const formatted = sharedFormatReps(reps, t);
+  return sharedAppendRepUnit(formatted, t);
 }
 
 
@@ -137,7 +57,11 @@ function formatRepsWithUnit(reps: string | undefined, t: (key: string, params?: 
  * Displays individual exercises within a circuit/AMRAP block
  * Shows name, intensity, duration/reps/distance, pace, and description
  */
-function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string }) {
+function CircuitStepCard({ step, index }: { step: WorkoutStep; index: number }) {
+  const { t } = useLanguage();
+  const { formatDuration, formatReps, translateStepName, translateDescription, translateIntensity } = useWorkoutTranslations();
+
+  // Local translate for step names with fraction suffix handling
   const translateName = (name: string) => {
     // Handle legacy fraction suffixes like " 1/3"
     const fractionMatch = name.trim().match(/^(.*)\s+(\d+)\/(\d+)$/);
@@ -172,7 +96,8 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     return value + setSuffix;
   };
 
-  const translateDescription = (desc: string) => {
+  // Local translateDescription for circuit steps with AMRAP handling
+  const translateDesc = (desc: string) => {
     // Handle AMRAP descriptions with dynamic rest values
     if (desc.startsWith('AMRAP_DESC:')) {
       const restSeconds = desc.split(':')[1];
@@ -228,10 +153,6 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
     return translatePart(desc);
   };
 
-  const translateIntensity = (intensity: string) => {
-    return t(`intensity.${intensity}`);
-  };
-
   return (
     <div className="flex gap-2 p-2 bg-background/50 rounded-md border border-primary/20">
       <div className="flex-shrink-0 w-5 h-5 rounded-full bg-primary/30 flex items-center justify-center">
@@ -252,7 +173,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
           {step.duration && (
             <span className="flex items-center gap-0.5">
               <Timer className="w-2.5 h-2.5" />
-              {formatDuration(step.duration, t)}
+              {formatDuration(step.duration)}
             </span>
           )}
           {step.distance && (
@@ -276,7 +197,7 @@ function CircuitStepCard({ step, index, t }: { step: WorkoutStep; index: number;
         
         {step.description && (
           <p className="text-[10px] text-muted-foreground/70 italic mt-0.5">
-            {translateDescription(step.description)}
+            {translateDesc(step.description)}
           </p>
         )}
       </div>
@@ -298,7 +219,10 @@ const isRestStep = (step?: WorkoutStep) => {
  * Displays a single workout step or circuit block
  * Handles circuit expansion, set/rep formatting, and translations
  */
-function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: number; t: (key: string, params?: Record<string, string | number>) => string; nextStep?: WorkoutStep }) {
+function StepCard({ step, index, nextStep }: { step: WorkoutStep; index: number; nextStep?: WorkoutStep }) {
+  const { t } = useLanguage();
+  const { formatDuration, formatReps, translateIntensity } = useWorkoutTranslations();
+
   const appendRepUnit = (text: string) => {
     const unit = t('workout.reps');
     const trimmed = text.trim();
@@ -311,6 +235,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
     }
     return trimmed;
   };
+
   const translateName = (name: string) => {
     // Check if it starts with AMRAP
     if (name.startsWith('AMRAP')) {
@@ -354,7 +279,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
     return value + setSuffix;
   };
 
-  const translateDescription = (desc: string) => {
+  const translateDesc = (desc: string) => {
     const trimmedDesc = desc.trim();
     // Try direct lookups with punctuation variants before splitting
     const directCandidates = [trimmedDesc];
@@ -410,10 +335,6 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
     return translatePart(desc);
   };
 
-  const translateIntensity = (intensity: string) => {
-    return t(`intensity.${intensity}`);
-  };
-
   const isCircuit = step.circuitSteps && step.circuitSteps.length > 0;
 
   return (
@@ -460,19 +381,19 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
               {step.duration && (
                 <span className="flex items-center gap-1">
                   <Timer className="w-3 h-3" />
-                  {formatDuration(step.duration, t)}
+                  {formatDuration(step.duration)}
                 </span>
               )}
               {step.sets && step.reps && (
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
-                  {step.sets} × {appendRepUnit(formatReps(step.reps, t))}
+                  {step.sets} × {appendRepUnit(formatReps(step.reps))}
                 </span>
               )}
               {!step.sets && step.reps && (
                 <span className="flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
-                  {appendRepUnit(formatReps(step.reps, t))}
+                  {appendRepUnit(formatReps(step.reps))}
                 </span>
               )}
               {step.sets && !step.reps && step.distance && (
@@ -494,7 +415,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
               )}
               {step.rest && !isRestStep(nextStep) && (
                 <span className="text-muted-foreground/70">
-                  {t('step.rest')}: {translateDescription(step.rest)}
+                  {t('step.rest')}: {translateDesc(step.rest)}
                 </span>
               )}
             </div>
@@ -502,7 +423,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
           
           {step.description && !isCircuit && (
             <p className="text-xs text-muted-foreground/70 italic">
-              {translateDescription(step.description)}
+              {translateDesc(step.description)}
             </p>
           )}
         </div>
@@ -522,8 +443,7 @@ function StepCard({ step, index, t, nextStep }: { step: WorkoutStep; index: numb
             <CircuitStepCard 
               key={circuitIndex} 
               step={circuitStep} 
-              index={circuitIndex} 
-              t={t} 
+              index={circuitIndex}
             />
           ))}
         </div>
@@ -597,25 +517,12 @@ function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string, params?: R
  * Renders a workout block (Warm-up, Main Set, Cool-down, etc.)
  * with color-coded border and expanded steps
  */
-function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockIndex: number; t: (key: string) => string }) {
-  const blockColors = {
-    'Warm-up': 'border-l-yellow-500',
-    'Main Set': 'border-l-primary',
-    'Main Set - Race Simulation': 'border-l-primary',
-    'Main Set - Station Circuits': 'border-l-primary',
-    'Main Set - Race Pace Work': 'border-l-primary',
-    'Cool-down': 'border-l-blue-400',
-    'Movement': 'border-l-green-400',
-    'Mobility': 'border-l-purple-400',
-    'Recovery': 'border-l-cyan-400',
-    'Rest': 'border-l-muted-foreground',
-    'Rest & Recovery': 'border-l-muted-foreground',
-    'Main Set - Circuit': 'border-l-primary',
-    'Main Set - Endurance Mix': 'border-l-primary',
-  };
+function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: number }) {
+  const { t } = useLanguage();
+  const { translateBlockName } = useWorkoutTranslations();
   
-  const borderColor = blockColors[block.name as keyof typeof blockColors] || 'border-l-primary';
-  const translatedBlockName = blockNameMap[block.name] ? t(blockNameMap[block.name]) : block.name;
+  const borderColor = getBlockBorderColor(block.name);
+  const translatedBlockName = translateBlockName(block.name);
   
   // Expand steps with sets and rest into individual steps
   const expandedSteps = expandStepsForDisplay(block.steps, t);
@@ -634,7 +541,7 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
       
       <div className="space-y-2">
         {expandedSteps.map((step, stepIndex) => (
-          <StepCard key={stepIndex} step={step} index={stepIndex} t={t} nextStep={expandedSteps[stepIndex + 1]} />
+          <StepCard key={stepIndex} step={step} index={stepIndex} nextStep={expandedSteps[stepIndex + 1]} />
         ))}
       </div>
     </motion.div>
@@ -643,60 +550,18 @@ function BlockSection({ block, blockIndex, t }: { block: WorkoutBlock; blockInde
 
 export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout, isGenerated, onDelete }: WorkoutDetailViewProps) {
   const { t } = useLanguage();
-  const config = typeConfig[workout.type];
+  const { 
+    translateTitle, 
+    translateDescription, 
+    translateDay, 
+    intensityLabels,
+    getPaceLabel: hookGetPaceLabel
+  } = useWorkoutTranslations();
+  
+  const config = workoutTypeConfig[workout.type];
   const Icon = config.icon;
   // Share state
   const [shareOpen, setShareOpen] = useState(false);
-  
-  const intensityLabels: Record<string, string> = {
-    low: t('intensity.low'),
-    moderate: t('intensity.moderate'),
-    high: t('intensity.high'),
-    max: t('intensity.max'),
-  };
-
-  const translateTitle = (title: string) => {
-    const value = title.trim();
-    const key = titleMap[value];
-    if (key) return t(key);
-    // case-insensitive fallback
-    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) return t(titleMap[found]);
-    return value;
-  };
-
-  const translateDescription = (desc: string) => {
-    const value = desc.trim();
-    // Try common description maps first (with punctuation variants)
-    const candidates = [value];
-    if (!value.endsWith('.')) {
-      candidates.push(`${value}.`);
-    }
-    candidates.push(value.replace(/\.+$/, ''));
-
-    for (const candidate of candidates) {
-      const key = descriptionMap[candidate];
-      if (key) return t(key);
-    }
-    // case-insensitive fallback for descriptions
-    const found = Object.keys(descriptionMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) {
-      return (descriptionMap[found] && t(descriptionMap[found])) || value;
-    }
-
-    // Fallback: if the description contains a known step name (like 'jog recovery'), translate that part
-    const stepFound = Object.keys(stepNameMap).find((k) => value.toLowerCase().includes(k.toLowerCase()));
-    if (stepFound) {
-      return value.replace(new RegExp(stepFound.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'i'), t(stepNameMap[stepFound]));
-    }
-
-    return value;
-  };
-
-  const translateDay = (day: string) => {
-    const key = dayMap[day];
-    return key ? t(key) : day;
-  };
 
   // For running workouts, surface an effort label (easy, tempo, etc.) instead of a raw pace string
   const runEffortLabel = useMemo(() => {
@@ -807,7 +672,7 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
       {hasBlocks ? (
         <div className="space-y-6 pt-2">
           {workout.blocks!.map((block, blockIndex) => (
-            <BlockSection key={blockIndex} block={block} blockIndex={blockIndex} t={t} />
+            <BlockSection key={blockIndex} block={block} blockIndex={blockIndex} />
           ))}
         </div>
       ) : workout.exercises && workout.exercises.length > 0 ? (

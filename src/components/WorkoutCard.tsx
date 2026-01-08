@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { Workout } from '@/types';
-import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight, Play } from 'lucide-react';
+import { Timer, ChevronRight, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { titleMap, descriptionMap, dayMap, paceMap } from '@/lib/translationMaps';
+import { useWorkoutTranslations } from '@/hooks/useWorkoutTranslations';
+import { workoutTypeConfig, intensityDotColors } from '@/lib/workoutUIConfig';
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -13,53 +14,13 @@ interface WorkoutCardProps {
   onStart?: () => void;
 }
 
-const typeConfig = {
-  run: { icon: Activity, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30' },
-  strength: { icon: Dumbbell, color: 'text-green-400', bg: 'bg-green-400/10', border: 'border-green-400/30' },
-  'hyrox-specific': { icon: Flame, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30' },
-  recovery: { icon: Heart, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30' },
-  rest: { icon: Moon, color: 'text-muted-foreground', bg: 'bg-muted/50', border: 'border-muted' },
-};
-
 export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardProps) {
   const { t } = useLanguage();
-  const config = typeConfig[workout.type];
+  const { translateTitle, translateDescription, translateDay, intensityLabels } = useWorkoutTranslations();
+  const config = workoutTypeConfig[workout.type];
   const Icon = config.icon;
   const hasDetails = workout.blocks && workout.blocks.length > 0;
-
-  const intensityLabels: Record<string, string> = {
-    low: t('intensity.low'),
-    moderate: t('intensity.moderate'),
-    high: t('intensity.high'),
-    max: t('intensity.max'),
-  };
-
-  const intensityConfig = {
-    low: { color: 'bg-green-500' },
-    moderate: { color: 'bg-yellow-500' },
-    high: { color: 'bg-orange-500' },
-    max: { color: 'bg-red-500' },
-  };
-
-  const intensityStyle = intensityConfig[workout.intensity];
-
-  const translateTitle = (title: string) => {
-    const key = titleMap[title];
-    if (key) return t(key);
-    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === title.toLowerCase());
-    if (found) return t(titleMap[found]);
-    return title;
-  };
-
-  const translateDescription = (desc: string) => {
-    const key = descriptionMap[desc];
-    return key ? t(key) : desc;
-  };
-
-  const translateDay = (day: string) => {
-    const key = dayMap[day];
-    return key ? t(key) : day;
-  };
+  const intensityDotColor = intensityDotColors[workout.intensity] || 'bg-gray-500';
 
   return (
     <motion.div
@@ -99,7 +60,7 @@ export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardPro
             <div className="flex items-start justify-between gap-2">
               <p className="text-xs text-muted-foreground">{translateDescription(workout.description)}</p>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <div className={cn('w-1.5 h-1.5 rounded-full', intensityStyle.color)} />
+                <div className={cn('w-1.5 h-1.5 rounded-full', intensityDotColor)} />
                 <span className="text-[10px] text-muted-foreground whitespace-nowrap">{intensityLabels[workout.intensity]}</span>
               </div>
             </div>

@@ -82,7 +82,7 @@ export function generateHyroxStations(
     description: config.description,
     blocks: [
       hyroxWarmup(),
-      { name: 'Station Work', steps: stationSteps },
+      { name: 'Main Set', steps: stationSteps },
       hyroxCooldown(),
     ],
   };

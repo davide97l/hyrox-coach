@@ -4,7 +4,7 @@
  * Reduces duplication across WorkoutDetailView, WorkoutPlayer, and share components
  */
 
-import { stepNameMap, noteMap, descriptionMap, descriptionTextMap, paceMap, blockNameMap, titleMap, dayMap } from '@/components/WorkoutDetailView';
+import { stepNameMap, descriptionMap, paceMap, blockNameMap, titleMap, dayMap } from '@/lib/translationMaps';
 
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -82,56 +82,6 @@ export function translateStepName(
 }
 
 /**
- * Translate a note string
- * Handles special patterns like "unbroken if possible" and AMRAP descriptions
- */
-export function translateNote(note: string, t: TranslateFn): string {
-  if (!note) return '';
-  
-  // Handle multi-part notes separated by ' - '
-  if (note.includes(' - ')) {
-    const parts = note.split(' - ');
-    return parts.map(part => {
-      const trimmedPart = part.trim();
-      // Handle AMRAP description with dynamic rest value
-      if (trimmedPart.startsWith('AMRAP_DESC:')) {
-        const restSeconds = trimmedPart.split(':')[1];
-        return t('step.amrapDescription', { rest: restSeconds });
-      }
-      if (trimmedPart.includes('unbroken if possible')) {
-        return trimmedPart.replace('unbroken if possible', t('note.unbrokenIfPossible'));
-      }
-      const restMatch = trimmedPart.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
-      if (restMatch) {
-        return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
-      }
-      const key = noteMap[trimmedPart];
-      return key ? t(key) : trimmedPart;
-    }).join(' - ');
-  }
-  
-  // Handle AMRAP description with dynamic rest value
-  if (note.startsWith('AMRAP_DESC:')) {
-    const restSeconds = note.split(':')[1];
-    return t('step.amrapDescription', { rest: restSeconds });
-  }
-  
-  // Handle inline substitutions
-  if (note.includes('unbroken if possible')) {
-    return note.replace('unbroken if possible', t('note.unbrokenIfPossible'));
-  }
-  const restMatch = note.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
-  if (restMatch) {
-    return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
-  }
-  
-  // Try direct lookup
-  const key = noteMap[note];
-  if (key) return t(key);
-  return note;
-}
-
-/**
  * Translate a description string
  * Handles complex descriptions with multiple parts and fallback lookups
  */
@@ -148,9 +98,17 @@ export function translateDescription(desc: string, t: TranslateFn): string {
     return t('step.amrapDescription', { rest: restMatch[1] });
   }
 
-  // Try direct lookup first
-  const directKey = descriptionTextMap[desc] || descriptionMap[desc] || noteMap[desc];
-  if (directKey) return t(directKey);
+  // Try direct lookup first (with a couple punctuation variants)
+  const altCandidates = [desc.trim()];
+  if (!desc.trim().endsWith('.')) {
+    altCandidates.push(`${desc.trim()}.`);
+  }
+  altCandidates.push(desc.trim().replace(/\.+$/, ''));
+
+  for (const candidate of altCandidates) {
+    const directKey = descriptionMap[candidate];
+    if (directKey) return t(directKey);
+  }
 
   /**
    * Translate a single part of a description
@@ -159,17 +117,13 @@ export function translateDescription(desc: string, t: TranslateFn): string {
   const translatePart = (part: string): string => {
     const trimmed = part.trim();
     
-    // Try description/descriptionText/note maps first
-    const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
+    // Try description/descriptionText maps first
+    const key = descriptionMap[trimmed];
     if (key) return t(key);
 
     // Case-insensitive fallback
-    const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
-    if (foundDesc) return t(descriptionTextMap[foundDesc]);
     const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
     if (foundDescMap) return t(descriptionMap[foundDescMap]);
-    const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
-    if (foundNote) return t(noteMap[foundNote]);
 
     // Try matching step names (e.g., "jog recovery") which may appear as part of descriptions
     const foundStepName = Object.keys(stepNameMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
@@ -177,9 +131,7 @@ export function translateDescription(desc: string, t: TranslateFn): string {
 
     // Try substring matches: if the text contains a known key, replace that part with translation
     const allKnownKeys = [
-      ...Object.keys(descriptionTextMap),
       ...Object.keys(descriptionMap),
-      ...Object.keys(noteMap),
       ...Object.keys(stepNameMap)
     ];
     
@@ -190,9 +142,7 @@ export function translateDescription(desc: string, t: TranslateFn): string {
       const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
       if (wordRegex.test(trimmed)) {
         const translated = 
-          (descriptionTextMap[known] && t(descriptionTextMap[known])) ||
           (descriptionMap[known] && t(descriptionMap[known])) ||
-          (noteMap[known] && t(noteMap[known])) ||
           (stepNameMap[known] && t(stepNameMap[known]));
         if (translated) {
           return trimmed.replace(wordRegex, translated);

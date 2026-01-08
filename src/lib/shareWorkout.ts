@@ -4,7 +4,7 @@
  */
 
 import { Workout, WorkoutStep } from '@/types';
-import { stepNameMap, paceMap } from '@/components/WorkoutDetailView';
+import { stepNameMap, paceMap } from '@/lib/translationMaps';
 
 /** Translation function type */
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;

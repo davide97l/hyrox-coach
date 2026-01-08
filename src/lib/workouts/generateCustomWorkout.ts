@@ -123,7 +123,7 @@ const WORKOUT_GENERATORS: Record<GeneratedWorkoutType, WorkoutConfig> = {
   'hyrox-endurance': {
     title: 'Hyrox Endurance Mix',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category),
+    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category, ctx.paces),
   },
   'hyrox-circuit': {
     title: 'Hyrox Circuit Training',

@@ -9,7 +9,7 @@ import { Share2, Download, ImageUp, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { generateWorkoutShareImage, saveImageToDevice } from '@/lib/shareImage';
 import { extractMainWorkoutSteps, formatWorkoutDate } from '@/lib/shareWorkout';
-import { dayMap } from '@/components/WorkoutDetailView';
+import { dayMap } from '@/lib/translationMaps';
 
 interface WorkoutShareModalProps {
   workout: Workout;

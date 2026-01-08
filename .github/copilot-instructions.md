@@ -120,15 +120,13 @@ Creates on-demand single workouts:
 Maps English workout content to translation keys:
 - `stepNameMap`: Step names → `step.*` keys
 - `blockNameMap`: Block names → `block.*` keys
-- `noteMap`: Technique notes → `note.*` keys
-- `descriptionMap`/`descriptionTextMap`: Descriptions → `desc.*`/`stepDesc.*` keys
+- `descriptionMap`: Descriptions → `desc.*` keys
 - `titleMap`: Workout titles → `workout.*` keys
 - `dayMap`: Day names → `day.*` keys
 - `paceMap`: Pace labels → `pace.*` keys
 
 ### Translation Helpers (`lib/translationHelpers.ts`)
 - `translateStepName(name, t, options)` - Handles AMRAP, set labels, fractions
-- `translateNote(note, t)` - Handles multi-part notes
 - `translateDescription(desc, t)` - Handles complex descriptions
 - `translateBlockName(name, t)`, `translateTitle(title, t)`, `translateDay(day, t)`
 - `translateIntensity(intensity, t)`, `getPaceLabel(pace, t)`

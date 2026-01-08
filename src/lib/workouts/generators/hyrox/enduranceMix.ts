@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
+import { getHyroxWeights, HyroxWeights, TrainingPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
 import { 
@@ -40,7 +40,8 @@ function applyWeights(template: string, weights: HyroxWeights): string {
 export function generateHyroxEnduranceMix(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  category: HyroxCategory
+  category: HyroxCategory,
+  paces: TrainingPaces | null
 ): HyroxEnduranceMixResult {
   const config = HYROX_ENDURANCE_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -59,6 +60,7 @@ export function generateHyroxEnduranceMix(
       name: 'Run',
       distance: `${runDistance}m`,
       intensity: 'moderate' as const,
+      pace: paces?.aerobic,
       description: 'Aerobic pace, controlled effort',
     });
     
@@ -88,7 +90,7 @@ export function generateHyroxEnduranceMix(
     blocks: [
       hyroxWarmup(),
       { 
-        name: 'Endurance Rounds', 
+        name: 'Main Set', 
         steps: roundSteps 
       },
       hyroxCooldown(),

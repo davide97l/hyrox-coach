@@ -120,7 +120,7 @@ export function generateLongRun(
             name: 'Static stretching',
             duration: '5 min',
             intensity: 'recovery',
-            description: 'Hold each stretch 30s - Hold each stretch. Relax into it, no bouncing.',
+            description: 'Hold each stretch 30s. Relax into it, no bouncing.',
           },
         ],
       },

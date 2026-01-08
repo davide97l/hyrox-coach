@@ -4,6 +4,7 @@ import { Timer, Flame, Dumbbell, Heart, Moon, Activity, ChevronRight, Play } fro
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
+import { titleMap, descriptionMap, dayMap, paceMap } from '@/lib/translationMaps';
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -18,86 +19,6 @@ const typeConfig = {
   'hyrox-specific': { icon: Flame, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30' },
   recovery: { icon: Heart, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30' },
   rest: { icon: Moon, color: 'text-muted-foreground', bg: 'bg-muted/50', border: 'border-muted' },
-};
-
-// Map workout titles to translation keys
-const titleMap: Record<string, string> = {
-  'Easy Recovery Run': 'workout.easyRun',
-  'Aerobic Base Run': 'workout.aerobicRun',
-  'Tempo Run': 'workout.tempoRun',
-  'Track Intervals': 'workout.intervals',
-  'Long Run': 'workout.longRun',
-  'Fartlek Run': 'workout.fartlek',
-  'Hyrox Race Simulation': 'workout.hyroxSim',
-  'Station Technique & Pacing': 'workout.hyroxStations',
-  'Race Prep Workout': 'workout.hyroxRacePrep',
-  'Hyrox Circuit Training': 'workout.hyroxCircuit',
-  'Hyrox Endurance Mix': 'workout.hyroxEndurance',
-  'Upper Body Strength': 'workout.upperStrength',
-  'Lower Body Power': 'workout.lowerStrength',
-  'Full Body Strength': 'workout.fullStrength',
-  'Power & Explosiveness': 'workout.powerExplosive',
-  'Hyrox Functional Strength': 'workout.hyroxStrength',
-  'Active Recovery': 'workout.activeRecovery',
-  'Rest Day': 'workout.restDay',
-  'Run': 'workout.run',
-  'Strength Training': 'workout.strengthTraining',
-  'Hyrox Training': 'workout.hyroxTraining',
-  'Race Day': 'workout.raceDay',
-  'Pre-Race Rest': 'workout.preRaceRest',
-  'Easy Taper Run': 'workout.easyTaper',
-};
-
-// Map descriptions to translation keys
-const descriptionMap: Record<string, string> = {
-  'Zone 2 aerobic maintenance': 'desc.zone2',
-  'Building aerobic engine': 'desc.aerobicEngine',
-  'Lactate threshold training': 'desc.lactate',
-  'VO2max development': 'desc.vo2max',
-  'Aerobic endurance builder': 'desc.endurance',
-  'Speed play with varied pace': 'desc.speedPlay',
-  'Full race-style workout with transitions': 'desc.raceSim',
-  'Focus on individual station execution': 'desc.stationFocus',
-  'Sharpen skills and build confidence': 'desc.sharpen',
-  'High-intensity circuit for race conditioning': 'desc.circuitTraining',
-  'Mixed endurance with running and stations': 'desc.enduranceMix',
-  'Station-specific technique and pacing work on all 8 Hyrox race stations': 'desc.stationTechniquePacing',
-  'Push and pull development': 'desc.pushPull',
-  'Leg strength and explosiveness': 'desc.legPower',
-  'Complete body conditioning': 'desc.fullBody',
-  'Athletic power development': 'desc.athleticPower',
-  'Race-specific functional movements': 'desc.functionalStrength',
-  'Restore and regenerate': 'desc.restore',
-  'Complete rest for optimal recovery': 'desc.completeRest',
-  'Running workout': 'desc.running',
-  'General strength work': 'desc.generalStrength',
-  'Mixed Hyrox workout': 'desc.mixedHyrox',
-  'Give it your all - this is what you trained for!': 'desc.raceDay',
-  'Complete rest - save energy for race day': 'desc.preRaceRest',
-  'Light movement to stay fresh for race day': 'desc.easyTaper',
-  'Recovery run to maintain fitness': 'desc.recoveryRunMaintain',
-  'Light aerobic session': 'desc.lightAerobicSession',
-};
-
-// Map day names
-const dayMap: Record<string, string> = {
-  'Monday': 'day.monday',
-  'Tuesday': 'day.tuesday',
-  'Wednesday': 'day.wednesday',
-  'Thursday': 'day.thursday',
-  'Friday': 'day.friday',
-  'Saturday': 'day.saturday',
-  'Sunday': 'day.sunday',
-};
-
-// Map pace guidance to translation keys
-const paceMap: Record<string, string> = {
-  'Easy (conversational)': 'run.easy',
-  'Aerobic (slightly breathless)': 'run.aerobic',
-  'Tempo (comfortably hard)': 'run.tempo',
-  'Threshold (race effort)': 'run.threshold',
-  'Anaerobic (max effort)': 'run.anaerobic',
-  'Mixed paces': 'pace.mixed',
 };
 
 export function WorkoutCard({ workout, index, onClick, onStart }: WorkoutCardProps) {

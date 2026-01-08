@@ -267,7 +267,7 @@ export function buildHyroxWorkout(
       result = generateHyroxFunctional('high', gender, category);
       break;
     case 'endurance-mix':
-      result = generateHyroxEnduranceMix(intensity, gender, category);
+      result = generateHyroxEnduranceMix(intensity, gender, category, trainingPaces);
       break;
     case 'simulation':
       result = generateHyroxCircuit('max', gender, category);

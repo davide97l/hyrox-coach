@@ -14,7 +14,33 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
-import { blockNameMap, descriptionTextMap, descriptionMap, formatReps, noteMap, paceMap, stepNameMap, dayMap, titleMap } from '@/components/WorkoutDetailView';
+import { blockNameMap, descriptionMap, paceMap, stepNameMap, dayMap, titleMap } from '@/lib/translationMaps';
+
+// Format reps utility (moved inline since formatReps was removed from centralized maps)
+const formatReps = (reps: string, t: (key: string) => string) => {
+  const trimmed = reps.trim();
+  const eachLegMatch = trimmed.match(/^(\d+)\s+each leg$/i);
+  if (eachLegMatch) {
+    const num = eachLegMatch[1];
+    const eachLeg = t('workout.eachLeg');
+    const unit = t('workout.reps');
+    if (eachLeg.toLowerCase() !== 'each leg') {
+      return `${eachLeg}${num}${unit}`;
+    }
+    return `${num} ${eachLeg}`;
+  }
+  const eachArmMatch = trimmed.match(/^(\d+)\s+each arm$/i);
+  if (eachArmMatch) {
+    const num = eachArmMatch[1];
+    const eachArm = t('workout.eachArm');
+    const unit = t('workout.reps');
+    if (eachArm.toLowerCase() !== 'each arm') {
+      return `${eachArm}${num}${unit}`;
+    }
+    return `${num} ${eachArm}`;
+  }
+  return reps.replace(/each leg/gi, t('workout.eachLeg')).replace(/each arm/gi, t('workout.eachArm'));
+};
 import { getPaceLabel as sharedGetPaceLabel } from '@/lib/translationHelpers';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
@@ -33,7 +59,6 @@ interface PlayerStep {
   distance?: string;
   restSec?: number; // rest duration in seconds for countdown
   restLabel?: string; // original rest label for display
-  note?: string;
   description?: string;
   amrapStations?: { name: string; detail?: string }[];
   pace?: string;
@@ -181,14 +206,10 @@ const formatRepsForSpeech = (reps: string, t: (key: string, params?: Record<stri
 const translateString = (text: string, t: (key: string, params?: Record<string, string | number>) => string) => {
   if (!text) return text;
   const trimmed = text.trim();
-  const key = descriptionTextMap[trimmed] || descriptionMap[trimmed] || noteMap[trimmed];
+  const key = descriptionMap[trimmed];
   if (key) return t(key);
-  const foundDesc = Object.keys(descriptionTextMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
-  if (foundDesc) return t(descriptionTextMap[foundDesc]);
   const foundDescMap = Object.keys(descriptionMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
   if (foundDescMap) return t(descriptionMap[foundDescMap]);
-  const foundNote = Object.keys(noteMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
-  if (foundNote) return t(noteMap[foundNote]);
   return trimmed;
 };
 
@@ -316,50 +337,6 @@ const extractAmrapMinutes = (name: string): number | null => {
   return Number.isNaN(mins) ? null : mins;
 };
 
-const translateNote = (note: string, t: (key: string, params?: Record<string, string | number>) => string) => {
-  if (!note) return '';
-  
-  // Handle notes with multiple parts separated by ' - '
-  if (note.includes(' - ')) {
-    const parts = note.split(' - ');
-    return parts.map(part => {
-      const trimmedPart = part.trim();
-      // Handle AMRAP description with dynamic rest value
-      if (trimmedPart.startsWith('AMRAP_DESC:')) {
-        const restSeconds = trimmedPart.split(':')[1];
-        return t('step.amrapDescription', { rest: restSeconds });
-      }
-      if (trimmedPart.includes('unbroken if possible')) {
-        return trimmedPart.replace('unbroken if possible', t('note.unbrokenIfPossible'));
-      }
-      const restMatch = trimmedPart.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
-      if (restMatch) {
-        return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
-      }
-      const key = noteMap[trimmedPart];
-      return key ? t(key) : trimmedPart;
-    }).join(' - ');
-  }
-  
-  // Handle AMRAP description with dynamic rest value
-  if (note.startsWith('AMRAP_DESC:')) {
-    const restSeconds = note.split(':')[1];
-    return t('step.amrapDescription', { rest: restSeconds });
-  }
-  
-  // Handle single note
-  if (note.includes('unbroken if possible')) {
-    return note.replace('unbroken if possible', t('note.unbrokenIfPossible'));
-  }
-  const restMatch = note.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
-  if (restMatch) {
-    return t('note.completeRoundsRest').replace('{s}', restMatch[1]);
-  }
-  const key = noteMap[note];
-  if (key) return t(key);
-  return note;
-};
-
 /**
  * Build player steps from workout data
  * Converts workout blocks/exercises into a flat array of PlayerStep objects
@@ -418,7 +395,6 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       distance: (data as WorkoutStep).distance,
       restSec: parseRestToSeconds(restValue),
       restLabel: restValue,
-      note: (data as WorkoutStep).notes ?? (data as Exercise).notes,
       description: (data as WorkoutStep).description,
       amrapStations: (data as any).amrapStations,
       pace: (data as WorkoutStep).pace,
@@ -443,9 +419,8 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
               {
                 ...step,
                 duration: durationStr,
-                // Use guidance (notes) as description; keep stations separately. Fallback to summary only if nothing else.
-                description: step.notes ?? step.description ?? summary,
-                notes: undefined,
+                // Use description; keep stations separately. Fallback to summary only if nothing else.
+                description: step.description ?? summary,
                 circuitSteps: undefined,
                 amrapStations: stations,
               },
@@ -476,8 +451,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
                   reps: step.reps,
                   distance: step.distance,
                   rest: step.rest,
-                  note: step.notes,
-                  description: step.notes ?? step.description ?? summary,
+                  description: step.description ?? summary,
                   amrapStations: stations,
                   pace: step.pace,
                   intensity: step.intensity,
@@ -981,33 +955,6 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   // Share functions (similar to WorkoutDetailView)
   const translateTitle = (title: string) => {
     const value = title.trim();
-    const titleMap: Record<string, string> = {
-      'Easy Recovery Run': 'workout.easyRun',
-      'Aerobic Base Run': 'workout.aerobicRun',
-      'Tempo Run': 'workout.tempoRun',
-      'Track Intervals': 'workout.intervals',
-      'Long Run': 'workout.longRun',
-      'Fartlek Run': 'workout.fartlek',
-      'Hyrox Race Simulation': 'workout.hyroxSim',
-      'Station Technique & Pacing': 'workout.hyroxStations',
-      'Race Prep Workout': 'workout.hyroxRacePrep',
-      'Hyrox Circuit Training': 'workout.hyroxCircuit',
-      'Hyrox Endurance Mix': 'workout.hyroxEndurance',
-      'Upper Body Strength': 'workout.upperStrength',
-      'Lower Body Power': 'workout.lowerStrength',
-      'Full Body Strength': 'workout.fullStrength',
-      'Power & Explosiveness': 'workout.powerExplosive',
-      'Hyrox Functional Strength': 'workout.hyroxStrength',
-      'Race Day': 'workout.raceDay',
-      'Pre-Race Rest': 'workout.preRaceRest',
-      'Easy Taper Run': 'workout.easyTaper',
-      'Custom Workout': 'workout.custom',
-      'Active Recovery': 'workout.activeRecovery',
-      'Rest Day': 'workout.restDay',
-      'Run': 'workout.run',
-      'Strength Training': 'workout.strengthTraining',
-      'Hyrox Training': 'workout.hyroxTraining',
-    };
     const key = titleMap[value];
     if (key) return t(key);
     const found = Object.keys(titleMap).find((k) => k.toLowerCase() === value.toLowerCase());
@@ -1085,6 +1032,19 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     const restMatch = description.match(/Complete as many rounds as possible\. Rest (\d+)s between rounds as needed\./);
     if (restMatch) {
       return t('step.amrapDescription', { rest: restMatch[1] });
+    }
+
+    const trimmedDesc = description.trim();
+    // Try direct lookups with punctuation variants before splitting
+    const directCandidates = [trimmedDesc];
+    if (!trimmedDesc.endsWith('.')) {
+      directCandidates.push(`${trimmedDesc}.`);
+    }
+    directCandidates.push(trimmedDesc.replace(/\.+$/, ''));
+
+    for (const candidate of directCandidates) {
+      const directKey = descriptionMap[candidate];
+      if (directKey) return t(directKey);
     }
 
     const translatePart = (part: string) => translateString(part, t);

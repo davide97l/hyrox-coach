@@ -87,7 +87,7 @@ export function generatePowerStrength(
     description: config.description,
     blocks: [
       strengthWarmup(),
-      { name: 'Power Development', steps: exerciseSteps },
+      { name: 'Main Set', steps: exerciseSteps },
       strengthCooldown(),
     ],
   };

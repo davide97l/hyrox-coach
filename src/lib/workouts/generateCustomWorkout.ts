@@ -11,8 +11,7 @@
  *   - generators/strength/ (upper, lower)
  */
 
-import { UserProfile, Workout, WorkoutBlock, HyroxCategory } from '@/types';
-import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams } from '@/types';
+import { UserProfile, Workout, WorkoutBlock, HyroxCategory, GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams } from '@/types';
 import { calculateTrainingPaces, TrainingPaces } from './workoutCommon';
 
 // Import all generators
@@ -117,7 +116,7 @@ const WORKOUT_GENERATORS: Record<GeneratedWorkoutType, WorkoutConfig> = {
     generator: (ctx) => generateHyroxFunctional(ctx.intensity, ctx.gender, ctx.category),
   },
   'hyrox-stations': {
-    title: 'Hyrox Station Work',
+    title: 'Station Technique & Pacing',
     workoutType: 'hyrox-specific',
     generator: (ctx) => generateHyroxStations(ctx.intensity, ctx.gender, ctx.category),
   },

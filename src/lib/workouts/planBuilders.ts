@@ -233,7 +233,7 @@ export function buildRunWorkout(
 
 const HYROX_TITLES: Record<HyroxType, string> = {
   simulation: 'Full Race Simulation',
-  stations: 'Hyrox Station Work',
+  stations: 'Station Technique & Pacing',
   'race-prep': 'Race Pace Practice',
   circuit: 'Hyrox Circuit Training',
   'endurance-mix': 'Hyrox Endurance Mix',

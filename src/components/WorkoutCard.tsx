@@ -61,6 +61,7 @@ const descriptionMap: Record<string, string> = {
   'Sharpen skills and build confidence': 'desc.sharpen',
   'High-intensity circuit for race conditioning': 'desc.circuitTraining',
   'Mixed endurance with running and stations': 'desc.enduranceMix',
+  'Station-specific technique and pacing work on all 8 Hyrox race stations': 'desc.stationTechniquePacing',
   'Push and pull development': 'desc.pushPull',
   'Leg strength and explosiveness': 'desc.legPower',
   'Complete body conditioning': 'desc.fullBody',

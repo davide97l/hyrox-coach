@@ -144,7 +144,7 @@ export function WorkoutShareModal({
         dateLabel: editableDate,
         steps: validSteps,
         backgroundImage,
-        logoUrl: '/hyroxpert_logo.jpeg',
+        logoUrl: '/hyxpert_logo.jpeg',
         template: selectedTemplate,
         textColor: textColor,
         fontSize: fontSize,

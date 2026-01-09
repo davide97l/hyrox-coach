@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">HyXpert</string>
     <string name="title_activity_main">HyXpert</string>
-    <string name="package_name">com.hyxpert.app</string>
-    <string name="custom_url_scheme">com.hyxpert.app</string>
+    <string name="package_name">com.hyroxpert.app</string>
+    <string name="custom_url_scheme">com.hyroxpert.app</string>
 </resources>

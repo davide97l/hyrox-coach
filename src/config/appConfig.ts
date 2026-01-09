@@ -9,7 +9,7 @@ export const REVENUECAT_API_KEY =
 	import.meta.env.VITE_REVENUECAT_API_KEY || 'appl_BFnKZkwSbODVQnWRnwGqkbdTkUV';
 
 // Must match the Entitlement identifier configured in the RevenueCat dashboard.
-export const REVENUECAT_ENTITLEMENT_PRO = 'HyroXpert Pro';
+export const REVENUECAT_ENTITLEMENT_PRO = 'HyXpert PRO';
 
 // Offering configured in RevenueCat.
 export const REVENUECAT_OFFERING_IDENTIFIER = 'monthly_subscription';

@@ -11,7 +11,7 @@ import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { GenerateWorkoutModal } from '@/components/GenerateWorkoutModal';
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Plus, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WorkoutPlayer } from '@/components/WorkoutPlayer';
 import { generateCustomWorkout } from '@/lib/workouts/generateCustomWorkout';
@@ -174,10 +174,28 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading text-2xl text-foreground">
-          {t('workouts.title')}
-        </h2>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-heading text-2xl text-foreground">
+                {t('workouts.title')}
+              </h2>
+              {activePlan?.name && (
+            <div className="flex items-center gap-2 mt-1 px-2 py-0.5 w-fit bg-secondary/40 rounded-full border border-border/50">
+              <Calendar className="w-3 h-3 text-primary/70" />
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                {activePlan.name}
+              </span>
+              {activePlan.startDate && activePlan.raceDate && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-border" />
+                  <span className="text-[10px] font-medium text-muted-foreground/60">
+                    {format(activePlan.startDate, 'MMM d', { locale: language === 'zh' ? zhCN : enUS })} – {format(activePlan.raceDate, 'MMM d', { locale: language === 'zh' ? zhCN : enUS })}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
         <Button
           variant="outline"
           size="icon"

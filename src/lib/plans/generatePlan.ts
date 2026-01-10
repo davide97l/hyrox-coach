@@ -100,7 +100,8 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
     const weekPhase = getWeekPhase(week, weeksToGenerate);
     
     const workouts: Workout[] = [];
-    const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, week, isTaper);
+    // Make a shallow copy so we can adjust the first-week schedule if needed
+    const weekSchedule = getWeeklyWorkoutSchedule(config.weeklyAvailability, week, isTaper).slice();
     
     // Calculate week dates
     const weekStartDate = getWeekStartDate(week, startDate, daysInWeek1);
@@ -110,6 +111,29 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
     for (let dayOffset = 0; dayOffset < daysInThisWeek; dayOffset++) {
       const workoutDate = addDays(weekStartDate, dayOffset);
       const scheduleIndex = getScheduleIndex(workoutDate.getDay());
+      // If this is the very first day of the plan, ensure it is not a rest day.
+      // If schedule places a rest on the start date, rotate the first-week schedule
+      // within the available first-week days so the first non-rest falls on the start date.
+      if (week === 1 && dayOffset === 0 && weekSchedule[scheduleIndex] === 'rest') {
+        // Find the first non-rest index within this first partial week
+        let swapIndex: number | null = null;
+        for (let look = 0; look < daysInThisWeek; look++) {
+          const lookDate = addDays(weekStartDate, look);
+          const lookIdx = getScheduleIndex(lookDate.getDay());
+          if (weekSchedule[lookIdx] && weekSchedule[lookIdx] !== 'rest') {
+            swapIndex = lookIdx;
+            break;
+          }
+        }
+
+        if (swapIndex !== null) {
+          // swap entries so the start date gets the non-rest workout
+          const tmp = weekSchedule[scheduleIndex];
+          weekSchedule[scheduleIndex] = weekSchedule[swapIndex];
+          weekSchedule[swapIndex] = tmp;
+        }
+      }
+
       const workoutType = weekSchedule[scheduleIndex] || 'rest';
       const day = getDayName(workoutDate);
 

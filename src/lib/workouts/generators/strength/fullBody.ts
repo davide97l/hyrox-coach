@@ -11,7 +11,7 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { FULL_BODY_CONFIG } from './fullBody.config';
 import { FULL_BODY_STRENGTH_EXERCISES } from '../../steps';
 import { buildStep } from '../../steps';
@@ -44,8 +44,8 @@ export function generateFullBodyStrength(
   
   // Get values from config
   const sets = config.setsByIntensity[intensity];
-  const compoundRest = formatRest(config.compoundRestByIntensity[intensity]);
-  const accessoryRest = formatRest(config.accessoryRestByIntensity[intensity]);
+  const compoundRest = formatTime(config.compoundRestByIntensity[intensity]);
+  const accessoryRest = formatTime(config.accessoryRestByIntensity[intensity]);
   
   // Select exercises: ensure we have compound + accessory balance
   const compounds = FULL_BODY_STRENGTH_EXERCISES.filter(e => e.type === 'compound');

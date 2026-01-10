@@ -29,6 +29,3 @@ export function shuffleArray<T>(arr: T[]): T[] {
  * Pick N random elements from an array
  * Returns a new array with N shuffled elements
  */
-export function pickRandom<T>(arr: T[], count: number): T[] {
-  return shuffleArray(arr).slice(0, count);
-}

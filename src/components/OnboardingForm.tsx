@@ -9,6 +9,7 @@ import { UserProfile, Gender, RunningPBs, HyroxStationTimes } from '@/types';
 import { User, Timer, ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { TimePicker } from './TimePicker';
+import { formatTime } from '@/lib/formatters';
 
 interface OnboardingFormProps {
   onSubmit: (profile: UserProfile) => void;
@@ -72,17 +73,19 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     });
   };
 
+  const formatSecondsLabel = (value: number) => formatTime(value, t) ?? `${Math.floor(value / 60)}:${(value % 60).toString().padStart(2, '0')}`;
+
   const validateTimeRange = (key: string, seconds?: number, min?: number, max?: number) => {
     if (seconds === undefined || seconds === null) {
       setError(key, undefined);
       return true;
     }
     if (typeof min === 'number' && seconds < min) {
-      setError(key, `Too fast — minimum ${Math.floor(min/60)}:${(min%60).toString().padStart(2,'0')}`);
+      setError(key, `Too fast — minimum ${formatSecondsLabel(min)}`);
       return false;
     }
     if (typeof max === 'number' && seconds > max) {
-      setError(key, `Too slow — maximum ${Math.floor(max/60)}:${(max%60).toString().padStart(2,'0')}`);
+      setError(key, `Too slow — maximum ${formatSecondsLabel(max)}`);
       return false;
     }
     setError(key, undefined);

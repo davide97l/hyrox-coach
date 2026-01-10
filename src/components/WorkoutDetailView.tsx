@@ -10,7 +10,7 @@ import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { getPaceLabel } from '@/lib/translationHelpers';
 import { useWorkoutTranslations } from '@/hooks/useWorkoutTranslations';
 import { workoutTypeConfig, intensityColors, getBlockBorderColor } from '@/lib/workoutUIConfig';
-import { formatReps as sharedFormatReps, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
+import { formatReps } from '@/lib/formatters';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -39,17 +39,6 @@ import {
   paceMap,
   titleEffortMap,
 } from '@/lib/translationMaps';
-
-/**
- * Utility function to format reps with unit
- * Adds " reps" or translated equivalent to the rep count
- */
-function formatRepsWithUnit(reps: string | undefined, t: (key: string, params?: Record<string, string | number>) => string): string {
-  if (!reps) return '';
-  const formatted = sharedFormatReps(reps, t);
-  return sharedAppendRepUnit(formatted, t);
-}
-
 
 
 /**
@@ -185,7 +174,7 @@ function CircuitStepCard({ step, index }: { step: WorkoutStep; index: number }) 
           {step.reps && (
             <span className="flex items-center gap-0.5">
               <Dumbbell className="w-2.5 h-2.5" />
-              {formatRepsWithUnit(step.reps, t)}
+              {formatReps(step.reps)}
             </span>
           )}
           {step.pace && (

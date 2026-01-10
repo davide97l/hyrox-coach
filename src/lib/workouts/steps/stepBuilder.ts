@@ -7,41 +7,8 @@
  */
 
 import { WorkoutStep } from '@/types';
+import { formatDistance, formatTime } from '@/lib/formatters';
 import { STEP_TEMPLATES, StepId, StepParams, type StepTemplate } from './stepLibrary';
-
-// ============================================================================
-// FORMATTING HELPERS
-// ============================================================================
-
-function formatDuration(minutes?: number, seconds?: number): string | undefined {
-  const parts: string[] = [];
-  if (minutes && minutes > 0) {
-    parts.push(`${minutes} min`);
-  }
-  if (seconds && seconds > 0) {
-    parts.push(`${seconds}s`);
-  }
-  return parts.length ? parts.join(' ') : undefined;
-}
-
-function formatDistance(distanceMeters?: number): string | undefined {
-  if (distanceMeters === undefined) return undefined;
-  if (distanceMeters >= 1000 && distanceMeters % 1000 === 0) {
-    return `${distanceMeters / 1000}km`;
-  }
-  return `${distanceMeters}m`;
-}
-
-function formatRest(restSeconds?: number): string | undefined {
-  if (restSeconds === undefined) return undefined;
-  if (restSeconds >= 60) {
-    const mins = Math.floor(restSeconds / 60);
-    const secs = restSeconds % 60;
-    if (secs === 0) return `${mins} min`;
-    return `${mins} min ${secs}s`;
-  }
-  return `${restSeconds}s`;
-}
 
 // ============================================================================
 // BUILD STEP
@@ -85,7 +52,7 @@ export function buildStep(id: StepId, params: StepParams = {}): WorkoutStep {
   };
 
   // Durations
-  const durationFromNumbers = formatDuration(params.durationMinutes, params.durationSeconds);
+  const durationFromNumbers = formatTime({ minutes: params.durationMinutes, seconds: params.durationSeconds });
   step.duration = params.durationLabel || durationFromNumbers;
 
   // Distances
@@ -109,7 +76,7 @@ export function buildStep(id: StepId, params: StepParams = {}): WorkoutStep {
   }
 
   // Rest
-  const restFromNumber = formatRest(params.restSeconds);
+  const restFromNumber = formatTime(params.restSeconds);
   step.rest = params.restLabel || restFromNumber;
 
   return step;

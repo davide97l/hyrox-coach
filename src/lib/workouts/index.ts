@@ -20,5 +20,5 @@ export * from './builders';
 export * from './rules';
 
 // Utils
-export { getRandomElement, shuffleArray, pickRandom } from './utils/random';
+export { getRandomElement, shuffleArray } from './utils/random';
 export { estimateWorkoutDuration } from './utils/durationCalculator';

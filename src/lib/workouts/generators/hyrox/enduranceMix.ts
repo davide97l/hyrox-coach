@@ -10,7 +10,7 @@ import { WorkoutIntensity } from '@/types';
 import { getHyroxWeights, HyroxWeights, TrainingPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { 
   HYROX_ENDURANCE_CONFIG, 
   ENDURANCE_STATIONS 
@@ -53,7 +53,7 @@ export function generateHyroxEnduranceMix(
   // Get values from config
   const rounds = config.roundsByIntensity[intensity];
   const runDistance = config.runDistanceByIntensity[intensity];
-  const rest = formatRest(config.restByIntensity[intensity]);
+  const rest = formatTime(config.restByIntensity[intensity]);
   
   // Build rounds
   const roundSteps: WorkoutStep[] = [];

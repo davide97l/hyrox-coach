@@ -20,7 +20,7 @@ import {
   translateBlockName as helperTranslateBlockName,
   getPaceLabel as sharedGetPaceLabel
 } from '@/lib/translationHelpers';
-import { formatReps as sharedFormatReps, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
+import { formatReps, formatDistanceForSpeech } from '@/lib/formatters';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
 
@@ -234,7 +234,8 @@ const translateDetailText = (detail: string, t: (key: string, params?: Record<st
   return result;
 };
 
-const appendRepUnit = (text: string, t: (key: string) => string) => sharedAppendRepUnit(text, t);
+// appendRepUnit is now handled by formatReps
+const appendRepUnit = (text: string, t: (key: string) => string) => formatReps(text, t);
 
 // Use the imported helperTranslateBlockName as translateBlockName
 const translateBlockName = (name?: string, t?: (key: string) => string) => {
@@ -416,21 +417,7 @@ const formatClock = (seconds: number) => {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-const formatDistanceForSpeech = (distance: string, language: string) => {
-  if (!distance) return distance;
-  const d = distance.trim();
-  const kmMatch = d.match(/([\d\.]+)\s*km/i);
-  const mMatch = d.match(/([\d\.]+)\s*m\b/i);
-  if (language === 'zh') {
-    if (kmMatch) return `${kmMatch[1]} 公里`;
-    if (mMatch) return `${mMatch[1]} 米`;
-    return d;
-  }
-  // English / fallback: keep short unit but expand slightly for clarity
-  if (kmMatch) return `${kmMatch[1]} km`;
-  if (mMatch) return `${mMatch[1]} m`;
-  return d;
-};
+// `formatDistanceForSpeech` moved to shared formatters
 
 interface WorkoutPlayerProps {
   workout: Workout;
@@ -806,13 +793,14 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     // Don't show "Repetition X out of Y" in text - we show it as badges in UI
     // If this is a grouped sets step (roundTotal present with reps) and not a repeat-cycle child, show sets × reps
     if (!step.round && step.roundTotal && step.reps && !step.parentName?.startsWith('Repeat cycle')) {
-      const repsText = sharedFormatReps(step.reps as string, t, language).trim();
+      const repsText = formatReps(step.reps as string, t, language).trim();
       const withUnit = appendRepUnit(repsText, t);
       pieces.push(`${step.roundTotal} × ${withUnit}`);
       // Rest will be shown via countdown, not inline label
       return pieces.join(' • ');
     }
-    if (step.durationSec) {
+    // If the step has reps, prefer showing reps only (omit duration/time)
+    if (!step.reps && step.durationSec) {
       const mins = Math.floor(step.durationSec / 60);
       const secs = step.durationSec % 60;
       if (secs === 0) {
@@ -822,7 +810,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       }
     }
     if (step.reps) {
-      const formattedReps = sharedFormatReps(step.reps as string, t, language).trim();
+      const formattedReps = formatReps(step.reps as string, t, language).trim();
       if (/^\d+(\s*-\s*\d+)?$/.test(formattedReps)) {
         pieces.push(`${formattedReps} ${t('workout.reps')}`);
       } else if (/^\d+\s*x$/i.test(formattedReps)) {
@@ -836,7 +824,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     }
     // Rest label only shown in "up next" list, not when step is active (rest uses countdown)
     // If hideNextRest is true (the next step is an explicit Rest), omit the rest label here
-    if (!hideNextRest && step.restLabel && step.restSec) {
+    // Also omit rest/time inline when the step already shows reps (we want "just reps").
+    if (!step.reps && !hideNextRest && step.restLabel && step.restSec) {
       pieces.push(`${t('step.rest')}: ${translateString(step.restLabel, t)}`);
     }
     if (!step.durationSec && !step.reps && !step.distance && pieces.length === 0) {

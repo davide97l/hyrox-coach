@@ -10,7 +10,7 @@ import { WorkoutIntensity } from '@/types';
 import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { 
   HYROX_STATIONS_CONFIG, 
   HYROX_STATIONS 
@@ -57,8 +57,8 @@ export function generateHyroxStations(
   
   // Get values from config
   const sets = config.setsByIntensity[intensity];
-  const rest = formatRest(config.restByIntensity[intensity]);
-  const stationRest = formatRest(config.stationRestByIntensity[intensity]);
+  const rest = formatTime(config.restByIntensity[intensity]);
+  const stationRest = formatTime(config.stationRestByIntensity[intensity]);
   
   // Build station steps with rest between them
   const stationSteps: WorkoutStep[] = [];

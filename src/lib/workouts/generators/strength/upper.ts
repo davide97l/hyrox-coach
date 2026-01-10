@@ -11,7 +11,7 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { UPPER_STRENGTH_CONFIG } from './upper.config';
 import { 
   UPPER_STRENGTH_EXERCISES,
@@ -43,11 +43,11 @@ function getRestForTier(
 ): string {
   switch (tier) {
     case 'primary':
-      return formatRest(config.primaryRestByIntensity[intensity]);
+      return formatTime(config.primaryRestByIntensity[intensity]) ?? '';
     case 'secondary':
-      return formatRest(config.secondaryRestByIntensity[intensity]);
+      return formatTime(config.secondaryRestByIntensity[intensity]) ?? '';
     case 'accessory':
-      return formatRest(config.accessoryRestByIntensity[intensity]);
+      return formatTime(config.accessoryRestByIntensity[intensity]) ?? '';
   }
 }
 

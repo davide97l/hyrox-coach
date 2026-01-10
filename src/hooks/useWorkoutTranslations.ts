@@ -13,6 +13,7 @@ import {
   translateBlockName as helperTranslateBlockName,
   getPaceLabel as helperGetPaceLabel,
 } from '@/lib/translationHelpers';
+import { formatTime, formatReps } from '@/lib/formatters';
 
 export interface WorkoutTranslations {
   /** Translate workout title using titleMap */
@@ -42,7 +43,7 @@ export interface WorkoutTranslations {
  * Reduces boilerplate across workout components.
  */
 export function useWorkoutTranslations(): WorkoutTranslations {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   return useMemo(() => {
     const translateTitle = (title: string) => helperTranslateTitle(title, t);
@@ -61,35 +62,9 @@ export function useWorkoutTranslations(): WorkoutTranslations {
       max: t('intensity.max'),
     };
 
-    const formatDuration = (duration: string | undefined): string => {
-      if (!duration) return '';
-      const minMatch = duration.match(/(\d+)\s*min/i);
-      if (minMatch) {
-        return t('workout.durationMinutes', { n: parseInt(minMatch[1]) });
-      }
-      const secMatch = duration.match(/(\d+)\s*(?:s|sec)/i);
-      if (secMatch) {
-        return t('workout.durationSeconds', { n: parseInt(secMatch[1]) });
-      }
-      return duration;
-    };
-
-    const formatReps = (reps: string | undefined): string => {
-      if (!reps) return '';
-      const eachLegMatch = reps.match(/(\d+)\s*each\s*leg/i);
-      if (eachLegMatch) {
-        return t('workout.repsEachLeg', { n: parseInt(eachLegMatch[1]) });
-      }
-      const eachArmMatch = reps.match(/(\d+)\s*each\s*arm/i);
-      if (eachArmMatch) {
-        return t('workout.repsEachArm', { n: parseInt(eachArmMatch[1]) });
-      }
-      const eachSideMatch = reps.match(/(\d+)\s*each\s*side/i);
-      if (eachSideMatch) {
-        return t('workout.repsEachSide', { n: parseInt(eachSideMatch[1]) });
-      }
-      return reps;
-    };
+    // Use shared formatters
+    const formatDuration = (duration: string | undefined): string => formatTime(duration, t) ?? '';
+    const formatRepsValue = (reps: string | undefined): string => formatReps(reps, t, language);
 
     return {
       translateTitle,
@@ -101,7 +76,7 @@ export function useWorkoutTranslations(): WorkoutTranslations {
       getPaceLabel,
       intensityLabels,
       formatDuration,
-      formatReps,
+      formatReps: formatRepsValue,
     };
-  }, [t]);
+  }, [t, language]);
 }

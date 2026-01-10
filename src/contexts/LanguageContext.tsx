@@ -716,6 +716,11 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.racePace': 'Race pace effort',
     'pace.mixed': 'Mixed paces',
     'pace.max': 'Max effort',
+    'pace.easyConversational': 'Easy (conversational)',
+    'pace.recoveryVerySlow': 'Recovery (very slow)',
+    'pace.tempoComfortablyHard': 'Tempo (comfortably hard)',
+    'pace.thresholdHard': 'Threshold (hard)',
+    'pace.sprintAllOut': 'Sprint (all-out)',
     
     // Footer
     'footer.message': 'Built for Hyrox athletes who train with purpose.',
@@ -1490,6 +1495,11 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.racePace': '比赛配速强度',
     'pace.mixed': '混合配速',
     'pace.max': '最大强度',
+    'pace.easyConversational': '轻松（可对话）',
+    'pace.recoveryVerySlow': '恢复（非常慢速）',
+    'pace.tempoComfortablyHard': '节奏（略感挑战）',
+    'pace.thresholdHard': '阈值（高强度）',
+    'pace.sprintAllOut': '冲刺（全力）',
     
     // Footer
     'footer.message': '专为有目标的 Hyrox 运动员打造。',

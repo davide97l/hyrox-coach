@@ -5,7 +5,7 @@
 
 import { Workout, WorkoutStep } from '@/types';
 import { stepNameMap, paceMap } from '@/lib/translationMaps';
-import { formatReps as sharedFormatReps, formatDuration as sharedFormatDuration, appendRepUnit as sharedAppendRepUnit } from '@/lib/formatters';
+import { formatReps, formatTime, formatDistance } from '@/lib/formatters';
 
 /** Translation function type */
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
@@ -48,23 +48,8 @@ function isRestStep(step: WorkoutStep): boolean {
   return false;
 }
 
-// Use shared formatter for reps
-const formatReps = (reps: string | number, t: TranslateFn, language?: string) => sharedFormatReps(reps, t, language);
-
-/**
- * Normalize distance - ensure unit is present (default to meters)
- */
-function formatDistance(distance: string): string {
-  const d = distance.trim();
-  // Already has a unit
-  if (/\d+\s*(m|km|kmh|km\/h|miles|mi)\b/i.test(d)) return d;
-  // Pure number - assume meters
-  if (/^\d+(?:\.\d+)?$/.test(d)) return `${d}m`;
-  return d;
-}
-
 // Use shared duration formatter
-const formatDuration = (duration: string, t: TranslateFn) => sharedFormatDuration(duration, t);
+const formatDuration = (duration: string, t: TranslateFn) => formatTime(duration, t) ?? duration;
 
 /**
  * Translate step name using stepNameMap

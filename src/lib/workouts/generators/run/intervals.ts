@@ -10,7 +10,7 @@ import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { getRandomElement } from '../../utils/random';
 import { INTERVALS_CONFIG, IntervalVariation } from './intervals.config';
-import { formatDurationFromSeconds, formatRestTimeFromSeconds } from '@/lib/formatters';
+import { formatTime } from '@/lib/formatters';
 import { buildStep } from '../../steps';
 
 export interface IntervalsResult {
@@ -50,8 +50,8 @@ export function generateIntervals(
   }
   
   const restSeconds = variation.restByIntensity[intensity];
-  const restFormatted = formatRestTimeFromSeconds(restSeconds);
-  const restLabel = variation.restFormat.replace('{time}', restFormatted);
+  const restFormatted = formatTime(restSeconds);
+  const restLabel = variation.restFormat.replace('{time}', restFormatted ?? '');
   
   // Helper to get pace with fallback
   const getPace = (zone: keyof typeof config.fallbackPaces) => 
@@ -75,7 +75,7 @@ export function generateIntervals(
     if (i < reps - 1) {
       intervalSteps.push(
         buildStep('recovery', {
-          durationLabel: formatDurationFromSeconds(restSeconds),
+          durationLabel: formatTime(restSeconds),
           pace: getPace('recovery'),
           description: 'Easy jog to recover before next set.',
         })

@@ -11,7 +11,7 @@ import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { HYROX_FUNCTIONAL_CONFIG } from './functional.config';
 import { HYROX_FUNCTIONAL_EXERCISES } from '../../steps';
 import { buildStep } from '../../steps';
@@ -43,8 +43,8 @@ export function generateHyroxFunctional(
   
   // Get values from config
   const baseSets = config.setsByIntensity[intensity];
-  const rest = formatRest(config.restByIntensity[intensity]);
-  const sledRest = formatRest(config.sledRestByIntensity[intensity]);
+  const rest = formatTime(config.restByIntensity[intensity]);
+  const sledRest = formatTime(config.sledRestByIntensity[intensity]);
   
   // Pick random exercises from pool
   const selectedExercises = shuffleArray(HYROX_FUNCTIONAL_EXERCISES).slice(0, config.exerciseCount);

@@ -11,7 +11,7 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
-import { formatRest } from '../../rules/intensityRules';
+import { formatTime } from '../../../formatters';
 import { POWER_CONFIG } from './power.config';
 import { POWER_STRENGTH_EXERCISES } from '../../steps';
 import { buildStep } from '../../steps';
@@ -54,7 +54,7 @@ export function generatePowerStrength(
   
   // Get values from config
   const sets = config.setsByIntensity[intensity];
-  const rest = formatRest(config.restByIntensity[intensity]);
+  const rest = formatTime(config.restByIntensity[intensity]);
   
   // Pick random exercises from pool
   const selectedExercises = shuffleArray(POWER_STRENGTH_EXERCISES).slice(0, config.exerciseCount);

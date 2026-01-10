@@ -7,6 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep } from '@/types';
 import { TrainingPaces } from '../workoutCommon';
+import { buildStep } from '../steps';
 
 /**
  * Standard running warmup
@@ -16,19 +17,11 @@ export function runWarmup(paces: TrainingPaces | null): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Easy jog',
-        duration: '10 min',
+      buildStep('easy-jog', {
+        durationMinutes: 10,
         pace: paces?.recovery || 'Recovery (very slow)',
-        intensity: 'recovery',
-        description: 'Light jog to warm up muscles and raise heart rate.',
-      },
-      {
-        name: 'Dynamic stretches',
-        duration: '3 min',
-        intensity: 'recovery',
-        description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.',
-      },
+      }),
+      buildStep('dynamic-stretches', { durationMinutes: 3 }),
     ],
   };
 }
@@ -41,13 +34,7 @@ export function runWarmupShort(paces: TrainingPaces | null): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Easy jog',
-        duration: '8 min',
-        pace: paces?.easy,
-        intensity: 'recovery',
-        description: 'Light jog to warm up muscles and raise heart rate.',
-      },
+      buildStep('easy-jog', { durationMinutes: 8, pace: paces?.easy }),
     ],
   };
 }
@@ -60,27 +47,17 @@ export function intervalWarmup(paces: TrainingPaces | null): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Easy jog',
-        duration: '10 min',
-        intensity: 'recovery',
+      buildStep('easy-jog', {
+        durationMinutes: 10,
         pace: paces?.recovery || 'Recovery (very slow)',
-        description: 'Light jog to warm up muscles and raise heart rate.',
-      },
-      {
-        name: 'Dynamic stretches',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Leg swings, high knees, butt kicks.',
-      },
-      {
-        name: 'Strides',
+      }),
+      buildStep('dynamic-stretches', { durationMinutes: 5 }),
+      buildStep('strides', {
         sets: 4,
-        distance: '80m',
+        distanceMeters: 80,
         intensity: 'moderate',
         pace: paces?.tempo || 'Tempo (comfortably hard)',
-        description: 'Gradual accelerations to prepare for speed work.',
-      },
+      }),
     ],
   };
 }
@@ -93,24 +70,9 @@ export function strengthWarmup(): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Cardio',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Row, bike, or jump rope.',
-      },
-      {
-        name: 'Dynamic stretching',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Target muscles for session.',
-      },
-      {
-        name: 'Activation',
-        duration: '5 min',
-        intensity: 'easy',
-        description: 'Light sets of main movements.',
-      },
+      buildStep('cardio', { durationMinutes: 5 }),
+      buildStep('dynamic-stretching', { durationMinutes: 5 }),
+      buildStep('activation', { durationMinutes: 5 }),
     ],
   };
 }
@@ -123,24 +85,9 @@ export function hyroxWarmup(): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Easy jog / bike',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Light activity to raise heart rate.',
-      },
-      {
-        name: 'Dynamic mobility',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Hip circles, arm circles, leg swings.',
-      },
-      {
-        name: 'Movement prep',
-        duration: '5 min',
-        intensity: 'easy',
-        description: '10 air squats, 10 lunges, 10 push-ups.',
-      },
+      buildStep('easy-jog-bike', { durationMinutes: 5 }),
+      buildStep('dynamic-mobility', { durationMinutes: 5 }),
+      buildStep('dynamic-movement-prep', { durationMinutes: 5 }),
     ],
   };
 }
@@ -153,24 +100,15 @@ export function extendedHyroxWarmup(): WorkoutBlock {
   return {
     name: 'Warm-up',
     steps: [
-      {
-        name: 'Easy jog / bike',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Light activity to raise heart rate and warm muscles.',
-      },
-      {
-        name: 'Dynamic mobility',
-        duration: '5 min',
-        intensity: 'recovery',
+      buildStep('easy-jog-bike', { durationMinutes: 5, description: 'Light activity to raise heart rate and warm muscles.' }),
+      buildStep('dynamic-mobility', {
+        durationMinutes: 5,
         description: 'Hip circles, arm circles, leg swings, torso twists - Move joints through full range of motion.',
-      },
-      {
-        name: 'Movement prep',
-        duration: '5 min',
-        intensity: 'easy',
+      }),
+      buildStep('dynamic-movement-prep', {
+        durationMinutes: 5,
         description: '10 air squats, 10 lunges, 10 push-ups, 10 burpees (easy) - Light versions of exercises to activate muscles.',
-      },
+      }),
     ],
   };
 }

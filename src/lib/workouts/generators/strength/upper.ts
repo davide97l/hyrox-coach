@@ -11,27 +11,17 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
+import { formatRest } from '../../rules/intensityRules';
+import { UPPER_STRENGTH_CONFIG } from './upper.config';
 import { 
-  UPPER_STRENGTH_CONFIG, 
-  UPPER_EXERCISE_POOL, 
-  StrengthExercise 
-} from './upper.config';
+  UPPER_STRENGTH_EXERCISES,
+  type StrengthExerciseDefinition,
+} from '../../steps';
+import { buildStep } from '../../steps';
 
 export interface UpperStrengthResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  if (seconds >= 120) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${mins} min ${secs}s` : `${mins} min`;
-  }
-  return `${seconds}s`;
 }
 
 /**
@@ -47,7 +37,7 @@ function applyWeight(template: string, weightKey: string | undefined, weights: G
  * Get rest period based on exercise tier and intensity
  */
 function getRestForTier(
-  tier: StrengthExercise['tier'], 
+  tier: StrengthExerciseDefinition['tier'], 
   intensity: WorkoutIntensity,
   config: typeof UPPER_STRENGTH_CONFIG
 ): string {
@@ -73,7 +63,7 @@ export function generateUpperStrength(
   const baseSets = config.setsByIntensity[intensity];
   
   // Pick random exercises from pool
-  const selectedExercises = shuffleArray(UPPER_EXERCISE_POOL).slice(0, config.exerciseCount);
+  const selectedExercises = shuffleArray(UPPER_STRENGTH_EXERCISES).slice(0, config.exerciseCount);
   
   // Build exercise steps with rest between them
   const exerciseSteps: WorkoutStep[] = [];
@@ -89,25 +79,30 @@ export function generateUpperStrength(
     
     // Determine intensity label
     const stepIntensity = exercise.tier === 'accessory' ? 'moderate' as const : 'hard' as const;
-    
+    const stepId = exercise.id;
+    const appliedDescription = applyWeight(exercise.descriptionTemplate, exercise.weightKey, weights);
+    const weightValue = exercise.weightKey ? weights[exercise.weightKey as keyof GymWeights] : undefined;
+
     // Add exercise step
-    exerciseSteps.push({
-      name: exercise.name,
-      sets: exerciseSets,
-      reps: exercise.reps,
-      intensity: stepIntensity,
-      rest,
-      description: applyWeight(exercise.descriptionTemplate, exercise.weightKey, weights),
-    });
+    exerciseSteps.push(
+      buildStep(stepId, {
+        sets: exerciseSets,
+        reps: exercise.reps,
+        intensity: stepIntensity,
+        restLabel: rest,
+        description: appliedDescription,
+        weight: weightValue,
+      })
+    );
     
     // Add rest between exercises (except after last)
     if (index < selectedExercises.length - 1) {
-      exerciseSteps.push({
-        name: 'Rest',
-        duration: rest,
-        intensity: 'recovery' as const,
-        description: 'Catch breath, stay focused for next effort.',
-      });
+      exerciseSteps.push(
+        buildStep('rest-between-exercises', {
+          durationLabel: rest,
+          description: 'Catch breath, stay focused for next effort.',
+        })
+      );
     }
   });
   

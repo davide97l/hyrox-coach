@@ -11,26 +11,14 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
-import { 
-  POWER_CONFIG, 
-  POWER_EXERCISES 
-} from './power.config';
+import { formatRest } from '../../rules/intensityRules';
+import { POWER_CONFIG } from './power.config';
+import { POWER_STRENGTH_EXERCISES } from '../../steps';
+import { buildStep } from '../../steps';
 
 export interface PowerResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  if (seconds >= 60) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${mins} min ${secs}s` : `${mins} min`;
-  }
-  return `${seconds}s`;
 }
 
 /**
@@ -41,6 +29,19 @@ function applyWeights(template: string, weights: GymWeights): string {
     .replace('{cleanWeight}', weights.powerClean)
     .replace('{swingWeight}', weights.kettlebellSwing)
     .replace('{pressWeight}', weights.overheadPress);
+}
+
+function getWeightValue(stepId: string, weights: GymWeights): string | undefined {
+  switch (stepId) {
+    case 'power-cleans':
+      return weights.powerClean;
+    case 'kettlebell-swings':
+      return weights.kettlebellSwing;
+    case 'push-press':
+      return weights.overheadPress;
+    default:
+      return undefined;
+  }
 }
 
 export function generatePowerStrength(
@@ -56,30 +57,36 @@ export function generatePowerStrength(
   const rest = formatRest(config.restByIntensity[intensity]);
   
   // Pick random exercises from pool
-  const selectedExercises = shuffleArray(POWER_EXERCISES).slice(0, config.exerciseCount);
+  const selectedExercises = shuffleArray(POWER_STRENGTH_EXERCISES).slice(0, config.exerciseCount);
   
   // Build exercise steps with rest between them
   const exerciseSteps: WorkoutStep[] = [];
   
   selectedExercises.forEach((exercise, index) => {
     // Add exercise step
-    exerciseSteps.push({
-      name: exercise.name,
-      sets,
-      reps: exercise.reps,
-      intensity: 'max' as const,
-      rest,
-      description: applyWeights(exercise.description, weights),
-    });
+    const stepId = exercise.id;
+    const description = applyWeights(exercise.descriptionTemplate, weights);
+    const weightValue = getWeightValue(stepId, weights);
+
+    exerciseSteps.push(
+      buildStep(stepId, {
+        sets,
+        reps: exercise.reps,
+        intensity: 'max',
+        restLabel: rest,
+        description,
+        weight: weightValue,
+      })
+    );
     
     // Add rest between exercises (except after last)
     if (index < selectedExercises.length - 1) {
-      exerciseSteps.push({
-        name: 'Rest',
-        duration: rest,
-        intensity: 'recovery' as const,
-        description: 'Full recovery, maintain quality on next set',
-      });
+      exerciseSteps.push(
+        buildStep('rest-between-exercises', {
+          durationLabel: rest,
+          description: 'Full recovery, maintain quality on next set',
+        })
+      );
     }
   });
   

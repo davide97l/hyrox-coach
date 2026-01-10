@@ -11,11 +11,9 @@ import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
-import { 
-  HYROX_CIRCUIT_CONFIG, 
-  CIRCUIT_EXERCISE_POOL, 
-  CircuitExercise 
-} from './circuit.config';
+import { HYROX_CIRCUIT_CONFIG } from './circuit.config';
+import { HYROX_CIRCUIT_EXERCISES } from '../../steps';
+import { buildStep } from '../../steps';
 
 export interface HyroxCircuitResult {
   blocks: WorkoutBlock[];
@@ -47,13 +45,14 @@ export function generateHyroxCircuit(
   const restBetweenRounds = config.restByIntensity[intensity];
   
   // Build circuit steps with weights applied
-  const circuitSteps: WorkoutStep[] = shuffleArray(CIRCUIT_EXERCISE_POOL).map(exercise => ({
-    name: exercise.name,
-    distance: exercise.distance,
-    reps: exercise.reps,
-    intensity: 'hard' as const,
-    description: applyWeights(exercise.descriptionTemplate, weights),
-  }));
+  const circuitSteps: WorkoutStep[] = shuffleArray(HYROX_CIRCUIT_EXERCISES).map(exercise => {
+    return buildStep(exercise.id, {
+      distanceLabel: exercise.distance,
+      reps: exercise.reps,
+      intensity: 'hard',
+      description: applyWeights(exercise.descriptionTemplate, weights),
+    });
+  });
   
   return {
     description: config.description,
@@ -62,12 +61,12 @@ export function generateHyroxCircuit(
       {
         name: 'Main Set - Circuit',
         steps: [
-          {
-            name: `AMRAP ${amrapDuration} min`,
-            description: `AMRAP_DESC:${restBetweenRounds}`,
+          buildStep('amrap', {
+            durationMinutes: amrapDuration,
             intensity: 'hard',
+            description: `AMRAP_DESC:${restBetweenRounds}`,
             circuitSteps,
-          },
+          }),
         ],
       },
       hyroxCooldown(),

@@ -5,11 +5,12 @@
  * Uses config for all values - no magic numbers here.
  */
 
-import { WorkoutBlock, WorkoutStep } from '@/types';
+import { WorkoutBlock } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { getRandomElement } from '../../utils/random';
 import { EASY_RUN_CONFIG } from './easyRun.config';
+import { buildStep } from '../../steps';
 
 export interface EasyRunResult {
   blocks: WorkoutBlock[];
@@ -61,43 +62,30 @@ export function generateEasyRun(
       {
         name: 'Warm-up',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${warmupTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: warmupTime,
             pace: paces?.easy,
-            description: 'Light jog to warm up muscles and raise heart rate.',
-          },
+          }),
         ],
       },
       {
         name: 'Main Set',
         steps: [
-          {
-            name: 'Steady easy run',
-            duration: `${mainTime} min`,
+          buildStep('steady-easy-run', {
+            durationMinutes: mainTime,
             pace: selectedPace,
-            intensity: 'easy',
-            description: 'Keep heart rate in Zone 2. Conversational pace.',
-          },
+          }),
         ],
       },
       {
         name: 'Cool-down',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${cooldownTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: cooldownTime,
             pace: paces?.easy,
             description: 'Gradually slow down to lower heart rate.',
-          },
-          {
-            name: 'Static stretching',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-          },
+          }),
+          buildStep('static-stretching', { durationMinutes: 5 }),
         ],
       },
     ],

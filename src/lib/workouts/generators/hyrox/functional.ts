@@ -11,22 +11,14 @@ import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
-import { 
-  HYROX_FUNCTIONAL_CONFIG, 
-  HYROX_EXERCISE_POOL, 
-  HyroxExercise 
-} from './functional.config';
+import { formatRest } from '../../rules/intensityRules';
+import { HYROX_FUNCTIONAL_CONFIG } from './functional.config';
+import { HYROX_FUNCTIONAL_EXERCISES } from '../../steps';
+import { buildStep } from '../../steps';
 
 export interface HyroxFunctionalResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  return `${seconds}s`;
 }
 
 /**
@@ -55,38 +47,40 @@ export function generateHyroxFunctional(
   const sledRest = formatRest(config.sledRestByIntensity[intensity]);
   
   // Pick random exercises from pool
-  const selectedExercises = shuffleArray(HYROX_EXERCISE_POOL).slice(0, config.exerciseCount);
+  const selectedExercises = shuffleArray(HYROX_FUNCTIONAL_EXERCISES).slice(0, config.exerciseCount);
   
   // Build exercise steps with rest between them
   const exerciseSteps: WorkoutStep[] = [];
   
   selectedExercises.forEach((exercise, index) => {
     // Determine sets (some exercises get fewer sets)
-    const isReducedSet = config.reducedSetExercises.includes(exercise.name);
+    const isReducedSet = config.reducedSetStepIds.includes(exercise.id);
     const exerciseSets = isReducedSet ? Math.max(2, baseSets - 1) : baseSets;
     
     // Determine rest period
-    const exerciseRest = exercise.name === 'Sled Push' ? sledRest : rest;
-    
+    const exerciseRest = exercise.id === 'sled-push' ? sledRest : rest;
+    const stepId = exercise.id;
+
     // Add exercise step
-    exerciseSteps.push({
-      name: exercise.name,
-      sets: exerciseSets,
-      reps: exercise.reps,
-      distance: exercise.distance,
-      intensity: 'hard' as const,
-      rest: exerciseRest,
-      description: applyWeights(exercise.descriptionTemplate, weights),
-    });
+    exerciseSteps.push(
+      buildStep(stepId, {
+        sets: exerciseSets,
+        reps: exercise.reps,
+        distanceLabel: exercise.distance,
+        intensity: 'hard',
+        restLabel: exerciseRest,
+        description: applyWeights(exercise.descriptionTemplate, weights),
+      })
+    );
     
     // Add rest between exercises (except after last)
     if (index < selectedExercises.length - 1) {
-      exerciseSteps.push({
-        name: 'Rest',
-        duration: exerciseRest,
-        intensity: 'recovery' as const,
-        description: 'Catch breath, stay focused for next effort.',
-      });
+      exerciseSteps.push(
+        buildStep('hyrox-rest', {
+          durationLabel: exerciseRest,
+          description: 'Catch breath, stay focused for next effort.',
+        })
+      );
     }
   });
   

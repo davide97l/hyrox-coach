@@ -9,6 +9,7 @@ import { WorkoutBlock } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { LONG_RUN_CONFIG } from './longRun.config';
+import { buildStep } from '../../steps';
 
 export interface LongRunResult {
   blocks: WorkoutBlock[];
@@ -65,63 +66,39 @@ export function generateLongRun(
       {
         name: 'Warm-up',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${warmupTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: warmupTime,
             pace: getPace('recovery'),
-            description: 'Light jog to warm up muscles and raise heart rate.',
-          },
-          {
-            name: 'Dynamic stretches',
-            duration: '3 min',
-            intensity: 'recovery',
-            description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.',
-          },
+          }),
+          buildStep('dynamic-stretches', { durationMinutes: 3 }),
         ],
       },
       {
         name: 'Main Set',
         steps: [
-          {
-            name: 'Easy start',
-            duration: `${startTime} min`,
-            intensity: 'easy',
+          buildStep('easy-start', {
+            durationMinutes: startTime,
             pace: getPace('easy'),
-            description: 'Start conservatively. Save energy for later.',
-          },
-          {
-            name: 'Aerobic cruise',
-            duration: `${cruiseTime} min`,
-            intensity: 'moderate',
+          }),
+          buildStep('aerobic-cruise', {
+            durationMinutes: cruiseTime,
             pace: getPace('aerobic'),
-            description: 'Settle into steady aerobic pace.',
-          },
-          {
-            name: 'Progressive finish',
-            duration: `${progressionTime} min`,
-            intensity: 'hard',
+          }),
+          buildStep('progressive-finish', {
+            durationMinutes: progressionTime,
             pace: getPace('tempo'),
-            description: 'Optional: pick up pace to finish strong.',
-          },
+          }),
         ],
       },
       {
         name: 'Cool-down',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${cooldownTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: cooldownTime,
             pace: getPace('recovery'),
             description: 'Gradually slow down to lower heart rate.',
-          },
-          {
-            name: 'Static stretching',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-          },
+          }),
+          buildStep('static-stretching', { durationMinutes: 5 }),
         ],
       },
     ],

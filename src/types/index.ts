@@ -47,6 +47,7 @@ export interface WorkoutStep {
   intensity?: 'recovery' | 'easy' | 'moderate' | 'hard' | 'max';
   notes?: string;
   rest?: string;
+  weight?: string;
   description?: string; // Short explanation of how to perform the exercise
   circuitSteps?: WorkoutStep[]; // For AMRAP/circuit - exercises to repeat
   amrapStations?: { name: string; detail?: string }[]; // Flattened stations for AMRAP display

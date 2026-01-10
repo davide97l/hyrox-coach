@@ -7,6 +7,7 @@
 
 import { WorkoutBlock } from '@/types';
 import { TrainingPaces } from '../workoutCommon';
+import { buildStep } from '../steps';
 
 /**
  * Standard running cooldown
@@ -16,19 +17,12 @@ export function runCooldown(paces: TrainingPaces | null): WorkoutBlock {
   return {
     name: 'Cool-down',
     steps: [
-      {
-        name: 'Easy jog',
-        duration: '10 min',
-        intensity: 'recovery',
+      buildStep('easy-jog', {
+        durationMinutes: 10,
         pace: paces?.recovery || 'Recovery (very slow)',
         description: 'Gradually slow down to lower heart rate.',
-      },
-      {
-        name: 'Static stretching',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-      },
+      }),
+      buildStep('static-stretching', { durationMinutes: 5 }),
     ],
   };
 }
@@ -41,19 +35,12 @@ export function runCooldownShort(paces: TrainingPaces | null): WorkoutBlock {
   return {
     name: 'Cool-down',
     steps: [
-      {
-        name: 'Easy jog',
-        duration: '5 min',
-        intensity: 'recovery',
+      buildStep('easy-jog', {
+        durationMinutes: 5,
         pace: paces?.easy,
         description: 'Gradually slow down to lower heart rate.',
-      },
-      {
-        name: 'Static stretching',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-      },
+      }),
+      buildStep('static-stretching', { durationMinutes: 5 }),
     ],
   };
 }
@@ -66,18 +53,8 @@ export function strengthCooldown(): WorkoutBlock {
   return {
     name: 'Cool-down',
     steps: [
-      {
-        name: 'Light cardio',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Gradually lower heart rate.',
-      },
-      {
-        name: 'Static stretching',
-        duration: '8 min',
-        intensity: 'recovery',
-        description: 'Hold each stretch 30-60s.',
-      },
+      buildStep('light-cardio', { durationMinutes: 5 }),
+      buildStep('static-stretching', { durationMinutes: 8, description: 'Hold each stretch 30-60s.' }),
     ],
   };
 }
@@ -90,24 +67,9 @@ export function hyroxCooldown(): WorkoutBlock {
   return {
     name: 'Cool-down',
     steps: [
-      {
-        name: 'Easy walk',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Gradually lower heart rate.',
-      },
-      {
-        name: 'Foam rolling',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Quads, hamstrings, calves, back.',
-      },
-      {
-        name: 'Static stretching',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Focus on hips and shoulders.',
-      },
+      buildStep('easy-walk', { durationMinutes: 5 }),
+      buildStep('foam-rolling', { durationMinutes: 5 }),
+      buildStep('static-stretching', { durationMinutes: 5, description: 'Focus on hips and shoulders.' }),
     ],
   };
 }
@@ -120,24 +82,15 @@ export function extendedHyroxCooldown(): WorkoutBlock {
   return {
     name: 'Cool-down',
     steps: [
-      {
-        name: 'Easy walk/jog',
-        duration: '5 min',
-        intensity: 'recovery',
-        description: 'Gradually lower heart rate with easy movement.',
-      },
-      {
-        name: 'Foam rolling',
-        duration: '5 min',
-        intensity: 'recovery',
+      buildStep('easy-walk-jog', { durationMinutes: 5 }),
+      buildStep('foam-rolling', {
+        durationMinutes: 5,
         description: 'Quads, hamstrings, calves, back - Roll slowly over muscles. Pause on tender spots.',
-      },
-      {
-        name: 'Static stretching',
-        duration: '5 min',
-        intensity: 'recovery',
+      }),
+      buildStep('static-stretching', {
+        durationMinutes: 5,
         description: 'Focus on hips and shoulders - Hold each stretch. Relax into it, no bouncing.',
-      },
+      }),
     ],
   };
 }

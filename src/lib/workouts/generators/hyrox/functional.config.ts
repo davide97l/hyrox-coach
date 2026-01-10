@@ -6,6 +6,7 @@
  */
 
 import { WorkoutIntensity } from '@/types';
+import { StepId } from '../../steps';
 
 export const HYROX_FUNCTIONAL_CONFIG = {
   title: 'Hyrox Functional Strength',
@@ -39,45 +40,5 @@ export const HYROX_FUNCTIONAL_CONFIG = {
   exerciseCount: 4,
   
   /** Exercises that should have fewer sets (high-impact) */
-  reducedSetExercises: ['Sled Push', 'Burpee Broad Jumps'],
+  reducedSetStepIds: ['sled-push', 'burpee-broad-jumps'] as StepId[],
 };
-
-/**
- * Exercise pool definition
- * Each exercise has a name, distance OR reps, and a description template
- * Weight placeholders: {farmersCarry}, {wallBall}, {lunges}, {sledPush}
- */
-export interface HyroxExercise {
-  name: string;
-  distance?: string;
-  reps?: string;
-  descriptionTemplate: string;
-}
-
-export const HYROX_EXERCISE_POOL: HyroxExercise[] = [
-  {
-    name: 'Farmers Carry',
-    distance: '150m',
-    descriptionTemplate: '{farmersCarry} - Grip heavy weights at sides. Walk tall, shoulders back.',
-  },
-  {
-    name: 'Wall Balls',
-    reps: '30',
-    descriptionTemplate: '{wallBall} - Squat deep, throw ball to target. Catch and repeat fluidly.',
-  },
-  {
-    name: 'Weighted Lunges',
-    distance: '50m',
-    descriptionTemplate: '{lunges} - Hold weight, step and drop knee. Alternate legs forward.',
-  },
-  {
-    name: 'Sled Push',
-    distance: '40m',
-    descriptionTemplate: '{sledPush} - Drive through legs, keep arms straight. Stay low, push hard.',
-  },
-  {
-    name: 'Burpee Broad Jumps',
-    reps: '20',
-    descriptionTemplate: 'Maintain rhythm - Drop to floor, chest down. Jump up and forward, repeat.',
-  },
-];

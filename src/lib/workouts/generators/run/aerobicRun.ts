@@ -9,6 +9,7 @@ import { WorkoutBlock } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { AEROBIC_RUN_CONFIG } from './aerobicRun.config';
+import { buildStep } from '../../steps';
 
 export interface AerobicRunResult {
   blocks: WorkoutBlock[];
@@ -67,49 +68,31 @@ export function generateAerobicRun(
       {
         name: 'Warm-up',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${warmupTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: warmupTime,
             pace: getPace('easy'),
-            description: 'Light jog to warm up muscles and raise heart rate.',
-          },
-          {
-            name: 'Dynamic stretches',
-            duration: '3 min',
-            intensity: 'recovery',
-            description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.',
-          },
+          }),
+          buildStep('dynamic-stretches', { durationMinutes: 3 }),
         ],
       },
       {
         name: 'Main Set',
         steps: [
-          {
-            name: 'Aerobic pace run',
-            duration: `${mainTime} min`,
+          buildStep('aerobic-pace-run', {
+            durationMinutes: mainTime,
             pace: getPace('aerobic'),
-            intensity: 'moderate',
-            description: 'Controlled breathing. Slightly faster than easy.',
-          },
+          }),
         ],
       },
       {
         name: 'Cool-down',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${cooldownTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: cooldownTime,
             pace: getPace('easy'),
             description: 'Gradually slow down to lower heart rate.',
-          },
-          {
-            name: 'Static stretching',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-          },
+          }),
+          buildStep('static-stretching', { durationMinutes: 5 }),
         ],
       },
     ],

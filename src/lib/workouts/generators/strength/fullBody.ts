@@ -11,27 +11,14 @@ import { getGymWeights, GymWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
-import { 
-  FULL_BODY_CONFIG, 
-  FULL_BODY_EXERCISES,
-  FullBodyExercise 
-} from './fullBody.config';
+import { formatRest } from '../../rules/intensityRules';
+import { FULL_BODY_CONFIG } from './fullBody.config';
+import { FULL_BODY_STRENGTH_EXERCISES } from '../../steps';
+import { buildStep } from '../../steps';
 
 export interface FullBodyResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  if (seconds >= 60) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${mins} min ${secs}s` : `${mins} min`;
-  }
-  return `${seconds}s`;
 }
 
 /**
@@ -61,8 +48,8 @@ export function generateFullBodyStrength(
   const accessoryRest = formatRest(config.accessoryRestByIntensity[intensity]);
   
   // Select exercises: ensure we have compound + accessory balance
-  const compounds = FULL_BODY_EXERCISES.filter(e => e.type === 'compound');
-  const accessories = FULL_BODY_EXERCISES.filter(e => e.type === 'accessory');
+  const compounds = FULL_BODY_STRENGTH_EXERCISES.filter(e => e.type === 'compound');
+  const accessories = FULL_BODY_STRENGTH_EXERCISES.filter(e => e.type === 'accessory');
   
   // Pick 3 compounds + 3 accessories
   const selectedCompounds = shuffleArray(compounds).slice(0, 3);
@@ -74,25 +61,28 @@ export function generateFullBodyStrength(
   
   selectedExercises.forEach((exercise, index) => {
     const rest = exercise.type === 'compound' ? compoundRest : accessoryRest;
+    const stepId = exercise.id;
+    const description = applyWeights(exercise.descriptionTemplate, weights);
     
     // Add exercise step
-    exerciseSteps.push({
-      name: exercise.name,
-      sets,
-      reps: exercise.reps,
-      intensity: 'hard' as const,
-      rest,
-      description: applyWeights(exercise.description, weights),
-    });
+    exerciseSteps.push(
+      buildStep(stepId, {
+        sets,
+        reps: exercise.reps,
+        intensity: 'hard',
+        restLabel: rest,
+        description,
+      })
+    );
     
     // Add rest between exercises (except after last)
     if (index < selectedExercises.length - 1) {
-      exerciseSteps.push({
-        name: 'Rest',
-        duration: rest,
-        intensity: 'recovery' as const,
-        description: 'Recover, prepare for next exercise',
-      });
+      exerciseSteps.push(
+        buildStep('rest-between-exercises', {
+          durationLabel: rest,
+          description: 'Recover, prepare for next exercise',
+        })
+      );
     }
   });
   

@@ -10,21 +10,16 @@ import { WorkoutIntensity } from '@/types';
 import { getHyroxWeights, HyroxWeights, TrainingPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
+import { formatRest } from '../../rules/intensityRules';
 import { 
   HYROX_ENDURANCE_CONFIG, 
   ENDURANCE_STATIONS 
 } from './enduranceMix.config';
+import { buildStep, StepId } from '../../steps';
 
 export interface HyroxEnduranceMixResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  return `${seconds}s`;
 }
 
 /**
@@ -36,6 +31,15 @@ function applyWeights(template: string, weights: HyroxWeights): string {
     .replace('{wallBall}', weights.wallBall)
     .replace('{lunges}', weights.lunges);
 }
+
+const ENDURANCE_STEP_IDS: Record<string, StepId> = {
+  'Ski Erg': 'ski-erg',
+  'Wall Balls': 'wall-balls',
+  Rowing: 'rowing',
+  'Farmers Carry': 'farmers-carry',
+  Lunges: 'lunges',
+  'Burpee Broad Jumps': 'burpee-broad-jumps',
+};
 
 export function generateHyroxEnduranceMix(
   intensity: WorkoutIntensity,
@@ -56,32 +60,36 @@ export function generateHyroxEnduranceMix(
   
   for (let round = 1; round <= rounds; round++) {
     // Add run
-    roundSteps.push({
-      name: 'Run',
-      distance: `${runDistance}m`,
-      intensity: 'moderate' as const,
-      pace: paces?.aerobic,
-      description: 'Aerobic pace, controlled effort',
-    });
+    roundSteps.push(
+      buildStep('run-segment', {
+        distanceLabel: `${runDistance}m`,
+        intensity: 'moderate',
+        pace: paces?.aerobic,
+        description: 'Aerobic pace, controlled effort',
+      })
+    );
     
     // Add station (rotate through stations)
     const station = ENDURANCE_STATIONS[(round - 1) % ENDURANCE_STATIONS.length];
-    roundSteps.push({
-      name: station.name,
-      reps: station.reps,
-      distance: station.distance,
-      intensity: 'hard' as const,
-      description: applyWeights(station.description, weights),
-    });
+    const stationId = ENDURANCE_STEP_IDS[station.name] || 'farmers-carry';
+
+    roundSteps.push(
+      buildStep(stationId, {
+        reps: station.reps,
+        distanceLabel: station.distance,
+        intensity: 'hard',
+        description: applyWeights(station.description, weights),
+      })
+    );
     
     // Add rest between rounds (except after last)
     if (round < rounds) {
-      roundSteps.push({
-        name: 'Rest',
-        duration: rest,
-        intensity: 'recovery' as const,
-        description: 'Active recovery, prepare for next round',
-      });
+      roundSteps.push(
+        buildStep('hyrox-rest', {
+          durationLabel: rest,
+          description: 'Active recovery, prepare for next round',
+        })
+      );
     }
   }
   

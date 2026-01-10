@@ -10,21 +10,17 @@ import { WorkoutIntensity } from '@/types';
 import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
+import { formatRest } from '../../rules/intensityRules';
 import { 
   HYROX_STATIONS_CONFIG, 
   HYROX_STATIONS 
 } from './stations.config';
+import { buildStep } from '../../steps';
+import { StepId } from '../../steps';
 
 export interface HyroxStationsResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Format rest seconds into readable string
- */
-function formatRest(seconds: number): string {
-  return `${seconds}s`;
 }
 
 /**
@@ -38,6 +34,18 @@ function applyWeights(template: string, weights: HyroxWeights): string {
     .replace('{sledPush}', weights.sledPush)
     .replace('{sledPull}', weights.sledPull);
 }
+
+const STATION_STEP_IDS: Record<string, StepId> = {
+  'Ski Erg': 'ski-erg',
+  'Sled Push': 'sled-push',
+  'Sled Pull': 'sled-pull',
+  'Burpee Broad Jumps': 'burpee-broad-jumps',
+  Rowing: 'rowing',
+  Row: 'row',
+  'Farmers Carry': 'farmers-carry',
+  Lunges: 'lunges',
+  'Wall Balls': 'wall-balls',
+};
 
 export function generateHyroxStations(
   intensity: WorkoutIntensity,
@@ -57,24 +65,27 @@ export function generateHyroxStations(
   
   HYROX_STATIONS.forEach((station, index) => {
     // Add station work
-    stationSteps.push({
-      name: station.name,
-      sets,
-      reps: station.reps,
-      distance: station.distance,
-      intensity: 'hard' as const,
-      rest,
-      description: applyWeights(station.description, weights),
-    });
+    const stepId = STATION_STEP_IDS[station.name] || 'farmers-carry';
+
+    stationSteps.push(
+      buildStep(stepId, {
+        sets,
+        reps: station.reps,
+        distanceLabel: station.distance,
+        intensity: 'hard',
+        restLabel: rest,
+        description: applyWeights(station.description, weights),
+      })
+    );
     
     // Add rest between stations (except after last)
     if (index < HYROX_STATIONS.length - 1) {
-      stationSteps.push({
-        name: 'Active Recovery',
-        duration: stationRest,
-        intensity: 'recovery' as const,
-        description: 'Light movement, hydrate, prepare for next station',
-      });
+      stationSteps.push(
+        buildStep('active-recovery', {
+          durationLabel: stationRest,
+          description: 'Light movement, hydrate, prepare for next station',
+        })
+      );
     }
   });
   

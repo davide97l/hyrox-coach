@@ -11,6 +11,7 @@ import { TrainingPaces } from '../../workoutCommon';
 import { getRandomElement } from '../../utils/random';
 import { INTERVALS_CONFIG, IntervalVariation } from './intervals.config';
 import { formatDurationFromSeconds, formatRestTimeFromSeconds } from '@/lib/formatters';
+import { buildStep } from '../../steps';
 
 export interface IntervalsResult {
   blocks: WorkoutBlock[];
@@ -60,23 +61,25 @@ export function generateIntervals(
   const intervalSteps: WorkoutStep[] = [];
   for (let i = 0; i < reps; i++) {
     // Work interval
-    intervalSteps.push({
-      name: `${variation.name} ${i + 1}/${reps}`,
-      distance: variation.distance,
-      intensity: 'max' as const,
-      pace: getPace('anaerobic'),
-      description: 'Fast but controlled. Focus on form.',
-    });
+    intervalSteps.push(
+      buildStep('interval-rep', {
+        name: `${variation.name} ${i + 1}/${reps}`,
+        distanceLabel: variation.distance,
+        intensity: 'max',
+        pace: getPace('anaerobic'),
+        description: 'Fast but controlled. Focus on form.',
+      })
+    );
     
     // Recovery (except after last rep)
     if (i < reps - 1) {
-      intervalSteps.push({
-        name: 'Recovery',
-        duration: formatDurationFromSeconds(restSeconds),
-        intensity: 'recovery' as const,
-        pace: getPace('recovery'),
-        description: 'Easy jog to recover before next set.',
-      });
+      intervalSteps.push(
+        buildStep('recovery', {
+          durationLabel: formatDurationFromSeconds(restSeconds),
+          pace: getPace('recovery'),
+          description: 'Easy jog to recover before next set.',
+        })
+      );
     }
   }
   
@@ -87,27 +90,17 @@ export function generateIntervals(
       {
         name: 'Warm-up',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: '10 min',
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: 10,
             pace: getPace('recovery'),
-            description: 'Light jog to warm up muscles and raise heart rate.',
-          },
-          {
-            name: 'Dynamic stretches',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Leg swings, high knees, butt kicks.',
-          },
-          {
-            name: 'Strides',
+          }),
+          buildStep('dynamic-stretches', { durationMinutes: 5 }),
+          buildStep('strides', {
             sets: 4,
-            distance: '80m',
+            distanceMeters: 80,
             intensity: 'moderate',
             pace: getPace('tempo'),
-            description: 'Gradual accelerations to prepare for speed work.',
-          },
+          }),
         ],
       },
       {
@@ -117,19 +110,12 @@ export function generateIntervals(
       {
         name: 'Cool-down',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: '10 min',
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: 10,
             pace: getPace('recovery'),
             description: 'Gradually slow down to lower heart rate.',
-          },
-          {
-            name: 'Static stretching',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Hold each stretch 30s.',
-          },
+          }),
+          buildStep('static-stretching', { durationMinutes: 5, description: 'Hold each stretch 30s.' }),
         ],
       },
     ],

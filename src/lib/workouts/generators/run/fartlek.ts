@@ -9,6 +9,7 @@ import { WorkoutBlock } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { TrainingPaces } from '../../workoutCommon';
 import { FARTLEK_RUN_CONFIG } from './fartlek.config';
+import { buildStep } from '../../steps';
 
 export interface FartlekResult {
   blocks: WorkoutBlock[];
@@ -71,98 +72,68 @@ export function generateFartlek(
       {
         name: 'Warm-up',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${warmupTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: warmupTime,
             pace: getPace('easy'),
-            description: 'Light jog to warm up muscles and raise heart rate.',
-          },
-          {
-            name: 'Dynamic stretches',
-            duration: '3 min',
-            intensity: 'recovery',
-            description: 'Leg swings, high knees, butt kicks - Dynamic movements to prepare legs for running.',
-          },
+          }),
+          buildStep('dynamic-stretches', { durationMinutes: 3 }),
         ],
       },
       {
         name: 'Main Set',
         steps: [
-          {
-            name: 'Easy running',
-            duration: `${config.base.easyIntro} min`,
+          buildStep('easy-running', {
+            durationMinutes: config.base.easyIntro,
             pace: getPace('easy'),
-            intensity: 'easy',
-            description: 'Easy warmup jog to settle into the run.',
-          },
-          {
+          }),
+          buildStep('interval-rep', {
             name: `Repeat cycle ×${fartlekReps}`,
             sets: fartlekReps,
             intensity: 'moderate',
             circuitSteps: [
-              { 
-                name: 'Hard surge', 
-                duration: `${config.cycleStructure.hardSurge} min`, 
-                pace: getPace('threshold'), 
-                intensity: 'hard', 
-                description: 'Push hard for 1 minute.' 
-              },
-              { 
-                name: 'Recovery', 
-                duration: `${config.cycleStructure.recovery1} min`, 
-                pace: getPace('recovery'), 
-                intensity: 'recovery', 
-                description: 'Slow down and recover.' 
-              },
-              { 
-                name: 'Tempo effort', 
-                duration: `${config.cycleStructure.tempoEffort} min`, 
-                pace: getPace('tempo'), 
-                intensity: 'hard', 
-                description: 'Steady tempo pace, controlled effort.' 
-              },
-              { 
-                name: 'Recovery', 
-                duration: `${config.cycleStructure.recovery2} min`, 
-                pace: getPace('recovery'), 
-                intensity: 'recovery', 
-                description: 'Slow down and recover.' 
-              },
-              { 
-                name: 'Sprint', 
-                duration: '30s', 
-                pace: getPace('anaerobic'), 
-                intensity: 'max', 
-                description: 'All-out sprint effort.' 
-              },
-              { 
-                name: 'Recovery', 
-                duration: '90s', 
-                pace: getPace('recovery'), 
-                intensity: 'recovery', 
-                description: 'Slow down and recover.' 
-              },
+              buildStep('hard-surge', {
+                durationMinutes: config.cycleStructure.hardSurge,
+                pace: getPace('threshold'),
+                description: 'Push hard for 1 minute.',
+              }),
+              buildStep('recovery', {
+                durationMinutes: config.cycleStructure.recovery1,
+                pace: getPace('recovery'),
+                description: 'Slow down and recover.',
+              }),
+              buildStep('tempo-effort', {
+                durationMinutes: config.cycleStructure.tempoEffort,
+                pace: getPace('tempo'),
+                description: 'Steady tempo pace, controlled effort.',
+              }),
+              buildStep('recovery', {
+                durationMinutes: config.cycleStructure.recovery2,
+                pace: getPace('recovery'),
+                description: 'Slow down and recover.',
+              }),
+              buildStep('sprint', {
+                durationSeconds: 30,
+                pace: getPace('anaerobic'),
+                description: 'All-out sprint effort.',
+              }),
+              buildStep('recovery', {
+                durationSeconds: 90,
+                pace: getPace('recovery'),
+                description: 'Slow down and recover.',
+              }),
             ],
-          },
+          }),
         ],
       },
       {
         name: 'Cool-down',
         steps: [
-          {
-            name: 'Easy jog',
-            duration: `${cooldownTime} min`,
-            intensity: 'recovery',
+          buildStep('easy-jog', {
+            durationMinutes: cooldownTime,
             pace: getPace('easy'),
             description: 'Gradually slow down to lower heart rate.',
-          },
-          {
-            name: 'Static stretching',
-            duration: '5 min',
-            intensity: 'recovery',
-            description: 'Hold each stretch 30s. Relax into it, no bouncing.',
-          },
+          }),
+          buildStep('static-stretching', { durationMinutes: 5 }),
         ],
       },
     ],

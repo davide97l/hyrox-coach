@@ -5,11 +5,11 @@ import { UserProfile } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { FullScreenSheet } from '@/components/ui/fullscreen-sheet';
 // removed toast notifications: keep import commented out to avoid unused-import churn
 // import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
@@ -28,6 +28,8 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
+  const [optionsOpen, setOptionsOpen] = React.useState(false);
+  const [faqOpen, setFaqOpen] = React.useState(false);
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
@@ -110,70 +112,68 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
       </motion.div>
 
       <div className="flex flex-col gap-3">
-        <Drawer>
-          <DrawerTrigger asChild>
-            <Button variant="hero" size="lg" className="h-12 w-full font-heading">
-              {tr('profile.options', 'Options')}
-            </Button>
-          </DrawerTrigger>
-          <DrawerContent className="max-h-[85vh]">
-            <DrawerHeader>
-              <DrawerTitle>{tr('options.title', 'Options')}</DrawerTitle>
-            </DrawerHeader>
-            <ScrollArea className="px-4 pb-6 h-[70vh]">
-              <div className="space-y-4">
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="lg" className="h-12 w-full font-heading">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      {tr('options.resetData', 'Reset Data')}
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>{tr('options.resetConfirmTitle', 'Reset All Data?')}</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {tr('options.resetConfirmDescription', 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.')}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>{tr('options.resetConfirmCancel', 'Cancel')}</AlertDialogCancel>
-                      <AlertDialogAction onClick={onResetOnboarding} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                        {tr('options.resetConfirmConfirm', 'Reset Everything')}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </ScrollArea>
-          </DrawerContent>
-        </Drawer>
+        <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={() => setOptionsOpen(true)}>
+          {tr('profile.options', 'Options')}
+        </Button>
 
-        <Drawer>
-          <DrawerTrigger asChild>
-            <Button variant="hero" size="lg" className="h-12 w-full font-heading">
-              {tr('profile.faq', 'FAQ')}
-            </Button>
-          </DrawerTrigger>
-          <DrawerContent className="max-h-[85vh]">
-            <DrawerHeader>
-              <DrawerTitle>{tr('faq.title', 'FAQ')}</DrawerTitle>
-            </DrawerHeader>
-            <ScrollArea className="px-4 pb-6 h-[70vh]">
-              <Accordion type="single" collapsible className="w-full">
-                {faqItems.map((item) => (
-                  <AccordionItem key={item.id} value={item.id}>
-                    <AccordionTrigger className="text-left">{item.q}</AccordionTrigger>
-                    <AccordionContent>
-                      <p className="text-sm text-muted-foreground whitespace-pre-line">{item.a}</p>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </ScrollArea>
-          </DrawerContent>
-        </Drawer>
+        <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={() => setFaqOpen(true)}>
+          {tr('profile.faq', 'FAQ')}
+        </Button>
       </div>
+
+      <FullScreenSheet
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        title={tr('options.title', 'Options')}
+      >
+        <div className="space-y-4">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="lg" className="h-12 w-full font-heading">
+                <Trash2 className="mr-2 h-4 w-4" />
+                {tr('options.resetData', 'Reset Data')}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="font-heading uppercase tracking-tight">
+                  {tr('options.resetConfirmTitle', 'Reset All Data?')}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {tr('options.resetConfirmDescription', 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.')}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{tr('options.resetConfirmCancel', 'Cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={onResetOnboarding} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  {tr('options.resetConfirmConfirm', 'Reset Everything')}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </FullScreenSheet>
+
+      <FullScreenSheet
+        open={faqOpen}
+        onClose={() => setFaqOpen(false)}
+        title={tr('faq.title', 'FAQ')}
+      >
+        <ScrollArea className="h-full pr-1">
+          <Accordion type="single" collapsible className="w-full">
+            {faqItems.map((item) => (
+              <AccordionItem key={item.id} value={item.id}>
+                <AccordionTrigger className="text-left font-heading uppercase tracking-tight">
+                  {item.q}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{item.a}</p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </ScrollArea>
+      </FullScreenSheet>
       
       <OfflineAlertDialog 
         open={offlineDialogOpen} 

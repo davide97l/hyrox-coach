@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Workout, WorkoutBlock, WorkoutStep } from '@/types';
 import { ArrowLeft, Timer, Dumbbell, Moon, Activity, CheckCircle2, Repeat, Play, Trash2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/ui/action-button';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -578,14 +579,7 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onBack}
-            className="shrink-0 h-9 w-9"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
+          <BackButton onClick={onBack} className="shrink-0" />
           
           <div className="flex-1 min-w-0">
             <p className="text-xs text-muted-foreground uppercase tracking-wider">

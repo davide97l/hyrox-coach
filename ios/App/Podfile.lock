@@ -1,7 +1,18 @@
 PODS:
   - Capacitor (8.0.0):
     - CapacitorCordova
+  - CapacitorCamera (8.0.0):
+    - Capacitor
+  - CapacitorCommunityMedia (8.0.1):
+    - Capacitor
+    - SDWebImage
   - CapacitorCordova (8.0.0)
+  - CapacitorFilesystem (8.0.0):
+    - Capacitor
+    - IONFilesystemLib (~> 1.0.1)
+  - CapacitorShare (8.0.0):
+    - Capacitor
+  - IONFilesystemLib (1.0.1)
   - PurchasesHybridCommon (17.25.0):
     - RevenueCat (= 5.51.1)
   - PurchasesHybridCommonUI (17.25.0):
@@ -16,25 +27,42 @@ PODS:
     - PurchasesHybridCommonUI (= 17.25.0)
   - RevenueCatUI (5.51.1):
     - RevenueCat (= 5.51.1)
+  - SDWebImage (5.21.5):
+    - SDWebImage/Core (= 5.21.5)
+  - SDWebImage/Core (5.21.5)
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorCamera (from `../../node_modules/@capacitor/camera`)"
+  - "CapacitorCommunityMedia (from `../../node_modules/@capacitor-community/media`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorFilesystem (from `../../node_modules/@capacitor/filesystem`)"
+  - "CapacitorShare (from `../../node_modules/@capacitor/share`)"
   - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
   - "RevenuecatPurchasesCapacitorUi (from `../../node_modules/@revenuecat/purchases-capacitor-ui`)"
 
 SPEC REPOS:
   trunk:
+    - IONFilesystemLib
     - PurchasesHybridCommon
     - PurchasesHybridCommonUI
     - RevenueCat
     - RevenueCatUI
+    - SDWebImage
 
 EXTERNAL SOURCES:
   Capacitor:
     :path: "../../node_modules/@capacitor/ios"
+  CapacitorCamera:
+    :path: "../../node_modules/@capacitor/camera"
+  CapacitorCommunityMedia:
+    :path: "../../node_modules/@capacitor-community/media"
   CapacitorCordova:
     :path: "../../node_modules/@capacitor/ios"
+  CapacitorFilesystem:
+    :path: "../../node_modules/@capacitor/filesystem"
+  CapacitorShare:
+    :path: "../../node_modules/@capacitor/share"
   RevenuecatPurchasesCapacitor:
     :path: "../../node_modules/@revenuecat/purchases-capacitor"
   RevenuecatPurchasesCapacitorUi:
@@ -42,14 +70,20 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Capacitor: 79e40e5e76f852965dce30406c65253fa154e24a
+  CapacitorCamera: 05ac5bd4499ed4b8cf5358d1b4a874b385de7b4d
+  CapacitorCommunityMedia: a3ee57c1452d352d8013e5bff2668f7154b379a4
   CapacitorCordova: 5dc3912d25ef770a3fe0f431bb65c9fbfa2e92f9
+  CapacitorFilesystem: 608bca984a5b6b2cba85a2972ea22974a37659d8
+  CapacitorShare: 703a2744f755982f1a4950f5120bea9763d6dfea
+  IONFilesystemLib: 89258b8e3e85465da93127d25d7ce37f977e8a6f
   PurchasesHybridCommon: 6a79a873ab52f777bfa36e9516f3fcd84d3b3428
   PurchasesHybridCommonUI: 3c1f78addfb3f470713548b4eac8c59254d0efe6
   RevenueCat: eab035bbab271faccfef5c36eaff2a1ffef14dc0
   RevenuecatPurchasesCapacitor: 5a30f09a33ba0a3d1453ef9a48da93e6da6ea1e6
   RevenuecatPurchasesCapacitorUi: 43b11dcc43b8ec5c27f545de438e0af0537df394
   RevenueCatUI: c6acb3648fa58ccb4f0f178556ed0278b796234f
+  SDWebImage: e9c98383c7572d713c1a0d7dd2783b10599b9838
 
-PODFILE CHECKSUM: 1db6eaf0f8d4c072e24c0fd2f133bca39002cf6d
+PODFILE CHECKSUM: c39f4fdbc04c91ed71268af0ab2712d79402eadf
 
 COCOAPODS: 1.16.2

@@ -1,4 +1,9 @@
 import { APP_NAME } from '@/config/appConfig';
+import { Capacitor } from '@capacitor/core';
+import { Camera } from '@capacitor/camera';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { Media } from '@capacitor-community/media';
 
 /**
  * Share Image Generator
@@ -575,9 +580,64 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
 /**
  * Save image to device
  */
-export function saveImageToDevice(dataUrl: string, filename: string = 'workout.jpg'): void {
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = dataUrl;
-  link.click();
+export async function saveImageToDevice(dataUrl: string, filename: string = 'workout.jpg'): Promise<void> {
+  // Web fallback (including desktop browsers): trigger a normal download.
+  if (!Capacitor.isNativePlatform()) {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.click();
+    return;
+  }
+
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/);
+  if (!match) {
+    throw new Error('Invalid image data URL');
+  }
+
+  const base64Data = match[2];
+  const safeFilename = filename.trim().length > 0 ? filename.trim() : 'workout.jpg';
+
+  // Ensure we have Photos permission before attempting to write/save.
+  // (Camera plugin manages Photos permissions on iOS.)
+  try {
+    await Camera.requestPermissions({ permissions: ['photos'] });
+  } catch {
+    // Ignore; we will attempt save and let the OS/plugin handle failures.
+  }
+
+  // 1) Write the file locally using Filesystem
+  const writeResult = await Filesystem.writeFile({
+    path: safeFilename,
+    data: base64Data,
+    directory: Directory.Cache,
+    recursive: true,
+  });
+
+  const fileUri = writeResult.uri;
+
+  // 2) Save to iOS Photos / Android gallery (preferred)
+  try {
+    await Media.savePhoto({
+      path: fileUri,
+    });
+    return;
+  } catch (e) {
+    console.warn('Media.savePhoto failed; falling back to share sheet', e);
+  }
+
+  // 3) Fallback: open native share sheet so user can choose “Save Image”
+  try {
+    await Share.share({
+      title: safeFilename,
+      url: fileUri,
+    });
+    return;
+  } catch (e) {
+    console.warn('Share.share failed; falling back to file open', e);
+  }
+
+  // 4) Last resort: open the file URL in a browser view
+  const src = Capacitor.convertFileSrc(fileUri);
+  window.open(src, '_blank');
 }

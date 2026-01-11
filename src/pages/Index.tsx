@@ -218,8 +218,6 @@ const Index = () => {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
-      <div className="safe-area-top h-6 border-b border-border/30" />
-
       <main className="relative z-10 container mx-auto px-4 py-6 pb-8 max-w-4xl">
         <AnimatePresence mode="wait">
           {activeTab === 'profile' && profile && (

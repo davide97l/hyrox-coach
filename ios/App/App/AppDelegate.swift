@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import WebKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -8,6 +9,38 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
+
+        // Ensure WKWebView scroll view doesn't automatically adjust content inset
+        // This prevents double-padding when using CSS safe-area insets (viewport-fit=cover)
+        DispatchQueue.main.async {
+            func findWebView(in view: UIView) -> WKWebView? {
+                if let web = view as? WKWebView {
+                    return web
+                }
+                for sub in view.subviews {
+                    if let found = findWebView(in: sub) {
+                        return found
+                    }
+                }
+                return nil
+            }
+
+            if let window = UIApplication.shared.windows.first {
+                if let root = window.rootViewController?.view, let web = findWebView(in: root) {
+                    web.scrollView.contentInsetAdjustmentBehavior = .never
+                } else {
+                    // Traverse all windows as fallback
+                    for win in UIApplication.shared.windows {
+                        if let web = findWebView(in: win) {
+                            web.scrollView.contentInsetAdjustmentBehavior = .never
+                            break
+                        }
+                    }
+                }
+            }
+
+        }
+
         return true
     }
 

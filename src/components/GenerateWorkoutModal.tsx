@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Dumbbell, ArrowLeft, Zap, Flame, TrendingUp, Activity } from 'lucide-react';
+import { Dumbbell, Zap, Flame, TrendingUp, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CloseButton, BackButton } from '@/components/ui/action-button';
+import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkoutParams } from '@/types';
 
@@ -91,16 +93,14 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
           animate={modalAnimate}
           exit={modalExit}
           transition={isConfigure ? { type: 'spring', damping: 25, stiffness: 300 } : { type: 'tween', duration: 0.18 }}
-          className={modalClass}
+          className={cn(modalClass, "safe-area-pt")}
           onClick={(e) => e.stopPropagation()}
         >
           {step === 'select' ? (
             <>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-heading text-xl text-foreground">{t('generate.title')}</h2>
-                <Button variant="ghost" size="icon" onClick={handleClose}>
-                  <X className="w-5 h-5" />
-                </Button>
+                <CloseButton onClick={handleClose} />
               </div>
 
               <p className="text-muted-foreground text-sm mb-6">{t('generate.selectType')}</p>
@@ -119,9 +119,7 @@ export function GenerateWorkoutModal({ open, onClose, onGenerate }: GenerateWork
           ) : (
             <>
               <div className="flex items-center gap-3 mb-6">
-                <Button variant="ghost" size="icon" onClick={() => setStep('select')}>
-                  <ArrowLeft className="w-5 h-5" />
-                </Button>
+                <BackButton onClick={() => setStep('select')} />
                 <h2 className="font-heading text-xl text-foreground">{t('generate.configureWorkout')}</h2>
               </div>
 

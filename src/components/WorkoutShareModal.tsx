@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Share2, Download, ImageUp, Loader2 } from 'lucide-react';
+import { Share2, Download, ImageUp, Loader2, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { motion, AnimatePresence } from 'framer-motion';
 import { generateWorkoutShareImage, saveImageToDevice } from '@/lib/shareImage';
 import { extractMainWorkoutSteps, formatWorkoutDate } from '@/lib/shareWorkout';
 import { dayMap } from '@/lib/translationMaps';
@@ -33,6 +34,8 @@ export function WorkoutShareModal({
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [backgroundFileName, setBackgroundFileName] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'>('topLeft');
   const [textColor, setTextColor] = useState<'white' | 'black'>('white');
   const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
@@ -161,18 +164,32 @@ export function WorkoutShareModal({
   };
 
   // Save share image to device
-  const handleSaveImage = () => {
+  const handleSaveImage = async () => {
     if (!shareImage) return;
-    saveImageToDevice(shareImage, `hyrox-workout-${Date.now()}.jpg`);
+    setIsSaving(true);
+    setSaveMessage(null);
+    try {
+      await saveImageToDevice(shareImage, `hyrox-workout-${Date.now()}.jpg`);
+      setSaveMessage(t('share.saved'));
+    } catch (e) {
+      console.error('Failed to save image to device', e);
+      setSaveMessage(t('share.saveFailed'));
+    } finally {
+      setIsSaving(false);
+      // Clear the message after 3s
+      setTimeout(() => setSaveMessage(null), 3000);
+    }
   };
 
   return (
     <>
       {/* Share Modal */}
       <Dialog open={open} onOpenChange={handleModalChange}>
-        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[100dvh] h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col">
+        <DialogContent
+          className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[100dvh] h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col safe-area"
+        >
           {/* Header */}
-          <DialogHeader className="px-6 pt-6 pb-4">
+          <DialogHeader className="px-5 pt-4 pb-3">
             <DialogTitle className="text-lg">{t('workout.shareTitle')}</DialogTitle>
           </DialogHeader>
 
@@ -406,16 +423,49 @@ export function WorkoutShareModal({
               </div>
             </div>
 
-            {/* Save Button - Prominent */}
             <Button
-              className="w-full"
+              className="w-full relative overflow-hidden"
               size="lg"
               onClick={handleSaveImage}
-              disabled={!shareImage || isGenerating}
+              disabled={!shareImage || isGenerating || isSaving}
             >
-              <Download className="w-4 h-4 mr-2" />
-              {t('workout.shareSave')}
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t('workout.shareGenerating')}
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4 mr-2" />
+                  {t('workout.shareSave')}
+                </>
+              )}
             </Button>
+
+            <AnimatePresence>
+              {saveMessage && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="mt-3 flex items-center justify-center"
+                >
+                  <div className={cn(
+                    "px-4 py-2 rounded-full border shadow-sm flex items-center space-x-2",
+                    saveMessage.includes('Failed') || saveMessage.includes('失败') 
+                      ? "bg-destructive/10 border-destructive/20 text-destructive"
+                      : "bg-primary/10 border-primary/20 text-primary"
+                  )}>
+                    {saveMessage.includes('Failed') || saveMessage.includes('失败') ? (
+                      <div className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                    <span className="text-sm font-medium">{saveMessage}</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </DialogContent>
       </Dialog>

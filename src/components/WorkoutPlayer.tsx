@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { Workout, WorkoutStep, Exercise } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
+import { CloseButton } from '@/components/ui/action-button';
 import { Progress } from '@/components/ui/progress';
 import {
   AlertDialog,
@@ -13,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Timer, Pause, Play, X, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
+import { Timer, Pause, Play, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
 import { blockNameMap, descriptionMap, stepNameMap, titleMap, dayMap } from '@/lib/translationMaps';
 import { 
   translateStepName,
@@ -843,9 +844,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-heading text-xl text-foreground">{t('workouts.title')}</h2>
-          <Button variant="ghost" size="icon" onClick={onExit}>
-            <X className="w-5 h-5" />
-          </Button>
+          <CloseButton onClick={onExit} />
         </div>
         <div className="rounded-2xl border border-border/50 p-6 text-muted-foreground bg-secondary/30">
           <p>{t('workouts.noWorkout')}</p>
@@ -982,19 +981,15 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           )}
         </div>
         <div className="flex items-center gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon"
+          <CloseButton 
             onClick={() => {
               pausedBeforeDialog.current = isPaused;
               setIsPaused(true);
               speak(t('workout.pausedAnnounce'));
               setShowLeaveDialog(true);
             }}
-            className="h-9 w-9 text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-4 h-4" />
-          </Button>
+            className="text-muted-foreground hover:text-foreground"
+          />
         </div>
       </div>
 

@@ -63,6 +63,10 @@
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 0 0% 18%;
     --sidebar-ring: 24 100% 50%;
+    
+      /* iOS safe area variables (exposed by WKWebView when viewport-fit=cover) */
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
   }
 }
 
@@ -71,11 +75,18 @@
     @apply border-border;
   }
 
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     overscroll-behavior: none;
     overflow-x: hidden;
+    overflow-y: hidden;
   }
 
   html {
@@ -122,6 +133,24 @@
 
   .animate-pulse-glow {
     animation: pulseGlow 2s ease-in-out infinite;
+  }
+
+  /* Safe-area utilities (non-scrolling app shell should apply these) */
+  .safe-area {
+    padding-top: var(--safe-top, 0px);
+    padding-bottom: var(--safe-bottom, 0px);
+  }
+
+  .safe-area-top {
+    padding-top: var(--safe-top, 0px);
+  }
+
+  .safe-area-bottom {
+    padding-bottom: var(--safe-bottom, 0px);
+  }
+
+  .safe-area-pt {
+    padding-top: calc(var(--safe-top, 0px) + 1.5rem);
   }
 }
 

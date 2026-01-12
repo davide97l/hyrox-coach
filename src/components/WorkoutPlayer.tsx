@@ -36,6 +36,7 @@ interface PlayerStep {
   distance?: string;
   restSec?: number; // rest duration in seconds for countdown
   restLabel?: string; // original rest label for display
+  weight?: string;
   description?: string;
   amrapStations?: { name: string; detail?: string }[];
   pace?: string;
@@ -310,6 +311,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       distance: (data as WorkoutStep).distance,
       restSec: parseRestToSeconds(restValue),
       restLabel: restValue,
+      weight: (data as WorkoutStep).weight,
       description: (data as WorkoutStep).description,
       amrapStations: (data as any).amrapStations,
       pace: (data as WorkoutStep).pace,
@@ -961,7 +963,12 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   };
 
   const getDisplayDescription = (step: PlayerStep) => {
-    return step.description ? translateDescriptionText(step.description) : '';
+    if (!step.description) return '';
+    const translated = translateDescriptionText(step.description);
+    if (step.weight && translated && !translated.startsWith(step.weight) && !translated.includes(step.weight)) {
+      return `${step.weight} - ${translated}`;
+    }
+    return translated;
   };
 
   const currentDescription = getDisplayDescription(currentStep);

@@ -158,6 +158,33 @@ export function getHyroxWeights(gender: 'male' | 'female', category: HyroxCatego
   }
 }
 
+export function getHyroxStationWeight(stepId: string, weights: HyroxWeights): string | undefined {
+  switch (stepId) {
+    case 'farmers-carry':
+      return weights.farmersCarry;
+    case 'wall-balls':
+      return weights.wallBall;
+    case 'lunges':
+    case 'weighted-lunges':
+      return weights.lunges;
+    case 'sled-push':
+      return weights.sledPush;
+    case 'sled-pull':
+      return weights.sledPull;
+    default:
+      return undefined;
+  }
+}
+
+export function applyHyroxWeights(template: string, weights: HyroxWeights): string {
+  return template
+    .replace('{farmersCarry}', weights.farmersCarry)
+    .replace('{wallBall}', weights.wallBall)
+    .replace('{lunges}', weights.lunges)
+    .replace('{sledPush}', weights.sledPush)
+    .replace('{sledPull}', weights.sledPull);
+}
+
 export function getGymWeights(gender: 'male' | 'female', fitnessLevel: string): GymWeights {
   if (gender === 'male') {
     const lowMult = fitnessLevel === 'beginner' ? 0.5 : fitnessLevel === 'advanced' || fitnessLevel === 'elite' ? 0.9 : 0.7;

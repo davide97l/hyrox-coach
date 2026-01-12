@@ -1,14 +1,15 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { UserProfile, Gender, RunningPBs, HyroxStationTimes } from '@/types';
-import { User, Timer, ChevronDown } from 'lucide-react';
+import { User, Timer, ChevronDown, Calendar as CalendarIcon, Ruler, Weight } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { TimePicker } from './TimePicker';
+import { NumberPicker } from './NumberPicker';
+import { BirthDatePicker } from './BirthDatePicker';
 import { formatTime } from '@/lib/formatters';
 
 interface OnboardingFormProps {
@@ -36,10 +37,44 @@ function formatTimeValue(seconds?: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+function calculateAge(birthDate: Date): number {
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
+}
+
+function getHyroxAgeGroup(birthDate: Date): string {
+  const age = calculateAge(birthDate);
+  if (age < 16) return 'U16';
+  if (age <= 24) return '16-24';
+  if (age <= 29) return '25-29';
+  if (age <= 34) return '30-34';
+  if (age <= 39) return '35-39';
+  if (age <= 44) return '40-44';
+  if (age <= 49) return '45-49';
+  if (age <= 54) return '50-54';
+  if (age <= 59) return '55-59';
+  if (age <= 64) return '60-64';
+  if (age <= 69) return '65-69';
+  if (age <= 74) return '70-74';
+  if (age <= 79) return '75-79';
+  if (age <= 84) return '80-84';
+  return '85+';
+}
+
 export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps) {
   const { t } = useLanguage();
   
   const [gender, setGender] = useState<Gender>(initialProfile?.gender || 'male');
+  const [height, setHeight] = useState<number | undefined>(initialProfile?.height);
+  const [weight, setWeight] = useState<number | undefined>(initialProfile?.weight);
+  const [birthDate, setBirthDate] = useState<Date | undefined>(
+    initialProfile?.birthDate ? new Date(initialProfile.birthDate) : undefined
+  );
   
   // Hyrox PBs
   const [hyroxOpenPB, setHyroxOpenPB] = useState(formatTimeValue(initialProfile?.hyroxOpenPB));
@@ -110,12 +145,15 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     
     return {
       gender,
+      height,
+      weight,
+      birthDate,
       hyroxOpenPB: parseTimeInput(hyroxOpenPB),
       hyroxProPB: parseTimeInput(hyroxProPB),
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
       stationTimes: Object.keys(stationTimes).length > 0 ? stationTimes : undefined,
     };
-  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
+  }, [gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
 
   // Validation ranges (seconds)
   const RANGES = {
@@ -166,7 +204,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [gender, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
+  }, [gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,14 +239,66 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
           {t('form.gender')}
         </Label>
         <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
-          <SelectTrigger className="h-12 bg-secondary/50 border-border/50">
+            <SelectTrigger className="h-12 bg-secondary/50 border-border/50 text-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="male">{t('form.gender.male')}</SelectItem>
-            <SelectItem value="female">{t('form.gender.female')}</SelectItem>
+              <SelectItem value="male" className="text-foreground data-[state=checked]:text-foreground">{t('form.gender.male')}</SelectItem>
+              <SelectItem value="female" className="text-foreground data-[state=checked]:text-foreground">{t('form.gender.female')}</SelectItem>
           </SelectContent>
         </Select>
+      </motion.div>
+
+      {/* Height & Weight */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Ruler className="w-3.5 h-3.5 text-primary" />
+            {t('form.height')}
+          </Label>
+          <NumberPicker
+            value={height}
+            onChange={setHeight}
+            min={120}
+            max={220}
+            unit={t('form.cm')}
+            label={t('form.selectHeight')}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Weight className="w-3.5 h-3.5 text-primary" />
+            {t('form.weight')}
+          </Label>
+          <NumberPicker
+            value={weight}
+            onChange={setWeight}
+            min={40}
+            max={160}
+            unit={t('form.kg')}
+            label={t('form.selectWeight')}
+          />
+        </div>
+      </motion.div>
+
+      {/* Birth Date */}
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <CalendarIcon className="w-3.5 h-3.5 text-primary" />
+          {t('form.birthDate')}
+          {birthDate && (
+            <span className="ml-auto text-primary normal-case tracking-normal">
+              {t('form.ageGroup')}: {getHyroxAgeGroup(birthDate)}
+            </span>
+          )}
+        </Label>
+        <BirthDatePicker
+          value={birthDate}
+          onChange={setBirthDate}
+          minAge={14}
+          label={t('form.birthDate')}
+          placeholder={t('form.pickDate')}
+        />
       </motion.div>
 
       {/* Hyrox PBs (Collapsible) */}

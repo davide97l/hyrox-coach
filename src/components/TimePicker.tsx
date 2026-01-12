@@ -61,7 +61,7 @@ export function TimePicker({ value, onChange, label, placeholder, id, minMinutes
         )}
         onClick={() => setOpen(true)}
       >
-        {value || placeholder || 'MM:SS'}
+        {value || 'MM:SS'}
       </Button>
 
       <FullScreenSheet

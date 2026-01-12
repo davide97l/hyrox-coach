@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getHyroxWeights, HyroxWeights, TrainingPaces } from '../../workoutCommon';
+import { applyHyroxWeights, getHyroxStationWeight, getHyroxWeights, TrainingPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
 import { formatTime } from '../../../formatters';
@@ -20,16 +20,6 @@ import { buildStep, StepId } from '../../steps';
 export interface HyroxEnduranceMixResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Replace weight placeholders in description
- */
-function applyWeights(template: string, weights: HyroxWeights): string {
-  return template
-    .replace('{farmersCarry}', weights.farmersCarry)
-    .replace('{wallBall}', weights.wallBall)
-    .replace('{lunges}', weights.lunges);
 }
 
 const ENDURANCE_STEP_IDS: Record<string, StepId> = {
@@ -78,7 +68,8 @@ export function generateHyroxEnduranceMix(
         reps: station.reps,
         distanceLabel: station.distance,
         intensity: 'hard',
-        description: applyWeights(station.description, weights),
+        description: applyHyroxWeights(station.description, weights),
+        weight: getHyroxStationWeight(stationId, weights),
       })
     );
     

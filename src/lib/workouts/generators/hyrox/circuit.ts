@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getHyroxWeights, HyroxWeights } from '../../workoutCommon';
+import { applyHyroxWeights, getHyroxStationWeight, getHyroxWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
@@ -18,18 +18,6 @@ import { buildStep } from '../../steps';
 export interface HyroxCircuitResult {
   blocks: WorkoutBlock[];
   description: string;
-}
-
-/**
- * Replace weight placeholders in description
- */
-function applyWeights(template: string, weights: HyroxWeights): string {
-  return template
-    .replace('{farmersCarry}', weights.farmersCarry)
-    .replace('{wallBall}', weights.wallBall)
-    .replace('{lunges}', weights.lunges)
-    .replace('{sledPush}', weights.sledPush)
-    .replace('{sledPull}', weights.sledPull);
 }
 
 export function generateHyroxCircuit(
@@ -50,7 +38,8 @@ export function generateHyroxCircuit(
       distanceLabel: exercise.distance,
       reps: exercise.reps,
       intensity: 'hard',
-      description: applyWeights(exercise.descriptionTemplate, weights),
+      description: applyHyroxWeights(exercise.descriptionTemplate, weights),
+      weight: getHyroxStationWeight(exercise.id, weights),
     });
   });
   

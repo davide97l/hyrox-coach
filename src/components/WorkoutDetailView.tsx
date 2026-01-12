@@ -187,7 +187,13 @@ function CircuitStepCard({ step, index }: { step: WorkoutStep; index: number }) 
         
         {step.description && (
           <p className="text-[10px] text-muted-foreground/70 italic mt-0.5">
-            {translateDesc(step.description)}
+            {(() => {
+              const translated = translateDesc(step.description);
+              if (step.weight && translated && !translated.startsWith(step.weight) && !translated.includes(step.weight)) {
+                return `${step.weight} - ${translated}`;
+              }
+              return translated;
+            })()}
           </p>
         )}
       </div>

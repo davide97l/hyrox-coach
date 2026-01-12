@@ -34,7 +34,9 @@ function applyWeights(
   hyroxWeights: HyroxWeights
 ): string {
   if (exercise.useHyroxWeight) {
-    return template.replace('{hyrox}', hyroxWeights.lunges);
+    return template
+      .replace('{lunges}', hyroxWeights.lunges)
+      ;
   }
   if (exercise.weightKey) {
     const weight = gymWeights[exercise.weightKey as keyof GymWeights] || '';

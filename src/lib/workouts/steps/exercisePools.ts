@@ -123,7 +123,7 @@ export const LOWER_STRENGTH_EXERCISES: StrengthExerciseDefinition[] = [
     reps: '12 each leg',
     tier: 'secondary',
     useHyroxWeight: true,
-    descriptionTemplate: '{hyrox} - Step forward, drop back knee.',
+    descriptionTemplate: '{lunges} - Step forward, drop back knee.',
   },
   {
     id: 'box-jumps',

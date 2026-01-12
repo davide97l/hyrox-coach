@@ -22,6 +22,9 @@ export interface HyroxStationTimes {
 // User profile data (collected during onboarding)
 export interface UserProfile {
   gender: Gender;
+  height?: number; // in cm
+  weight?: number; // in kg
+  birthDate?: Date;
   hyroxOpenPB?: number; // in seconds (total race time for Open)
   hyroxProPB?: number; // in seconds (total race time for Pro)
   runningPBs?: RunningPBs;

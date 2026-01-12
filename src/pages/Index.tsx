@@ -200,9 +200,20 @@ const Index = () => {
     localStorage.removeItem('hyrox-profile');
     localStorage.removeItem('hyrox-plans');
     localStorage.removeItem('hyrox-active-plan');
+    localStorage.removeItem('hyrox-language');
+
+    // Remove any per-plan generated workouts.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('hyrox-generated-workouts-')) {
+        localStorage.removeItem(key);
+      }
+    }
+
     setProfile(null);
     setSavedPlans([]);
     setActivePlanId(null);
+    setActiveTab('workouts');
     setIsOnboarding(true);
   };
 

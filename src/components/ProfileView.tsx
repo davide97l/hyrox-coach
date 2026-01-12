@@ -145,7 +145,13 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>{tr('options.resetConfirmCancel', 'Cancel')}</AlertDialogCancel>
-                <AlertDialogAction onClick={onResetOnboarding} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  <AlertDialogAction
+                    onClick={() => {
+                      setOptionsOpen(false);
+                      onResetOnboarding?.();
+                    }}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
                   {tr('options.resetConfirmConfirm', 'Reset Everything')}
                 </AlertDialogAction>
               </AlertDialogFooter>

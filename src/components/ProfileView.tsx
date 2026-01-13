@@ -16,6 +16,7 @@ import { getErrorMessage } from '@/lib/revenuecat';
 import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Crown, Trash2 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -27,6 +28,7 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
   const { t } = useLanguage();
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
+  const { logout } = useAuth();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
   const [optionsOpen, setOptionsOpen] = React.useState(false);
   const [faqOpen, setFaqOpen] = React.useState(false);
@@ -157,6 +159,18 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+
+          <Button
+            variant="secondary"
+            size="lg"
+            className="h-12 w-full font-heading"
+            onClick={() => {
+              setOptionsOpen(false);
+              logout();
+            }}
+          >
+            {tr('options.logout', 'Log out')}
+          </Button>
         </div>
       </FullScreenSheet>
 

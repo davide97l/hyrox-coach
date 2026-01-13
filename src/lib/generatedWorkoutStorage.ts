@@ -2,6 +2,10 @@ import { GeneratedWorkout, StoredGeneratedWorkouts } from '@/types';
 
 const STORAGE_KEY = 'generated_workouts';
 
+function notifyChanged() {
+  window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+}
+
 export function getGeneratedWorkouts(planId: string): GeneratedWorkout[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -27,6 +31,7 @@ export function saveGeneratedWorkout(workout: GeneratedWorkout): void {
     }
     data[workout.planId].push(workout);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    notifyChanged();
   } catch (e) {
     console.error('Failed to save generated workout', e);
   }
@@ -40,6 +45,7 @@ export function deleteGeneratedWorkout(planId: string, workoutId: string): void 
     if (data[planId]) {
       data[planId] = data[planId].filter(w => w.id !== workoutId);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      notifyChanged();
     }
   } catch (e) {
     console.error('Failed to delete generated workout', e);

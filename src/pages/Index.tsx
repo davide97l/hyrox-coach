@@ -11,9 +11,13 @@ import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { AuthView } from '@/components/AuthView';
+import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 
 const Index = () => {
   const { t } = useLanguage();
+  const { isLoading: authLoading, supabaseJwt, userId, phone } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>([]);
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
@@ -22,7 +26,24 @@ const Index = () => {
   const { activePlans } = classifyTrainingPlans(savedPlans);
   const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
 
-  // Load from localStorage on mount
+  const parsePlans = (plans: unknown): SavedTrainingPlan[] => {
+    if (!Array.isArray(plans)) return [];
+    return plans.map((p: any) => ({
+      ...p,
+      createdAt: new Date(p.createdAt),
+      startDate: new Date(p.startDate),
+      raceDate: new Date(p.raceDate),
+      weeks: p.weeks.map((w: any) => ({
+        ...w,
+        workouts: w.workouts.map((wo: any) => ({
+          ...wo,
+          date: wo.date ? new Date(wo.date) : undefined,
+        })),
+      })),
+    }));
+  };
+
+  // Load from localStorage on mount (cache/fallback)
   useEffect(() => {
     const savedProfile = localStorage.getItem('hyrox-profile');
     const savedPlansData = localStorage.getItem('hyrox-plans');
@@ -34,24 +55,52 @@ const Index = () => {
     }
     if (savedPlansData) {
       const plans = JSON.parse(savedPlansData);
-      setSavedPlans(plans.map((p: any) => ({
-        ...p,
-        createdAt: new Date(p.createdAt),
-        startDate: new Date(p.startDate),
-        raceDate: new Date(p.raceDate),
-        weeks: p.weeks.map((w: any) => ({
-          ...w,
-          workouts: w.workouts.map((wo: any) => ({
-            ...wo,
-            date: wo.date ? new Date(wo.date) : undefined
-          }))
-        }))
-      })));
+      setSavedPlans(parsePlans(plans));
     }
     if (savedActivePlan) {
       setActivePlanId(savedActivePlan);
     }
   }, []);
+
+  // Load from Supabase on login and hydrate localStorage/state.
+  useEffect(() => {
+    if (!supabaseJwt || !userId) return;
+
+    let cancelled = false;
+    (async () => {
+      const remote = await loadUserState(userId);
+      if (!remote || cancelled) return;
+
+      if (remote.profile) {
+        setProfile(remote.profile as UserProfile);
+        setIsOnboarding(false);
+        localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+      }
+
+      if (Array.isArray(remote.savedPlans)) {
+        const parsed = parsePlans(remote.savedPlans);
+        setSavedPlans(parsed);
+        localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
+      }
+
+      if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
+        setActivePlanId(remote.activePlanId);
+        if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
+      }
+
+      // Hydrate generated workouts local cache
+      if (remote.generatedWorkouts) {
+        localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
+        window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+      }
+    })().catch(() => {
+      // Ignore remote failures; local cache still works.
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseJwt, userId]);
 
   // Save to localStorage
   useEffect(() => {
@@ -69,6 +118,44 @@ const Index = () => {
       localStorage.setItem('hyrox-active-plan', activePlanId);
     }
   }, [activePlanId]);
+
+  // Save everything to Supabase (debounced) when state or generated workouts change.
+  useEffect(() => {
+    if (!supabaseJwt || !userId) return;
+
+    let timer: number | null = null;
+    const schedule = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        const generatedRaw = localStorage.getItem('generated_workouts');
+        const generatedWorkouts = generatedRaw ? JSON.parse(generatedRaw) : null;
+
+        const state: UserStateBlob = {
+          profile,
+          savedPlans,
+          activePlanId,
+          generatedWorkouts,
+        };
+
+        try {
+          await saveUserState(userId, phone || '', state);
+        } catch (e) {
+          console.error('Failed to save user state to cloud:', e);
+        }
+      }, 400);
+    };
+
+    const onGeneratedChanged = () => schedule();
+    window.addEventListener('hyrox-generated-workouts-changed', onGeneratedChanged);
+
+    // schedule on mount/change
+    schedule();
+
+    return () => {
+      window.removeEventListener('hyrox-generated-workouts-changed', onGeneratedChanged);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [supabaseJwt, userId, phone, profile, savedPlans, activePlanId]);
 
   const handleOnboardingComplete = (userProfile: UserProfile, planConfig: TrainingPlanConfig) => {
     setProfile(userProfile);
@@ -218,6 +305,14 @@ const Index = () => {
   };
 
   const activePlan = savedPlans.find(p => p.id === activePlanId) || null;
+
+  if (authLoading) {
+    return null;
+  }
+
+  if (!supabaseJwt) {
+    return <AuthView />;
+  }
 
   if (isOnboarding) {
     return <OnboardingFlow onComplete={handleOnboardingComplete} />;

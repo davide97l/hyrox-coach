@@ -43,6 +43,7 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmDescription': 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.',
     'options.resetConfirmCancel': 'Cancel',
     'options.resetConfirmConfirm': 'Reset Everything',
+    'options.logout': 'Log out',
 
     // Common
     'common.confirm': 'Confirm',
@@ -837,6 +838,7 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmDescription': '这将永久删除您的个人资料、所有训练计划和设置。此操作无法撤销。',
     'options.resetConfirmCancel': '取消',
     'options.resetConfirmConfirm': '确认重置',
+    'options.logout': '登出',
 
     // Common
     'common.confirm': '确定',

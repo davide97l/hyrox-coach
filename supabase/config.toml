@@ -1,0 +1,10 @@
+# Supabase CLI project configuration (minimal)
+# Leave project linking to the CLI. Provide per-function config so the CLI can locate functions.
+
+[functions."phone-login"]
+verify_jwt = false
+
+[functions."user-state"]
+verify_jwt = false
+
+# Add other functions as needed using [functions."<function-name>"] sections.

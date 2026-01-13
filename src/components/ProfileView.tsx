@@ -90,7 +90,6 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
                   // previously showed a destructive toast with the error message
                   // toast({ title: t('subscription.toastErrorTitle'), description: getErrorMessage(error, t('subscription.toastErrorDesc')), variant: 'destructive' });
                   // For debugging only:
-                  // eslint-disable-next-line no-console
                   console.error('Subscription error:', getErrorMessage(error, t('subscription.toastErrorDesc')));
                 }
               )}

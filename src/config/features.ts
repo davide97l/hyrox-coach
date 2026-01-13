@@ -60,7 +60,7 @@ export const FEATURES = {
  * @returns true if the feature requires a subscription
  */
 export const isPremiumFeature = (feature: string): boolean => {
-  return Object.values(FEATURES.PREMIUM).includes(feature as any);
+  return (Object.values(FEATURES.PREMIUM) as string[]).includes(feature);
 };
 
 /**
@@ -75,12 +75,12 @@ export const hasFeatureAccess = (feature: string, isSubscribed: boolean): boolea
   }
 
   // Free features are always accessible
-  if (Object.values(FEATURES.FREE).includes(feature as any)) {
+  if ((Object.values(FEATURES.FREE) as string[]).includes(feature)) {
     return true;
   }
   
   // Premium features require subscription
-  if (Object.values(FEATURES.PREMIUM).includes(feature as any)) {
+  if ((Object.values(FEATURES.PREMIUM) as string[]).includes(feature)) {
     return isSubscribed;
   }
   

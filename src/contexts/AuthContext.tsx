@@ -21,6 +21,12 @@ type AuthContextValue = {
   userId: string | null;
   phone: string | null;
 
+  /**
+   * Increments only on an explicit user login action (not on app launch).
+   * Used to trigger one-time sync behaviors.
+   */
+  loginSeq: number;
+
   loginWithPhone: (args: { phone: string; phoneCountryCode?: string }) => Promise<void>;
   logout: () => void;
 };
@@ -77,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [supabaseJwt, setSupabaseJwtState] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
+  const [loginSeq, setLoginSeq] = useState(0);
 
   useEffect(() => {
     const sb = loadSupabaseJwt();
@@ -130,6 +137,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserId(data.userId);
     setPhone(data.phone);
     setUser({ id: data.userId, phone: data.phone, raw: null });
+
+    // Signal an explicit login action.
+    setLoginSeq((n) => n + 1);
   };
 
   const logout = () => {
@@ -149,10 +159,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       userId,
       phone,
+      loginSeq,
       loginWithPhone,
       logout,
     }),
-    [isLoading, user, supabaseJwt, userId, phone]
+    [isLoading, user, supabaseJwt, userId, phone, loginSeq]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

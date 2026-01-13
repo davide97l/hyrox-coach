@@ -174,16 +174,27 @@ function useToast() {
 
 export { useToast, toast };
 
-// Attach no-op helper methods to `toast` so callers using `toast.success(...)` etc. won't break.
-;(toast as any).success = (message?: any, opts?: any) => toast({ title: message, ...opts });
-;(toast as any).info = (message?: any, opts?: any) => toast({ title: message, ...opts });
-;(toast as any).warning = (message?: any, opts?: any) => toast({ title: message, ...opts });
-;(toast as any).error = (message?: any, opts?: any) => toast({ title: message, ...opts });
-;(toast as any).message = (message?: any, opts?: any) => toast({ title: message, ...opts });
-;(toast as any).custom = (_jsx?: any, _opts?: any) => {
-  // previously created a custom jsx toast; suppressed now — return a fake id
-  return genId();
+type ToastOptions = Partial<Toast>;
+type ToastHandle = ReturnType<typeof toast>;
+
+type ToastApi = typeof toast & {
+  success: (message?: React.ReactNode, opts?: ToastOptions) => ToastHandle;
+  info: (message?: React.ReactNode, opts?: ToastOptions) => ToastHandle;
+  warning: (message?: React.ReactNode, opts?: ToastOptions) => ToastHandle;
+  error: (message?: React.ReactNode, opts?: ToastOptions) => ToastHandle;
+  message: (message?: React.ReactNode, opts?: ToastOptions) => ToastHandle;
+  custom: (_jsx?: React.ReactNode, _opts?: ToastOptions) => string;
+  dismiss: (_id?: string) => void;
 };
-;(toast as any).dismiss = (_id?: string) => {
+
+// Attach no-op helper methods to `toast` so callers using `toast.success(...)` etc. won't break.
+const toastApi = toast as unknown as ToastApi;
+toastApi.success = (message, opts) => toast({ title: message, ...(opts ?? {}) });
+toastApi.info = (message, opts) => toast({ title: message, ...(opts ?? {}) });
+toastApi.warning = (message, opts) => toast({ title: message, ...(opts ?? {}) });
+toastApi.error = (message, opts) => toast({ title: message, ...(opts ?? {}) });
+toastApi.message = (message, opts) => toast({ title: message, ...(opts ?? {}) });
+toastApi.custom = (_jsx, _opts) => genId();
+toastApi.dismiss = (_id) => {
   /* no-op */
 };

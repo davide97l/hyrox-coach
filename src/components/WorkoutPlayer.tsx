@@ -313,7 +313,10 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
       restLabel: restValue,
       weight: (data as WorkoutStep).weight,
       description: (data as WorkoutStep).description,
-      amrapStations: (data as any).amrapStations,
+      amrapStations:
+        'amrapStations' in (data as object)
+          ? (data as unknown as { amrapStations?: PlayerStep['amrapStations'] }).amrapStations
+          : undefined,
       pace: (data as WorkoutStep).pace,
       intensity: (data as WorkoutStep).intensity,
       round: meta.round,
@@ -372,7 +375,7 @@ const buildPlayerSteps = (workout: Workout): PlayerStep[] => {
                   amrapStations: stations,
                   pace: step.pace,
                   intensity: step.intensity,
-                } as any,
+                } as unknown as WorkoutStep & { amrapStations?: PlayerStep['amrapStations'] },
                 { blockName: block.name, roundTotal: repeats > 1 ? repeats : undefined, parentName: undefined }
               );
             }
@@ -481,12 +484,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const speak = useCallback(
     (text: string) => {
       if (typeof window === 'undefined') return;
-      if (!('speechSynthesis' in window) || !(window as Window & typeof globalThis & { SpeechSynthesisUtterance?: any }).SpeechSynthesisUtterance) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
         return;
       }
-      const Utterance = (window as any).SpeechSynthesisUtterance;
-      if (!Utterance) return;
-      const utterance = new Utterance(text);
+      const utterance = new SpeechSynthesisUtterance(text);
 
       // Prefer a clearer voice that matches the active UI language
       const voice = chooseVoice(language, voicesRef.current);

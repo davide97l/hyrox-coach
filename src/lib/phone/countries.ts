@@ -212,28 +212,47 @@ export function getDefaultPhoneCountryIso2(systemLocale: string | null | undefin
   return 'US';
 }
 
-export function validateNationalNumber(country: PhoneCountry, nationalDigits: string): string | null {
-  if (!nationalDigits) return 'Phone number is required.';
-  if (!/^\d+$/.test(nationalDigits)) return 'Phone number must contain only digits.';
+export type PhoneValidationError = {
+  key:
+    | 'auth.phoneError.required'
+    | 'auth.phoneError.digits'
+    | 'auth.phoneError.lengthExact'
+    | 'auth.phoneError.lengthRange'
+    | 'auth.phoneError.tooLong';
+  params?: Record<string, string | number>;
+};
+
+export function validateNationalNumber(country: PhoneCountry, nationalDigits: string): PhoneValidationError | null {
+  if (!nationalDigits) return { key: 'auth.phoneError.required' };
+  if (!/^\d+$/.test(nationalDigits)) return { key: 'auth.phoneError.digits' };
 
   const length = nationalDigits.length;
 
-  if (country.nationalLengths && !country.nationalLengths.includes(length)) {
-    const expected = country.nationalLengths.join(' or ');
-    return `Phone number must be ${expected} digits for ${country.nameEn}.`;
-  }
-
-  const min = country.nationalMinLength ?? 6;
-  const max = country.nationalMaxLength ?? 14;
-
-  if (length < min || length > max) {
-    return `Phone number must be ${min}-${max} digits for ${country.nameEn}.`;
+  if (country.nationalLengths && country.nationalLengths.length > 0) {
+    if (!country.nationalLengths.includes(length)) {
+      if (country.nationalLengths.length === 1) {
+        return { key: 'auth.phoneError.lengthExact', params: { n: country.nationalLengths[0] } };
+      }
+      return {
+        key: 'auth.phoneError.lengthRange',
+        params: {
+          min: Math.min(...country.nationalLengths),
+          max: Math.max(...country.nationalLengths),
+        },
+      };
+    }
+  } else {
+    const min = country.nationalMinLength ?? 6;
+    const max = country.nationalMaxLength ?? 14;
+    if (length < min || length > max) {
+      return { key: 'auth.phoneError.lengthRange', params: { min, max } };
+    }
   }
 
   // E.164 max is 15 digits excluding the leading '+'.
   const fullDigits = country.dialCode.replace(/\D+/g, '').length + length;
   if (fullDigits > 15) {
-    return 'Phone number is too long.';
+    return { key: 'auth.phoneError.tooLong' };
   }
 
   return null;

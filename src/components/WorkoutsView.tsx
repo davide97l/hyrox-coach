@@ -159,7 +159,7 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
   }
 
   if (selectedWorkout) {
-    const isGenerated = 'isGenerated' in selectedWorkout && (selectedWorkout as any).isGenerated === true;
+    const isGenerated = (selectedWorkout as { isGenerated?: boolean }).isGenerated === true;
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 

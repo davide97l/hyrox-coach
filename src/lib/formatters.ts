@@ -239,8 +239,8 @@ function formatDistanceFromMeters(meters: number): string {
 export function formatDistanceForSpeech(distance: string | undefined, language: string): string | undefined {
   if (!distance) return distance;
   const d = distance.trim();
-  const kmMatch = d.match(/([\d\.]+)\s*km/i);
-  const mMatch = d.match(/([\d\.]+)\s*m\b/i);
+  const kmMatch = d.match(/([\d.]+)\s*km/i);
+  const mMatch = d.match(/([\d.]+)\s*m\b/i);
   if (language === 'zh') {
     if (kmMatch) return `${kmMatch[1]} 公里`;
     if (mMatch) return `${mMatch[1]} 米`;

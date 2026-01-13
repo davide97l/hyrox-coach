@@ -1,75 +1,157 @@
-import { useState, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, startOfDay } from 'date-fns';
-import { OnboardingFlow } from '@/components/OnboardingFlow';
 import { BottomNav, TabType } from '@/components/BottomNav';
-import { ProfileView } from '@/components/ProfileView';
-import { PlansView } from '@/components/PlansView';
-import { WorkoutsView } from '@/components/WorkoutsView';
+import { HeroLanding } from '@/components/HeroLanding';
 import { generateTrainingPlan } from '@/lib/plans';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
-import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { AuthView } from '@/components/AuthView';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 
+const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
+const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
+const ProfileView = lazy(() => import('@/components/ProfileView').then((m) => ({ default: m.ProfileView })));
+const PlansView = lazy(() => import('@/components/PlansView').then((m) => ({ default: m.PlansView })));
+const WorkoutsView = lazy(() => import('@/components/WorkoutsView').then((m) => ({ default: m.WorkoutsView })));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function toDate(value: unknown): Date {
+  if (value instanceof Date) return value;
+  if (typeof value === 'string' || typeof value === 'number') return new Date(value);
+  return new Date(String(value ?? ''));
+}
+
+function parsePlans(plans: unknown): SavedTrainingPlan[] {
+  if (!Array.isArray(plans)) return [];
+
+  const parsed = plans
+    .map((plan) => {
+      if (!isRecord(plan)) return null;
+
+      const weeksRaw = plan.weeks;
+      const weeks = Array.isArray(weeksRaw)
+        ? weeksRaw
+            .map((week) => {
+              if (!isRecord(week)) return null;
+
+              const workoutsRaw = week.workouts;
+              const workouts = Array.isArray(workoutsRaw)
+                ? workoutsRaw
+                    .map((workout) => {
+                      if (!isRecord(workout)) return null;
+                      return {
+                        ...workout,
+                        date: workout.date ? toDate(workout.date) : undefined,
+                      };
+                    })
+                    .filter((w): w is Record<string, unknown> => Boolean(w))
+                : [];
+
+              return {
+                ...week,
+                workouts,
+              };
+            })
+            .filter((w): w is Record<string, unknown> => Boolean(w))
+        : [];
+
+      return {
+        ...plan,
+        createdAt: toDate(plan.createdAt),
+        startDate: toDate(plan.startDate),
+        raceDate: toDate(plan.raceDate),
+        weeks,
+      };
+    })
+    .filter(Boolean);
+
+  return parsed as unknown as SavedTrainingPlan[];
+}
+
+function clearLocalTrainingCache() {
+  localStorage.removeItem('hyrox-profile');
+  localStorage.removeItem('hyrox-plans');
+  localStorage.removeItem('hyrox-active-plan');
+  localStorage.removeItem('hyrox-language');
+  localStorage.removeItem('generated_workouts');
+
+  // Remove any per-plan generated workouts.
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('hyrox-generated-workouts-')) {
+      localStorage.removeItem(key);
+    }
+  }
+}
+
 const Index = () => {
-  const { t } = useLanguage();
-  const { isLoading: authLoading, supabaseJwt, userId, phone } = useAuth();
+  const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
+  const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>([]);
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('workouts');
   const [isOnboarding, setIsOnboarding] = useState(true);
+  const [syncedLoginSeq, setSyncedLoginSeq] = useState<number | null>(null);
   const { activePlans } = classifyTrainingPlans(savedPlans);
   const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
 
-  const parsePlans = (plans: unknown): SavedTrainingPlan[] => {
-    if (!Array.isArray(plans)) return [];
-    return plans.map((p: any) => ({
-      ...p,
-      createdAt: new Date(p.createdAt),
-      startDate: new Date(p.startDate),
-      raceDate: new Date(p.raceDate),
-      weeks: p.weeks.map((w: any) => ({
-        ...w,
-        workouts: w.workouts.map((wo: any) => ({
-          ...wo,
-          date: wo.date ? new Date(wo.date) : undefined,
-        })),
-      })),
-    }));
-  };
-
   // Load from localStorage on mount (cache/fallback)
   useEffect(() => {
-    const savedProfile = localStorage.getItem('hyrox-profile');
-    const savedPlansData = localStorage.getItem('hyrox-plans');
-    const savedActivePlan = localStorage.getItem('hyrox-active-plan');
-    
-    if (savedProfile) {
-      setProfile(JSON.parse(savedProfile));
-      setIsOnboarding(false);
-    }
-    if (savedPlansData) {
-      const plans = JSON.parse(savedPlansData);
-      setSavedPlans(parsePlans(plans));
-    }
-    if (savedActivePlan) {
-      setActivePlanId(savedActivePlan);
+    try {
+      const savedProfile = localStorage.getItem('hyrox-profile');
+      const savedPlansData = localStorage.getItem('hyrox-plans');
+      const savedActivePlan = localStorage.getItem('hyrox-active-plan');
+
+      if (savedProfile) {
+        setProfile(JSON.parse(savedProfile));
+        setIsOnboarding(false);
+      }
+      if (savedPlansData) {
+        const plans = JSON.parse(savedPlansData);
+        setSavedPlans(parsePlans(plans));
+      }
+      if (savedActivePlan) {
+        setActivePlanId(savedActivePlan);
+      }
+    } catch {
+      // If local cache is corrupted, ignore it and continue.
     }
   }, []);
 
-  // Load from Supabase on login and hydrate localStorage/state.
+  // If we are logged out, always start at the Hero landing (not the auth form).
+  useEffect(() => {
+    if (!supabaseJwt) setLoggedOutScreen('hero');
+  }, [supabaseJwt]);
+
+  // Cloud -> local sync ONLY on explicit login.
   useEffect(() => {
     if (!supabaseJwt || !userId) return;
+    if (loginSeq === 0) return; // app launch auto-session should not trigger sync
+    if (syncedLoginSeq === loginSeq) return; // already synced for this login
 
     let cancelled = false;
     (async () => {
+      // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
+      clearLocalTrainingCache();
+      setProfile(null);
+      setSavedPlans([]);
+      setActivePlanId(null);
+      setActiveTab('workouts');
+      setIsOnboarding(true);
+
       const remote = await loadUserState(userId);
-      if (!remote || cancelled) return;
+      if (cancelled) return;
+
+      if (!remote) {
+        setSyncedLoginSeq(loginSeq);
+        return;
+      }
 
       if (remote.profile) {
         setProfile(remote.profile as UserProfile);
@@ -93,14 +175,16 @@ const Index = () => {
         localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
         window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
       }
+
+      setSyncedLoginSeq(loginSeq);
     })().catch(() => {
-      // Ignore remote failures; local cache still works.
+      // If sync fails, we intentionally do not restore previous local data (avoid cross-account mix).
     });
 
     return () => {
       cancelled = true;
     };
-  }, [supabaseJwt, userId]);
+  }, [supabaseJwt, userId, loginSeq, syncedLoginSeq]);
 
   // Save to localStorage
   useEffect(() => {
@@ -122,6 +206,8 @@ const Index = () => {
   // Save everything to Supabase (debounced) when state or generated workouts change.
   useEffect(() => {
     if (!supabaseJwt || !userId) return;
+    // Don't save until we've completed the one-time login sync for this login.
+    if (loginSeq !== 0 && syncedLoginSeq !== loginSeq) return;
 
     let timer: number | null = null;
     const schedule = () => {
@@ -155,7 +241,7 @@ const Index = () => {
       window.removeEventListener('hyrox-generated-workouts-changed', onGeneratedChanged);
       if (timer) window.clearTimeout(timer);
     };
-  }, [supabaseJwt, userId, phone, profile, savedPlans, activePlanId]);
+  }, [supabaseJwt, userId, phone, profile, savedPlans, activePlanId, loginSeq, syncedLoginSeq]);
 
   const handleOnboardingComplete = (userProfile: UserProfile, planConfig: TrainingPlanConfig) => {
     setProfile(userProfile);
@@ -284,18 +370,7 @@ const Index = () => {
   };
 
   const handleResetOnboarding = () => {
-    localStorage.removeItem('hyrox-profile');
-    localStorage.removeItem('hyrox-plans');
-    localStorage.removeItem('hyrox-active-plan');
-    localStorage.removeItem('hyrox-language');
-
-    // Remove any per-plan generated workouts.
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('hyrox-generated-workouts-')) {
-        localStorage.removeItem(key);
-      }
-    }
+    clearLocalTrainingCache();
 
     setProfile(null);
     setSavedPlans([]);
@@ -311,11 +386,30 @@ const Index = () => {
   }
 
   if (!supabaseJwt) {
-    return <AuthView />;
+    if (loggedOutScreen === 'hero') {
+      return <HeroLanding onStart={() => setLoggedOutScreen('auth')} />;
+    }
+
+    return (
+      <Suspense fallback={null}>
+        <AuthView />
+      </Suspense>
+    );
+  }
+
+  // After an explicit login, we run a one-time cloud->local sync that may flip
+  // isOnboarding from true->false. Avoid flashing the onboarding UI before the
+  // sync finishes by showing nothing during the sync.
+  if (loginSeq !== 0 && syncedLoginSeq !== loginSeq) {
+    return null;
   }
 
   if (isOnboarding) {
-    return <OnboardingFlow onComplete={handleOnboardingComplete} />;
+    return (
+      <Suspense fallback={null}>
+        <OnboardingFlow onComplete={handleOnboardingComplete} />
+      </Suspense>
+    );
   }
 
   return (
@@ -325,31 +419,33 @@ const Index = () => {
       </div>
 
       <main className="relative z-10 container mx-auto px-4 py-6 pb-8 max-w-4xl">
-        <AnimatePresence mode="wait">
-          {activeTab === 'profile' && profile && (
-            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <ProfileView profile={profile} onUpdate={setProfile} onResetOnboarding={handleResetOnboarding} />
-            </motion.div>
-          )}
-          {activeTab === 'plans' && profile && (
-            <motion.div key="plans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <PlansView
-                profile={profile}
-                savedPlans={savedPlans}
-                activePlanId={activePlanId}
-                onCreatePlan={handleCreatePlan}
-                onSelectPlan={setActivePlanId}
-                onDeletePlan={handleDeletePlan}
-                maxActivePlans={MAX_ACTIVE_PLANS}
-              />
-            </motion.div>
-          )}
-          {activeTab === 'workouts' && (
-            <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <WorkoutsView activePlan={activePlan} userProfile={profile} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <Suspense fallback={null}>
+          <AnimatePresence mode="wait">
+            {activeTab === 'profile' && profile && (
+              <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <ProfileView profile={profile} onUpdate={setProfile} onResetOnboarding={handleResetOnboarding} />
+              </motion.div>
+            )}
+            {activeTab === 'plans' && profile && (
+              <motion.div key="plans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <PlansView
+                  profile={profile}
+                  savedPlans={savedPlans}
+                  activePlanId={activePlanId}
+                  onCreatePlan={handleCreatePlan}
+                  onSelectPlan={setActivePlanId}
+                  onDeletePlan={handleDeletePlan}
+                  maxActivePlans={MAX_ACTIVE_PLANS}
+                />
+              </motion.div>
+            )}
+            {activeTab === 'workouts' && (
+              <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <WorkoutsView activePlan={activePlan} userProfile={profile} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Suspense>
       </main>
 
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />

@@ -83,16 +83,15 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
  * Draw background - custom image or gradient
  * Applies darkening overlay for better text visibility
  */
-function drawBackground(
+async function drawBackground(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   backgroundImage?: string | null
 ): Promise<void> {
-  return new Promise(async (resolve) => {
-    if (backgroundImage) {
-      try {
-        const img = await loadImage(backgroundImage);
+  if (backgroundImage) {
+    try {
+      const img = await loadImage(backgroundImage);
         const imgAspect = img.width / img.height;
         const canvasAspect = width / height;
         
@@ -112,14 +111,14 @@ function drawBackground(
           offsetY = (height - drawHeight) / 2;
         }
 
-        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
-      } catch (error) {
-        console.error('Failed to load background image:', error);
-        drawGradientBackground(ctx, width, height);
-      }
-    } else {
+      ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    } catch (error) {
+      console.error('Failed to load background image:', error);
       drawGradientBackground(ctx, width, height);
     }
+  } else {
+    drawGradientBackground(ctx, width, height);
+  }
 
     // Apply gradient overlay for better text visibility
     const overlay = ctx.createLinearGradient(0, 0, 0, height);
@@ -130,8 +129,7 @@ function drawBackground(
     ctx.fillStyle = overlay;
     ctx.fillRect(0, 0, width, height);
 
-    resolve();
-  });
+  return;
 }
 
 /**
@@ -415,7 +413,7 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     const effectiveMetaSpacing = (hasDate ? dateSpacing : 0) + (hasPace ? paceSpacing : 0);
     
     // Start from bottom, work upward: padding -> title -> date (if any) -> spacing -> steps
-    let yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
+    const yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
     const titleStartY = yPos;
     
     // Calculate where steps should start (from bottom up)
@@ -499,7 +497,7 @@ export async function generateWorkoutShareImage(config: ShareImageConfig): Promi
     const effectiveDateSpacing = hasDate ? dateSpacing : 0;
     
     // Start from bottom, work upward: padding -> title -> date (if any) -> spacing -> steps
-    let yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
+    const yPos = CANVAS_CONFIG.height - CANVAS_CONFIG.padding - titleHeight;
     const titleStartY = yPos;
     
     // Calculate where steps should start (from bottom up)

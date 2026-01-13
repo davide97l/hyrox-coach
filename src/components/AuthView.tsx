@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +23,7 @@ import {
 export function AuthView() {
   const { toast } = useToast();
   const { loginWithPhone, isLoading } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   const [countryIso2, setCountryIso2] = useState<string>('CN');
   const [phone, setPhone] = useState<string>('');
@@ -46,6 +45,11 @@ export function AuthView() {
     return validateNationalNumber(selectedCountry, nationalDigits);
   }, [selectedCountry, nationalDigits]);
 
+  const validationErrorText = useMemo(() => {
+    if (!validationError) return null;
+    return t(validationError.key, validationError.params);
+  }, [t, validationError]);
+
   const canSubmit = useMemo(() => {
     return !validationError && !submitting && !isLoading;
   }, [validationError, submitting, isLoading]);
@@ -54,11 +58,11 @@ export function AuthView() {
     try {
       setSubmitting(true);
       await loginWithPhone({ phone: nationalDigits, phoneCountryCode: selectedCountry.dialCode });
-      toast({ title: 'Signed in', description: 'Welcome!' });
+      toast({ title: t('auth.toastSuccessTitle'), description: t('auth.toastSuccessDesc') });
     } catch (e: unknown) {
       toast({
-        title: 'Sign-in failed',
-        description: e instanceof Error ? e.message : 'Please try again.',
+        title: t('auth.toastErrorTitle'),
+        description: t('auth.toastErrorDesc'),
         variant: 'destructive',
       });
     } finally {
@@ -80,17 +84,20 @@ export function AuthView() {
       </div>
 
       <main className="relative z-10 container mx-auto px-4 py-10 max-w-md">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign in</CardTitle>
-            <CardDescription>Login or sign up with your mobile phone.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card space-y-6">
+          <div className="text-center space-y-2">
+            <h1 className="font-heading text-3xl tracking-tight uppercase">
+              <span className="text-foreground">{t('auth.title')}</span>
+            </h1>
+            <p className="text-sm text-muted-foreground">{t('auth.subtitle')}</p>
+          </div>
+
+          <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country">{t('auth.country')}</Label>
               <Select value={countryIso2} onValueChange={setCountryIso2}>
                 <SelectTrigger id="country">
-                  <SelectValue placeholder="Select country" />
+                  <SelectValue placeholder={t('auth.countryPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {PHONE_COUNTRIES.map((c) => (
@@ -103,26 +110,28 @@ export function AuthView() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone number</Label>
-              <Input
-                id="phone"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={selectedCountry?.exampleNational ?? 'Phone number'}
-              />
-              <div className="text-sm text-muted-foreground">
-                {selectedCountry ? `We will sign in as ${selectedCountry.dialCode}${nationalDigits ? nationalDigits : ''}` : null}
+              <Label htmlFor="phone">{t('auth.phone')}</Label>
+              <div className="flex gap-2">
+                <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
+                  {selectedCountry?.dialCode}
+                </div>
+                <Input
+                  id="phone"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder={selectedCountry?.exampleNational ?? t('auth.phonePlaceholder')}
+                />
               </div>
-              {validationError ? <div className="text-sm text-destructive">{validationError}</div> : null}
+              {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}
             </div>
 
-            <Button type="button" className="w-full" onClick={onLogin} disabled={!canSubmit}>
-              {submitting ? 'Signing in…' : 'Continue'}
+            <Button type="button" variant="hero" className="w-full h-12 font-heading" onClick={onLogin} disabled={!canSubmit}>
+              {submitting ? t('auth.signingIn') : t('auth.continue')}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </main>
     </div>
   );

@@ -22,24 +22,7 @@ interface WorkoutDetailViewProps {
   onDelete?: () => void;
 }
 
-// Re-export translation maps from centralized location for backwards compatibility
-export {
-  stepNameMap,
-  blockNameMap,
-  paceMap,
-  titleMap,
-  titleEffortMap,
-  descriptionMap,
-  dayMap,
-} from '@/lib/translationMaps';
-
-// Import translation maps for internal use in this file
-import { 
-  stepNameMap, 
-  descriptionMap,
-  paceMap,
-  titleEffortMap,
-} from '@/lib/translationMaps';
+import { stepNameMap, descriptionMap, paceMap, titleEffortMap } from '@/lib/translationMaps';
 
 
 /**
@@ -308,7 +291,7 @@ function StepCard({ step, index, nextStep }: { step: WorkoutStep; index: number;
       for (const known of allKnownKeys) {
         const normKnown = known.trim().toLowerCase();
         if (!normKnown) continue;
-        const escaped = known.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const escaped = known.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
         const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
         if (wordRegex.test(trimmed)) {
           const translated = (descriptionMap[known] && t(descriptionMap[known])) || (stepNameMap[known] && t(stepNameMap[known]));

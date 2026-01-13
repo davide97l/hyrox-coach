@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { HeroSection } from '@/components/HeroSection';
 import { OnboardingForm } from '@/components/OnboardingForm';
 import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { UserProfile, TrainingPlanConfig } from '@/types';
@@ -9,7 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { Flame, ChevronLeft } from 'lucide-react';
 
-export type OnboardingStep = 'welcome' | 'profile' | 'plan' | 'paywall';
+export type OnboardingStep = 'profile' | 'plan' | 'paywall';
 
 interface OnboardingFlowProps {
   onComplete: (profile: UserProfile, planConfig: TrainingPlanConfig) => void;
@@ -19,7 +18,7 @@ interface OnboardingFlowProps {
 export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const { t } = useLanguage();
   const rc = useRevenueCat();
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>('welcome');
+  const [currentStep, setCurrentStep] = useState<OnboardingStep>('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [planConfig, setPlanConfig] = useState<TrainingPlanConfig | null>(null);
   const presentingPaywallRef = useRef(false);
@@ -59,10 +58,6 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
     }
   };
 
-  const handleWelcomeNext = () => {
-    setCurrentStep('profile');
-  };
-
   const handleProfileSubmit = (userProfile: UserProfile) => {
     setProfile(userProfile);
     setCurrentStep('plan');
@@ -92,50 +87,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
 
       <main className="relative z-10 container mx-auto px-4 py-6 pb-16 max-w-2xl min-h-[calc(100dvh-3rem)] flex items-center justify-center">
         <AnimatePresence mode="wait">
-          {/* Step 1: Welcome */}
-          {currentStep === 'welcome' && (
-            <motion.div
-              key="welcome"
-              variants={stepVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={transition}
-              className="w-full space-y-8"
-            >
-              {/* Logo and App Name */}
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="flex flex-col items-center gap-3 mb-4"
-              >
-                <div className="w-28 h-28 rounded-2xl gradient-hero flex items-center justify-center shadow-glow">
-                  <Flame className="w-14 h-14 text-primary-foreground" />
-                </div>
-                <h2 className="font-heading text-2xl text-foreground">{t('app.name')}</h2>
-              </motion.div>
-
-              <HeroSection />
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="flex gap-3"
-              >
-                <Button
-                  variant="hero"
-                  size="lg"
-                  className="flex-1 h-12 font-heading"
-                  onClick={handleWelcomeNext}
-                >
-                  {t('onboarding.startTraining')}
-                </Button>
-              </motion.div>
-            </motion.div>
-          )}
-
-          {/* Step 2: Profile Setup */}
+          {/* Step 1: Profile Setup */}
           {currentStep === 'profile' && (
             <motion.div
               key="profile"
@@ -151,14 +103,6 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <div className="flex items-center gap-3 mb-2">
-                  <Button 
-                    variant="secondary" 
-                    size="icon" 
-                    className="h-9 w-9 rounded-xl bg-secondary/50 border border-border/50"
-                    onClick={() => setCurrentStep('welcome')}
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </Button>
                   <div className="flex-1">
                     <h2 className="font-heading text-3xl text-foreground">
                       {t('onboarding.profileTitle')}
@@ -181,7 +125,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
             </motion.div>
           )}
 
-          {/* Step 3: Plan Configuration */}
+          {/* Step 2: Plan Configuration */}
           {currentStep === 'plan' && profile && (
             <motion.div
               key="plan"
@@ -227,7 +171,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
             </motion.div>
           )}
 
-          {/* Step 4: Loading Paywall */}
+          {/* Step 3: Loading Paywall */}
           {currentStep === 'paywall' && (
             <motion.div
               key="paywall"

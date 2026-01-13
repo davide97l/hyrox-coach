@@ -13,12 +13,12 @@ export function HeroSection() {
   ];
 
   return (
-    <div className="text-center space-y-8">
+    <div className="text-center space-y-6">
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="space-y-4"
+        className="space-y-2"
       >
         <h1 className="font-heading text-5xl md:text-7xl lg:text-8xl leading-none">
           <span className="text-foreground">{t('hero.title1')}</span>
@@ -26,7 +26,7 @@ export function HeroSection() {
           <span className="text-gradient">{t('hero.title2')}</span>
         </h1>
         
-        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
+        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
           {t('hero.description')}
         </p>
       </motion.div>
@@ -35,7 +35,7 @@ export function HeroSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.3 }}
-        className="grid grid-cols-2 gap-4 max-w-md mx-auto"
+        className="grid grid-cols-2 gap-x-4 gap-y-2 max-w-sm mx-auto"
       >
         {features.map((feature, index) => (
           <motion.div

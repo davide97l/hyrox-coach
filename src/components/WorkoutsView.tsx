@@ -21,9 +21,10 @@ import { toast } from '@/hooks/use-toast';
 interface WorkoutsViewProps {
   activePlan: SavedTrainingPlan | null;
   userProfile: UserProfile | null;
+  onCreatePlan?: () => void;
 }
 
-export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
+export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: WorkoutsViewProps) {
   const { t, language } = useLanguage();
   const { isPro, presentPaywall } = useRevenueCat();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -141,10 +142,28 @@ export function WorkoutsView({ activePlan, userProfile }: WorkoutsViewProps) {
 
   if (!activePlan) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <Dumbbell className="w-12 h-12 text-muted-foreground/50 mb-4" />
-        <p className="text-muted-foreground">{t('workouts.noPlan')}</p>
-        <p className="text-sm text-muted-foreground/70 mt-1">{t('workouts.createPlanFirst')}</p>
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card w-full max-w-sm">
+          <div className="w-14 h-14 rounded-2xl bg-secondary/40 border border-border/50 flex items-center justify-center mx-auto">
+            <Dumbbell className="w-7 h-7 text-muted-foreground" />
+          </div>
+
+          <div className="mt-5">
+            <div className="font-heading text-xl text-foreground">{t('workouts.noPlan')}</div>
+          </div>
+
+          <div className="mt-6">
+            <Button
+              type="button"
+              variant="hero"
+              className="w-full h-12 font-heading"
+              onClick={onCreatePlan}
+              disabled={!onCreatePlan}
+            >
+              {t('plans.createNew')}
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }

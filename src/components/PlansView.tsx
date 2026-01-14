@@ -56,6 +56,13 @@ export function PlansView({
     }
   }, [limitReached]);
 
+  // Never show the empty plans screen; if there are no plans, go straight to creation.
+  useEffect(() => {
+    if (savedPlans.length === 0) {
+      setShowCreateForm(true);
+    }
+  }, [savedPlans.length]);
+
   const handleNewPlanAttempt = async () => {
     if (limitReached) {
       setLimitDialogOpen(true);
@@ -138,13 +145,7 @@ export function PlansView({
             className="space-y-3"
           >
             {activePlans.length === 0 && archivedPlans.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground space-y-4">
-                <p className="text-sm">{t('plans.empty')}</p>
-                <Button onClick={handleNewPlanAttempt} variant="default" size="sm">
-                  <Plus className="w-4 h-4 mr-2" />
-                  {t('plans.new')}
-                </Button>
-              </div>
+              null
             ) : (
               <>
                 {/* Active Plans */}
@@ -380,7 +381,7 @@ export function PlansView({
         </DialogContent>
       </Dialog>
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent hideClose>
           <DialogHeader>
             <DialogTitle>{t('plans.deleteConfirmTitle')}</DialogTitle>
             <DialogDescription>

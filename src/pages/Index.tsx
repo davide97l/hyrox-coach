@@ -367,10 +367,20 @@ const Index = () => {
   };
 
   const handleDeletePlan = (planId: string) => {
-    setSavedPlans(prev => prev.filter(p => p.id !== planId));
-    if (activePlanId === planId) {
-      setActivePlanId(savedPlans.length > 1 ? savedPlans.find(p => p.id !== planId)?.id || null : null);
-    }
+    setSavedPlans((prevPlans) => {
+      const nextPlans = prevPlans.filter((p) => p.id !== planId);
+
+      setActivePlanId((prevActivePlanId) => {
+        if (prevActivePlanId !== planId) return prevActivePlanId;
+        return nextPlans.length > 0 ? nextPlans[0].id : null;
+      });
+
+      if (nextPlans.length === 0) {
+        setActiveTab('workouts');
+      }
+
+      return nextPlans;
+    });
   };
 
   const handleResetOnboarding = () => {
@@ -445,14 +455,23 @@ const Index = () => {
             )}
             {activeTab === 'workouts' && (
               <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <WorkoutsView activePlan={activePlan} userProfile={profile} />
+                <WorkoutsView activePlan={activePlan} userProfile={profile} onCreatePlan={() => setActiveTab('plans')} />
               </motion.div>
             )}
           </AnimatePresence>
         </Suspense>
       </main>
 
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          if (tab === 'plans' && savedPlans.length === 0) {
+            setActiveTab('plans');
+            return;
+          }
+          setActiveTab(tab);
+        }}
+      />
     </div>
   );
 };

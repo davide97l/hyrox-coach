@@ -99,7 +99,6 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.title': 'Training Plans',
     'plans.new': 'New Plan',
     'plans.createNew': 'Create New Plan',
-    'plans.empty': 'No training plans yet. Create one to get started!',
     'plans.active': 'Active',
     'plans.weeksLabel': 'weeks',
     'plans.progress': 'Progress',
@@ -120,7 +119,6 @@ const translations: Record<Language, Record<string, string>> = {
     // Workouts
     'workouts.title': "Today's Workout",
     'workouts.noPlan': 'No active training plan',
-    'workouts.createPlanFirst': 'Create a plan in the Plans tab first',
     'workouts.noWorkout': 'No workout scheduled for this day',
     
     // Calendar
@@ -915,7 +913,7 @@ const translations: Record<Language, Record<string, string>> = {
     'plans.title': '训练计划',
     'plans.new': '新计划',
     'plans.createNew': '创建新计划',
-    'plans.empty': '还没有训练计划。创建一个开始吧！',
+    
     'plans.active': '当前',
     'plans.weeksLabel': '周',
     'plans.progress': '进度',
@@ -935,7 +933,6 @@ const translations: Record<Language, Record<string, string>> = {
     // Workouts
     'workouts.title': '今日训练',
     'workouts.noPlan': '没有活跃的训练计划',
-    'workouts.createPlanFirst': '请先在计划页面创建一个计划',
     'workouts.noWorkout': '今天没有安排训练',
     
     // Calendar

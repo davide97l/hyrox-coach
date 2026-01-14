@@ -29,8 +29,8 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { fullScreen?: boolean }
->(({ className, children, fullScreen, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { fullScreen?: boolean; hideClose?: boolean }
+>(({ className, children, fullScreen, hideClose, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -44,12 +44,14 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close asChild>
-        <CloseButton
-          className="absolute right-4 z-50"
-          style={{ top: 'calc(var(--safe-top, env(safe-area-inset-top)) + 0.5rem)' }}
-        />
-      </DialogPrimitive.Close>
+      {!hideClose && (
+        <DialogPrimitive.Close asChild>
+          <CloseButton
+            className="absolute right-4 z-50"
+            style={{ top: 'calc(var(--safe-top, env(safe-area-inset-top)) + 0.5rem)' }}
+          />
+        </DialogPrimitive.Close>
+      )}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

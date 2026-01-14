@@ -3,12 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, startOfDay } from 'date-fns';
 import { BottomNav, TabType } from '@/components/BottomNav';
 import { HeroLanding } from '@/components/HeroLanding';
+import { LoadingPage } from '@/components/LoadingPage';
 import { generateTrainingPlan } from '@/lib/plans';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
+import { isOnline } from '@/lib/network';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
@@ -44,20 +46,17 @@ function parsePlans(plans: unknown): SavedTrainingPlan[] {
                 ? workoutsRaw
                     .map((workout) => {
                       if (!isRecord(workout)) return null;
+
                       return {
                         ...workout,
                         date: workout.date ? toDate(workout.date) : undefined,
                       };
                     })
-                    .filter((w): w is Record<string, unknown> => Boolean(w))
+                    .filter(Boolean)
                 : [];
 
-              return {
-                ...week,
-                workouts,
-              };
             })
-            .filter((w): w is Record<string, unknown> => Boolean(w))
+            .filter(Boolean)
         : [];
 
       return {
@@ -137,49 +136,51 @@ const Index = () => {
 
     let cancelled = false;
     (async () => {
-      // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
-      clearLocalTrainingCache();
-      setProfile(null);
-      setSavedPlans([]);
-      setActivePlanId(null);
-      setActiveTab('workouts');
-      setIsOnboarding(true);
+      try {
+        // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
+        clearLocalTrainingCache();
+        setProfile(null);
+        setSavedPlans([]);
+        setActivePlanId(null);
+        setActiveTab('workouts');
+        setIsOnboarding(true);
 
-      const remote = await loadUserState(userId);
-      if (cancelled) return;
+        // Skip database sync while offline.
+        if (!isOnline()) return;
 
-      if (!remote) {
-        setSyncedLoginSeq(loginSeq);
-        return;
+        const remote = await loadUserState(userId);
+        if (cancelled) return;
+
+        if (!remote) return;
+
+        if (remote.profile) {
+          setProfile(remote.profile as UserProfile);
+          setIsOnboarding(false);
+          localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+        }
+
+        if (Array.isArray(remote.savedPlans)) {
+          const parsed = parsePlans(remote.savedPlans);
+          setSavedPlans(parsed);
+          localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
+        }
+
+        if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
+          setActivePlanId(remote.activePlanId);
+          if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
+        }
+
+        // Hydrate generated workouts local cache
+        if (remote.generatedWorkouts) {
+          localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
+          window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+        }
+      } catch {
+        // If sync fails, we intentionally do not restore previous local data (avoid cross-account mix).
+      } finally {
+        if (!cancelled) setSyncedLoginSeq(loginSeq);
       }
-
-      if (remote.profile) {
-        setProfile(remote.profile as UserProfile);
-        setIsOnboarding(false);
-        localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
-      }
-
-      if (Array.isArray(remote.savedPlans)) {
-        const parsed = parsePlans(remote.savedPlans);
-        setSavedPlans(parsed);
-        localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
-      }
-
-      if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
-        setActivePlanId(remote.activePlanId);
-        if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
-      }
-
-      // Hydrate generated workouts local cache
-      if (remote.generatedWorkouts) {
-        localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
-        window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
-      }
-
-      setSyncedLoginSeq(loginSeq);
-    })().catch(() => {
-      // If sync fails, we intentionally do not restore previous local data (avoid cross-account mix).
-    });
+    })();
 
     return () => {
       cancelled = true;
@@ -213,6 +214,9 @@ const Index = () => {
     const schedule = () => {
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(async () => {
+        // Skip database sync while offline.
+        if (!isOnline()) return;
+
         const generatedRaw = localStorage.getItem('generated_workouts');
         const generatedWorkouts = generatedRaw ? JSON.parse(generatedRaw) : null;
 
@@ -382,7 +386,7 @@ const Index = () => {
   const activePlan = savedPlans.find(p => p.id === activePlanId) || null;
 
   if (authLoading) {
-    return null;
+    return <LoadingPage />;
   }
 
   if (!supabaseJwt) {
@@ -391,7 +395,7 @@ const Index = () => {
     }
 
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingPage />}>
         <AuthView />
       </Suspense>
     );
@@ -401,12 +405,12 @@ const Index = () => {
   // isOnboarding from true->false. Avoid flashing the onboarding UI before the
   // sync finishes by showing nothing during the sync.
   if (loginSeq !== 0 && syncedLoginSeq !== loginSeq) {
-    return null;
+    return <LoadingPage />;
   }
 
   if (isOnboarding) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingPage />}>
         <OnboardingFlow onComplete={handleOnboardingComplete} />
       </Suspense>
     );
@@ -419,7 +423,7 @@ const Index = () => {
       </div>
 
       <main className="relative z-10 container mx-auto px-4 py-6 pb-8 max-w-4xl">
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingPage />}>
           <AnimatePresence mode="wait">
             {activeTab === 'profile' && profile && (
               <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

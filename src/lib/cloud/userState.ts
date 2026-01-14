@@ -1,4 +1,5 @@
 import { loadSupabaseJwt } from '@/lib/auth/authStorage';
+import { isOnline } from '@/lib/network';
 
 function requiredEnv(name: string, value: string | undefined): string {
   if (!value) throw new Error(`Missing env var: ${name}`);
@@ -28,6 +29,8 @@ export type UserStateBlob = {
 };
 
 export async function loadUserState(userId: string): Promise<UserStateBlob | null> {
+  if (!isOnline()) return null;
+
   const res = await fetch(`${userStateUrl()}?userId=${encodeURIComponent(userId)}`, {
     method: 'GET',
     headers: {
@@ -47,6 +50,8 @@ export async function loadUserState(userId: string): Promise<UserStateBlob | nul
 }
 
 export async function saveUserState(userId: string, phone: string, state: UserStateBlob): Promise<void> {
+  if (!isOnline()) return;
+
   const res = await fetch(userStateUrl(), {
     method: 'POST',
     headers: {

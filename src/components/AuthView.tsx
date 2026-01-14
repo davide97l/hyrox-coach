@@ -19,6 +19,8 @@ import {
   PHONE_COUNTRIES,
   validateNationalNumber,
 } from '@/lib/phone/countries';
+import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
+import { isOnline } from '@/lib/network';
 
 export function AuthView() {
   const { toast } = useToast();
@@ -28,6 +30,7 @@ export function AuthView() {
   const [countryIso2, setCountryIso2] = useState<string>('CN');
   const [phone, setPhone] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
+  const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
 
   useEffect(() => {
     // Default country based on device/browser locale. This is a one-time best-effort.
@@ -57,6 +60,11 @@ export function AuthView() {
   }, [validationError, submitting, isLoading]);
 
   const onLogin = async () => {
+    if (!isOnline()) {
+      setOfflineDialogOpen(true);
+      return;
+    }
+
     try {
       setSubmitting(true);
       await loginWithPhone({ phone: nationalDigits, phoneCountryCode: selectedCountry.dialCode });
@@ -135,6 +143,8 @@ export function AuthView() {
           </div>
         </div>
       </main>
+
+      <OfflineAlertDialog open={offlineDialogOpen} onOpenChange={setOfflineDialogOpen} type="auth" />
     </div>
   );
 }

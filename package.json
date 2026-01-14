@@ -11,7 +11,7 @@
     "dev:web": "NODE_ENV=development VITE_PORT=5173 vite",
     "dev:ios": "concurrently \"npm run dev:web\" \"npm run dev:ios:cap\"",
     "dev:android": "concurrently \"npm run dev:web\" \"npm run dev:android:cap\"",
-    "dev:ios:cap": "NODE_ENV=development VITE_PORT=5173 CAP_DEV_SERVER_URL=$(node scripts/get-local-ip.mjs) npx cap run ios --target $(node scripts/get-ios-target-by-name.mjs \"iPhone 16 Pro\")",
+    "dev:ios:cap": "NODE_ENV=development VITE_PORT=5173 CAP_DEV_SERVER_URL=$(node scripts/get-local-ip.mjs) npx cap run ios --target $(node scripts/get-ios-target-by-name.mjs \"iPhone 17\")",
     "dev:android:cap": "NODE_ENV=development VITE_PORT=5173 CAP_DEV_SERVER_URL=$(node scripts/get-local-ip.mjs) npx cap run android",
     "prod:ios": "NODE_ENV=production npm run build:web && npx cap sync ios && npx cap open ios",
     "prod:android": "NODE_ENV=production npm run build:web && npx cap sync android && npx cap open android",

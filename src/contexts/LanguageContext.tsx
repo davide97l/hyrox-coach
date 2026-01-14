@@ -49,6 +49,7 @@ const translations: Record<Language, Record<string, string>> = {
     'common.confirm': 'Confirm',
     'common.cancel': 'Cancel',
     'common.clear': 'Clear',
+    'common.loading': 'Loading…',
 
     // Auth
     'auth.title': 'Sign in',
@@ -63,6 +64,7 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.toastSuccessDesc': 'Welcome back.',
     'auth.toastErrorTitle': 'Sign-in failed',
     'auth.toastErrorDesc': 'Please try again.',
+    'auth.offlineDesc': 'You appear to be offline. Please check your connection and try again.',
     'auth.phoneError.required': 'Phone number is required.',
     'auth.phoneError.digits': 'Phone number must contain only digits.',
     'auth.phoneError.lengthExact': 'Phone number must be {n} digits.',
@@ -863,6 +865,7 @@ const translations: Record<Language, Record<string, string>> = {
     'common.confirm': '确定',
     'common.cancel': '取消',
     'common.clear': '清除',
+    'common.loading': '加载中…',
 
     // Auth
     'auth.title': '登录',
@@ -877,6 +880,7 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.toastSuccessDesc': '欢迎回来。',
     'auth.toastErrorTitle': '登录失败',
     'auth.toastErrorDesc': '请重试。',
+    'auth.offlineDesc': '您似乎处于离线状态。请检查网络连接后重试。',
     'auth.phoneError.required': '请输入手机号。',
     'auth.phoneError.digits': '手机号只能包含数字。',
     'auth.phoneError.lengthExact': '手机号长度应为 {n} 位。',

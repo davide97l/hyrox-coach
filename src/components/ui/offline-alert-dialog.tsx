@@ -5,7 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 /**
  * Types of offline dialog messages
  */
-type OfflineDialogType = 'feature' | 'subscribe';
+type OfflineDialogType = 'feature' | 'subscribe' | 'auth';
 
 /**
  * Props for the OfflineAlertDialog component
@@ -15,7 +15,7 @@ interface OfflineAlertDialogProps {
   open: boolean;
   /** Callback when the dialog open state changes */
   onOpenChange: (open: boolean) => void;
-  /** Type of message to display - 'feature' for subscription required, 'subscribe' for offline subscription attempts */
+  /** Type of message to display */
   type: OfflineDialogType;
 }
 
@@ -25,19 +25,18 @@ interface OfflineAlertDialogProps {
  * Shows different messages based on the context:
  * - 'feature': Subscription required for premium features
  * - 'subscribe': Network error during subscription attempts
+ * - 'auth': Network error during sign-in attempts
  */
 export function OfflineAlertDialog({ open, onOpenChange, type }: OfflineAlertDialogProps) {
   const { t } = useLanguage();
-  
-  // Select appropriate title and description based on dialog type
-  const isSubscriptionAttempt = type === 'subscribe';
-  const title = isSubscriptionAttempt
-    ? t('subscription.offlineTitle')
-    : t('subscription.requiredTitle');
-    
-  const description = isSubscriptionAttempt
-    ? t('subscription.offlineSubscribeDesc')
-    : t('subscription.requiredDesc');
+
+  const title = type === 'feature' ? t('subscription.requiredTitle') : t('subscription.offlineTitle');
+
+  const description = (() => {
+    if (type === 'feature') return t('subscription.requiredDesc');
+    if (type === 'subscribe') return t('subscription.offlineSubscribeDesc');
+    return t('auth.offlineDesc');
+  })();
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

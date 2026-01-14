@@ -7,6 +7,7 @@
  * @returns true if online, false if offline
  */
 export const isOnline = (): boolean => {
+  if (typeof navigator === 'undefined') return true;
   return navigator.onLine;
 };
 

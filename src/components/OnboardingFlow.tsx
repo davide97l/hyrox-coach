@@ -77,15 +77,15 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const transition = { type: 'spring' as const, stiffness: 300, damping: 30 };
 
   return (
-    <div className="bg-background min-h-[100dvh]">
-      <div className="fixed inset-0 pointer-events-none">
+    <div className="fixed inset-0 bg-background overflow-hidden overscroll-none touch-none">
+      <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
       {/* Uniform header like other pages - no logo/language on onboarding */}
       <div className="safe-area-top h-6 border-b border-border/30" />
 
-      <main className="relative z-10 container mx-auto px-4 py-6 pb-16 max-w-2xl min-h-[calc(100dvh-3rem)] flex items-center justify-center">
+      <main className="relative z-10 container mx-auto px-4 py-6 max-w-2xl h-full flex items-center justify-center">
         <AnimatePresence mode="wait">
           {/* Step 1: Profile Setup */}
           {currentStep === 'profile' && (
@@ -118,7 +118,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card"
+                className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card max-h-[calc(100dvh-8rem)] overflow-auto"
               >
                 <OnboardingForm onSubmit={handleProfileSubmit} />
               </motion.div>
@@ -164,7 +164,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card"
+                className="gradient-card rounded-2xl border border-border/50 p-6 md:p-8 shadow-card max-h-[calc(100dvh-8rem)] overflow-auto"
               >
                 <PlanCreationForm onSubmit={handlePlanSubmit} />
               </motion.div>

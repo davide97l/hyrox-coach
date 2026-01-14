@@ -6,15 +6,14 @@ export function HeroLanding({ onStart }: { onStart: () => void }) {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-[100dvh] bg-background">
-      <div className="fixed inset-0 pointer-events-none">
+    <div className="fixed inset-0 bg-background overflow-hidden overscroll-none touch-none">
+      <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
-      <main className="relative z-10 min-h-[100dvh] flex flex-col px-4 py-6 text-center">
-        <div className="mx-auto w-full max-w-sm flex-1 flex flex-col">
-          <div className="flex-1 flex flex-col justify-center gap-6">
-            <div className="flex flex-col items-center gap-3">
+      <main className="relative z-10 flex flex-col h-full px-4 py-6 text-center items-center justify-center">
+        <div className="w-full max-w-sm flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-3">
               <img
                 src="/hyxpert_logo.jpeg"
                 alt={t('app.name')}
@@ -26,12 +25,11 @@ export function HeroLanding({ onStart }: { onStart: () => void }) {
               </div>
             </div>
 
-            <div className="w-full">
-              <HeroSection />
-            </div>
+          <div className="w-full max-h-[calc(100dvh-12rem)] overflow-auto">
+            <HeroSection />
           </div>
 
-          <div className="pt-6 pb-2">
+          <div className="pt-2 pb-2 w-full">
             <Button
               variant="hero"
               size="lg"

@@ -263,6 +263,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             max={220}
             unit={t('form.cm')}
             label={t('form.selectHeight')}
+            placeholder={t('form.cm')}
           />
         </div>
         <div className="space-y-2">
@@ -277,6 +278,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             max={160}
             unit={t('form.kg')}
             label={t('form.selectWeight')}
+            placeholder={t('form.kg')}
           />
         </div>
       </motion.div>

@@ -47,6 +47,8 @@ export function AuthView() {
 
   const validationErrorText = useMemo(() => {
     if (!validationError) return null;
+    // don't show the "required" hint up-front — the empty phone field is obvious
+    if (validationError.key === 'auth.phoneError.required') return null;
     return t(validationError.key, validationError.params);
   }, [t, validationError]);
 
@@ -78,13 +80,13 @@ export function AuthView() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background">
-      <div className="fixed inset-0 pointer-events-none">
+    <div className="fixed inset-0 bg-background overflow-hidden overscroll-none touch-none">
+      <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
-      <main className="relative z-10 container mx-auto px-4 py-10 max-w-md">
-        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card space-y-6">
+      <main className="relative z-10 container mx-auto px-4 py-6 max-w-md h-full flex items-center justify-center">
+        <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card w-full space-y-6 max-h-[calc(100dvh-6rem)] overflow-auto">
           <div className="text-center space-y-2">
             <h1 className="font-heading text-3xl tracking-tight uppercase">
               <span className="text-foreground">{t('auth.title')}</span>

@@ -1,4 +1,4 @@
-package com.hyrox.coach;
+package com.hyxpert.app;
 
 import com.getcapacitor.BridgeActivity;
 

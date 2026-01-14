@@ -4,7 +4,7 @@ const devServerUrl = process.env.CAP_DEV_SERVER_URL
 const isDev = Boolean(devServerUrl)
 
 const config: CapacitorConfig = {
-  appId: 'com.hyroxpert.app',
+  appId: 'com.hyxpert.app',
   appName: 'HyXpert',
   webDir: 'dist',
 

@@ -19,6 +19,7 @@ import {
   PHONE_COUNTRIES,
   validateNationalNumber,
 } from '@/lib/phone/countries';
+import { HIDE_PHONE_COUNTRY_SELECTION, DEFAULT_PHONE_COUNTRY_ISO2 } from '@/config/appConfig';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { isOnline } from '@/lib/network';
 
@@ -32,7 +33,9 @@ export function AuthView() {
 
   const [loginMode, setLoginMode] = useState<LoginMode>('phone');
   const [step, setStep] = useState<AuthStep>('phone');
-  const [countryIso2, setCountryIso2] = useState<string>('CN');
+  const [countryIso2, setCountryIso2] = useState<string>(
+    HIDE_PHONE_COUNTRY_SELECTION ? DEFAULT_PHONE_COUNTRY_ISO2 : 'CN'
+  );
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [otp, setOtp] = useState<string>('');
@@ -43,6 +46,7 @@ export function AuthView() {
 
   useEffect(() => {
     // Default country based on device/browser locale. This is a one-time best-effort.
+    if (HIDE_PHONE_COUNTRY_SELECTION) return;
     const iso2 = getDefaultPhoneCountryIso2(typeof navigator !== 'undefined' ? navigator.language : null);
     setCountryIso2(iso2);
   }, []);
@@ -124,7 +128,7 @@ export function AuthView() {
       });
 
       if (result.success) {
-        toast({ title: t('auth.otpSent'), description: 'OTP sent to your email' });
+        toast({ title: t('auth.otpSent'), description: t('auth.otpSentDescEmail') });
         setStep('otp');
         setOtpCountdown(60); // 60 second countdown
       } else {
@@ -232,7 +236,7 @@ export function AuthView() {
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  Email (Test)
+                  {t('auth.email')}
                 </button>
               </div>
 
@@ -240,18 +244,24 @@ export function AuthView() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="country">{t('auth.country')}</Label>
-                    <Select value={countryIso2} onValueChange={setCountryIso2}>
-                      <SelectTrigger id="country">
-                        <SelectValue placeholder={t('auth.countryPlaceholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PHONE_COUNTRIES.map((c) => (
-                          <SelectItem key={c.iso2} value={c.iso2}>
-                            {countryLabel(c.iso2)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {HIDE_PHONE_COUNTRY_SELECTION ? (
+                      <div className="shrink-0 inline-flex items-center justify-start h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
+                        {countryLabel(DEFAULT_PHONE_COUNTRY_ISO2, language)}
+                      </div>
+                    ) : (
+                      <Select value={countryIso2} onValueChange={setCountryIso2}>
+                        <SelectTrigger id="country">
+                          <SelectValue placeholder={t('auth.countryPlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PHONE_COUNTRIES.map((c) => (
+                            <SelectItem key={c.iso2} value={c.iso2}>
+                              {countryLabel(c.iso2, language)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -285,17 +295,17 @@ export function AuthView() {
               ) : (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="your@email.com"
-                    />
-                  </div>
+                      <Label htmlFor="email">{t('auth.email')}</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={t('auth.emailPlaceholder')}
+                      />
+                    </div>
 
                   <Button
                     type="button"
@@ -316,9 +326,9 @@ export function AuthView() {
                   <span className="text-foreground">{t('auth.otpTitle')}</span>
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  {loginMode === 'phone' 
+                  {loginMode === 'phone'
                     ? t('auth.otpSubtitle', { phone: `${selectedCountry?.dialCode}${nationalDigits}` })
-                    : `OTP sent to ${email}`
+                    : t('auth.otpSubtitleEmail', { email })
                   }
                 </p>
               </div>

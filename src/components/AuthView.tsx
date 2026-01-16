@@ -43,6 +43,8 @@ export function AuthView() {
   const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [phoneCountryCode, setPhoneCountryCode] = useState<string>('');
+  const [phoneSendError, setPhoneSendError] = useState<string | null>(null);
+  const [emailSendError, setEmailSendError] = useState<string | null>(null);
 
   useEffect(() => {
     // Default country based on device/browser locale. This is a one-time best-effort.
@@ -91,6 +93,7 @@ export function AuthView() {
 
     try {
       setSubmitting(true);
+      setPhoneSendError(null);
       const result = await sendPhoneOTP({
         phone: nationalDigits,
         phoneCountryCode: selectedCountry.dialCode,
@@ -102,9 +105,12 @@ export function AuthView() {
         setStep('otp');
         setOtpCountdown(60); // 60 second countdown
       } else {
-        throw new Error(result.message);
+        const msg = result.message || t('auth.sendOtpError');
+        setPhoneSendError(msg);
+        throw new Error(msg);
       }
     } catch (e: unknown) {
+      setPhoneSendError(e instanceof Error ? e.message : t('auth.sendOtpError'));
       toast({
         title: t('auth.toastErrorTitle'),
         description: e instanceof Error ? e.message : String(e),
@@ -123,6 +129,7 @@ export function AuthView() {
 
     try {
       setSubmitting(true);
+      setEmailSendError(null);
       const result = await sendEmailOTP({
         email: email.trim(),
       });
@@ -132,9 +139,12 @@ export function AuthView() {
         setStep('otp');
         setOtpCountdown(60); // 60 second countdown
       } else {
-        throw new Error(result.message);
+        const msg = result.message || t('auth.sendOtpError');
+        setEmailSendError(msg);
+        throw new Error(msg);
       }
     } catch (e: unknown) {
+      setEmailSendError(e instanceof Error ? e.message : t('auth.sendOtpError'));
       toast({
         title: t('auth.toastErrorTitle'),
         description: e instanceof Error ? e.message : String(e),
@@ -242,13 +252,9 @@ export function AuthView() {
 
               {loginMode === 'phone' ? (
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="country">{t('auth.country')}</Label>
-                    {HIDE_PHONE_COUNTRY_SELECTION ? (
-                      <div className="shrink-0 inline-flex items-center justify-start h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
-                        {countryLabel(DEFAULT_PHONE_COUNTRY_ISO2, language)}
-                      </div>
-                    ) : (
+                  {!HIDE_PHONE_COUNTRY_SELECTION && (
+                    <div className="space-y-2">
+                      <Label htmlFor="country">{t('auth.country')}</Label>
                       <Select value={countryIso2} onValueChange={setCountryIso2}>
                         <SelectTrigger id="country">
                           <SelectValue placeholder={t('auth.countryPlaceholder')} />
@@ -261,25 +267,31 @@ export function AuthView() {
                           ))}
                         </SelectContent>
                       </Select>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="phone">{t('auth.phone')}</Label>
                     <div className="flex gap-2">
-                      <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
-                        {selectedCountry?.dialCode}
-                      </div>
+                      {!HIDE_PHONE_COUNTRY_SELECTION && (
+                        <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
+                          {selectedCountry?.dialCode}
+                        </div>
+                      )}
                       <Input
                         id="phone"
                         inputMode="tel"
                         autoComplete="tel"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          setPhoneSendError(null);
+                        }}
                         placeholder={selectedCountry?.exampleNational ?? t('auth.phonePlaceholder')}
                       />
                     </div>
                     {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}
+                    {phoneSendError ? <div className="text-sm text-destructive">{phoneSendError}</div> : null}
                   </div>
 
                   <Button
@@ -302,10 +314,14 @@ export function AuthView() {
                         inputMode="email"
                         autoComplete="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setEmailSendError(null);
+                        }}
                         placeholder={t('auth.emailPlaceholder')}
                       />
                     </div>
+                    {emailSendError ? <div className="text-sm text-destructive">{emailSendError}</div> : null}
 
                   <Button
                     type="button"

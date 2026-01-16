@@ -19,7 +19,7 @@ import {
   PHONE_COUNTRIES,
   validateNationalNumber,
 } from '@/lib/phone/countries';
-import { HIDE_PHONE_COUNTRY_SELECTION, DEFAULT_PHONE_COUNTRY_ISO2 } from '@/config/appConfig';
+import { HIDE_PHONE_COUNTRY_SELECTION, DEFAULT_PHONE_COUNTRY_ISO2, HIDE_EMAIL_LOGIN } from '@/config/appConfig';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { isOnline } from '@/lib/network';
 
@@ -51,6 +51,14 @@ export function AuthView() {
     if (HIDE_PHONE_COUNTRY_SELECTION) return;
     const iso2 = getDefaultPhoneCountryIso2(typeof navigator !== 'undefined' ? navigator.language : null);
     setCountryIso2(iso2);
+  }, []);
+
+  // If email login is disabled via config, force phone mode.
+  useEffect(() => {
+    if (HIDE_EMAIL_LOGIN) {
+      setLoginMode('phone');
+      setStep('phone');
+    }
   }, []);
 
   // OTP countdown timer
@@ -234,20 +242,23 @@ export function AuthView() {
                 >
                   {t('auth.phone')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMode('email');
-                    setStep('email');
-                  }}
-                  className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-                    loginMode === 'email'
-                      ? 'bg-background shadow-sm text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {t('auth.email')}
-                </button>
+                {!HIDE_EMAIL_LOGIN && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginMode('email');
+                      setStep('email');
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                      loginMode === 'email'
+                        ? 'bg-background shadow-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {t('auth.email')}
+                  </button>
+                )}
+                
               </div>
 
               {loginMode === 'phone' ? (
@@ -271,7 +282,6 @@ export function AuthView() {
                   )}
 
                   <div className="space-y-2">
-                    <Label htmlFor="phone">{t('auth.phone')}</Label>
                     <div className="flex gap-2">
                       {!HIDE_PHONE_COUNTRY_SELECTION && (
                         <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
@@ -280,6 +290,7 @@ export function AuthView() {
                       )}
                       <Input
                         id="phone"
+                        aria-label={t('auth.phone')}
                         inputMode="tel"
                         autoComplete="tel"
                         value={phone}
@@ -306,10 +317,10 @@ export function AuthView() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                      <Label htmlFor="email">{t('auth.email')}</Label>
+                    <div className="space-y-2">
                       <Input
                         id="email"
+                        aria-label={t('auth.email')}
                         type="email"
                         inputMode="email"
                         autoComplete="email"

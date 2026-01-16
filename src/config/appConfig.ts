@@ -9,6 +9,10 @@ export const MAX_ACTIVE_PLANS = 3;
 export const HIDE_PHONE_COUNTRY_SELECTION = true;
 export const DEFAULT_PHONE_COUNTRY_ISO2 = 'CN';
 
+// When true: hide the email sign-in option in the Auth screen.
+// Useful for markets or builds that only support phone-based auth.
+export const HIDE_EMAIL_LOGIN = true;
+
 // RevenueCat
 // Prefer setting this via `VITE_REVENUECAT_API_KEY` in `.env` for production builds.
 export const REVENUECAT_API_KEY =

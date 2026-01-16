@@ -207,11 +207,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .setAudience('authenticated')
       .sign(new TextEncoder().encode(jwtSecret));
 
-    // Create/update user in database
-    const { error: upsertError } = await supabase
-      .from('app_user')
-      .upsert(
-        {
+    // Create/update user in database without overwriting existing data.
+    if (existingUser?.user_id) {
+      const { error: updateError } = await supabase
+        .from('app_user')
+        .update({
+          phone: phone || null,
+          email: email || null,
+          provider: 'authing',
+          provider_id: authingUserId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId);
+
+      if (updateError) {
+        console.error('[phone-login] Database error:', updateError);
+        return json({ error: 'Failed to save user' }, { status: 500 });
+      }
+    } else {
+      const { error: insertError } = await supabase
+        .from('app_user')
+        .insert({
           user_id: userId,
           phone: phone || null,
           email: email || null,
@@ -219,13 +235,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
           provider_id: authingUserId,
           data: {},
           updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id' }
-      );
+        });
 
-    if (upsertError) {
-      console.error('[phone-login] Database error:', upsertError);
-      return json({ error: 'Failed to save user' }, { status: 500 });
+      if (insertError) {
+        console.error('[phone-login] Database error:', insertError);
+        return json({ error: 'Failed to save user' }, { status: 500 });
+      }
     }
 
     const response: LoginResponse = {

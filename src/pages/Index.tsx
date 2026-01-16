@@ -55,6 +55,11 @@ function parsePlans(plans: unknown): SavedTrainingPlan[] {
                     .filter(Boolean)
                 : [];
 
+              return {
+                ...week,
+                startDate: week.startDate ? toDate(week.startDate) : undefined,
+                workouts,
+              };
             })
             .filter(Boolean)
         : [];
@@ -137,49 +142,54 @@ const Index = () => {
     let cancelled = false;
     (async () => {
       try {
-        // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
-        clearLocalTrainingCache();
-        setProfile(null);
-        setSavedPlans([]);
-        setActivePlanId(null);
-        setActiveTab('workouts');
-        setIsOnboarding(true);
+          // First, skip database sync while offline.
+          if (!isOnline()) return;
 
-        // Skip database sync while offline.
-        if (!isOnline()) return;
+          // Fetch remote user state. We DO NOT clear local state until we know
+          // there is remote data to hydrate. This prevents accidental loss when
+          // the remote is empty or the network/request fails.
+          const remote = await loadUserState(supabaseJwt);
+          if (cancelled) return;
 
-        const remote = await loadUserState(supabaseJwt);
-        if (cancelled) return;
+          // If no remote data exists, keep local cache as-is (user's local data
+          // should not be discarded).
+          if (!remote) return;
 
-        if (!remote) return;
+          // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
+          clearLocalTrainingCache();
+          setProfile(null);
+          setSavedPlans([]);
+          setActivePlanId(null);
+          setActiveTab('workouts');
+          setIsOnboarding(true);
 
-        if (remote.profile) {
-          setProfile(remote.profile as UserProfile);
-          setIsOnboarding(false);
-          localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+          if (remote.profile) {
+            setProfile(remote.profile as UserProfile);
+            setIsOnboarding(false);
+            localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+          }
+
+          if (Array.isArray(remote.savedPlans)) {
+            const parsed = parsePlans(remote.savedPlans);
+            setSavedPlans(parsed);
+            localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
+          }
+
+          if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
+            setActivePlanId(remote.activePlanId);
+            if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
+          }
+
+          // Hydrate generated workouts local cache
+          if (remote.generatedWorkouts) {
+            localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
+            window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+          }
+        } catch {
+          // If sync fails, do not clear local data—keep user's local cache intact.
+        } finally {
+          if (!cancelled) setSyncedLoginSeq(loginSeq);
         }
-
-        if (Array.isArray(remote.savedPlans)) {
-          const parsed = parsePlans(remote.savedPlans);
-          setSavedPlans(parsed);
-          localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
-        }
-
-        if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
-          setActivePlanId(remote.activePlanId);
-          if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
-        }
-
-        // Hydrate generated workouts local cache
-        if (remote.generatedWorkouts) {
-          localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
-          window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
-        }
-      } catch {
-        // If sync fails, we intentionally do not restore previous local data (avoid cross-account mix).
-      } finally {
-        if (!cancelled) setSyncedLoginSeq(loginSeq);
-      }
     })();
 
     return () => {

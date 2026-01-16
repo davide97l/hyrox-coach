@@ -12,6 +12,7 @@ create table if not exists public.app_user (
   provider text not null,
   provider_id text not null,
   phone text,
+  email text,
   data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

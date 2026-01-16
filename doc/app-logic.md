@@ -333,16 +333,13 @@ Plan classification and progress:
 ## Refactored Code Structure
 
 The repository's workout and plan generation code was reorganized to better group related functionality:
-
 - `src/lib/plans/` now contains the main plan generation implementation (periodized plan builders and exports). A lightweight `src/lib/generatePlan.ts` re-exports the implementation for backwards compatibility.
 - `src/lib/workouts/` contains the custom workout generator, shared utilities, modular workout generators, and plan-related builders:
   - `generateCustomWorkout.ts` — top-level custom workout generator that composes generators.
   - `workoutCommon.ts` — shared pace/weight calculation utilities.
   - `generators/` — per-category generators (`run/`, `hyrox/`, `strength/`) with individual `.ts` and `.config.ts` files.
   - `builders/`, `planBuilders.ts`, `specialWorkouts.ts`, and `utils/` — helper builders and rules used by both plans and generators.
-
 This keeps all workout-generation logic centralized under `src/lib/workouts/` while plan-level orchestration lives in `src/lib/plans/`.
-
 
 ## Configuration
 

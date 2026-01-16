@@ -313,7 +313,6 @@ const translations = {
 ### Step 2: Add to Translation Maps (if workout content)
 
 If the string appears in generated workouts, add to the appropriate map in `WorkoutDetailView.tsx`:
-
 ```typescript
 export const stepNameMap: Record<string, string> = {
   // ... existing
@@ -403,7 +402,6 @@ const LanguageToggle = () => {
 ## Share Functionality
 
 Share utilities (`lib/shareWorkout.ts`, `lib/shareImage.ts`) use the same translation system:
-
 ```typescript
 import { translateStepName, translateBlockName } from '@/lib/translationHelpers';
 

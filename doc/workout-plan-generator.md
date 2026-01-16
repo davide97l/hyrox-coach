@@ -357,13 +357,10 @@ interface SavedTrainingPlan {
 ## Refactored Code Structure
 
 The plan generation and workout generator code has been refactored for clarity and separation of concerns:
-
 - `src/lib/plans/` contains the multi-week plan generation implementation and exports.
 - `src/lib/workouts/` centralizes workout-generation logic, including `generateCustomWorkout.ts`, `workoutCommon.ts`, and the `generators/` subfolders.
 - A compatibility re-export `src/lib/generatePlan.ts` points to the new `plans` implementation for callers using the older path.
-
 This reorganization keeps plan orchestration and low-level workout generators in separate, focused modules.
-
 
 **Last Updated**: January 7, 2026  
 **Related**: [Custom Workout Generator](./custom-workout-generator.md) | [App Logic](./app-logic.md)

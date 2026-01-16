@@ -437,7 +437,6 @@ Running PBs are converted to training zones via `calculateTrainingPaces()`:
 
 ```typescript
 const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
-
 // Returns object with pace strings:
 {
   recovery: "6:30/km",
@@ -590,7 +589,6 @@ interface GeneratedWorkout {
 ## Storage & Persistence
 
 Generated workouts are stored separately from training plans using `generatedWorkoutStorage.ts`:
-
 ```typescript
 // Storage key format: 'hyrox-generated-workouts-{planId}'
 
@@ -611,7 +609,6 @@ deleteGeneratedWorkout(planId: string, workoutId: string): void
 ### GenerateWorkoutModal Component
 
 The modal (`src/components/GenerateWorkoutModal.tsx`) provides the UI for workout generation:
-
 1. **Type Selection**: Dropdown with all workout types
 2. **Intensity Selection**: Four-button toggle (Easy/Mod/High/Max)
 3. **Generate Button**: Creates workout and saves to storage
@@ -660,13 +657,10 @@ if (recentLoad > threshold) {
 ## Refactored Code Structure
 
 The custom workout generator and its helpers were moved into a dedicated `workouts` area to keep workout-related code centralized:
-
 - `src/lib/workouts/generateCustomWorkout.ts` — top-level custom workout generator that composes modular generators.
 - `src/lib/workouts/workoutCommon.ts` — shared pace/weight calculation utilities used by both plans and generators.
 - `src/lib/workouts/generators/` — folder containing run, hyrox, and strength generators (each with `.ts` and `.config.ts`).
-
 This organization makes it easier to add new generator types and keep plan and generator code separate.
-
 
 ## Related Files
 

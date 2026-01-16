@@ -148,7 +148,7 @@ const Index = () => {
         // Skip database sync while offline.
         if (!isOnline()) return;
 
-        const remote = await loadUserState(userId);
+        const remote = await loadUserState(supabaseJwt);
         if (cancelled) return;
 
         if (!remote) return;
@@ -228,7 +228,7 @@ const Index = () => {
         };
 
         try {
-          await saveUserState(userId, phone || '', state);
+          await saveUserState(supabaseJwt, phone || '', state);
         } catch (e) {
           console.error('Failed to save user state to cloud:', e);
         }

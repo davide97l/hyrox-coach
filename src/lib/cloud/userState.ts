@@ -1,4 +1,3 @@
-import { loadSupabaseJwt } from '@/lib/auth/authStorage';
 import { isOnline } from '@/lib/network';
 
 function requiredEnv(name: string, value: string | undefined): string {
@@ -15,12 +14,6 @@ function anonKey(): string {
   return requiredEnv('VITE_SUPABASE_ANON_KEY', import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
 }
 
-function sessionToken(): string {
-  const token = loadSupabaseJwt();
-  if (!token) throw new Error('Not logged in (missing session token)');
-  return token;
-}
-
 export type UserStateBlob = {
   profile: unknown | null;
   savedPlans: unknown[];
@@ -28,14 +21,14 @@ export type UserStateBlob = {
   generatedWorkouts: unknown | null;
 };
 
-export async function loadUserState(userId: string): Promise<UserStateBlob | null> {
+export async function loadUserState(supabaseJwt: string): Promise<UserStateBlob | null> {
   if (!isOnline()) return null;
 
-  const res = await fetch(`${userStateUrl()}?userId=${encodeURIComponent(userId)}`, {
+  const res = await fetch(userStateUrl(), {
     method: 'GET',
     headers: {
+      authorization: `Bearer ${supabaseJwt}`,
       apikey: anonKey(),
-      Authorization: `Bearer ${sessionToken()}`,
     },
   });
 
@@ -49,17 +42,17 @@ export async function loadUserState(userId: string): Promise<UserStateBlob | nul
   return payload.data as UserStateBlob;
 }
 
-export async function saveUserState(userId: string, phone: string, state: UserStateBlob): Promise<void> {
+export async function saveUserState(supabaseJwt: string, phone: string, state: UserStateBlob): Promise<void> {
   if (!isOnline()) return;
 
   const res = await fetch(userStateUrl(), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      authorization: `Bearer ${supabaseJwt}`,
       apikey: anonKey(),
-      Authorization: `Bearer ${sessionToken()}`,
     },
-    body: JSON.stringify({ userId, phone, state }),
+    body: JSON.stringify({ phone, state }),
   });
 
   if (!res.ok) {

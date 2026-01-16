@@ -22,21 +22,37 @@ import {
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { isOnline } from '@/lib/network';
 
+type AuthStep = 'phone' | 'email' | 'otp';
+type LoginMode = 'phone' | 'email';
+
 export function AuthView() {
   const { toast } = useToast();
-  const { loginWithPhone, isLoading } = useAuth();
+  const { sendPhoneOTP, sendEmailOTP, verifyPhoneOTP, verifyEmailOTP, isLoading } = useAuth();
   const { language, t } = useLanguage();
 
+  const [loginMode, setLoginMode] = useState<LoginMode>('phone');
+  const [step, setStep] = useState<AuthStep>('phone');
   const [countryIso2, setCountryIso2] = useState<string>('CN');
   const [phone, setPhone] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [otp, setOtp] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+  const [otpCountdown, setOtpCountdown] = useState(0);
+  const [phoneCountryCode, setPhoneCountryCode] = useState<string>('');
 
   useEffect(() => {
     // Default country based on device/browser locale. This is a one-time best-effort.
     const iso2 = getDefaultPhoneCountryIso2(typeof navigator !== 'undefined' ? navigator.language : null);
     setCountryIso2(iso2);
   }, []);
+
+  // OTP countdown timer
+  useEffect(() => {
+    if (otpCountdown <= 0) return;
+    const timer = setTimeout(() => setOtpCountdown(otpCountdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [otpCountdown]);
 
   const selectedCountry = useMemo(() => {
     return getPhoneCountryByIso2(countryIso2) ?? PHONE_COUNTRIES[0];
@@ -55,11 +71,15 @@ export function AuthView() {
     return t(validationError.key, validationError.params);
   }, [t, validationError]);
 
-  const canSubmit = useMemo(() => {
+  const canSubmitPhone = useMemo(() => {
     return !validationError && !submitting && !isLoading;
   }, [validationError, submitting, isLoading]);
 
-  const onLogin = async () => {
+  const canSubmitOtp = useMemo(() => {
+    return otp.trim().length === 6 && !submitting;
+  }, [otp, submitting]);
+
+  const onSendPhoneOTP = async () => {
     if (!isOnline()) {
       setOfflineDialogOpen(true);
       return;
@@ -67,12 +87,23 @@ export function AuthView() {
 
     try {
       setSubmitting(true);
-      await loginWithPhone({ phone: nationalDigits, phoneCountryCode: selectedCountry.dialCode });
-      toast({ title: t('auth.toastSuccessTitle'), description: t('auth.toastSuccessDesc') });
+      const result = await sendPhoneOTP({
+        phone: nationalDigits,
+        phoneCountryCode: selectedCountry.dialCode,
+      });
+
+      if (result.success) {
+        toast({ title: t('auth.otpSent'), description: t('auth.otpSentDesc') });
+        setPhoneCountryCode(selectedCountry.dialCode);
+        setStep('otp');
+        setOtpCountdown(60); // 60 second countdown
+      } else {
+        throw new Error(result.message);
+      }
     } catch (e: unknown) {
       toast({
         title: t('auth.toastErrorTitle'),
-        description: t('auth.toastErrorDesc'),
+        description: e instanceof Error ? e.message : String(e),
         variant: 'destructive',
       });
     } finally {
@@ -80,11 +111,80 @@ export function AuthView() {
     }
   };
 
-  const countryLabel = (iso2: string): string => {
-    const c = getPhoneCountryByIso2(iso2);
-    if (!c) return iso2;
-    const name = language === 'zh' ? c.nameZh : c.nameEn;
-    return `${name} (${c.dialCode})`;
+  const onSendEmailOTP = async () => {
+    if (!isOnline()) {
+      setOfflineDialogOpen(true);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const result = await sendEmailOTP({
+        email: email.trim(),
+      });
+
+      if (result.success) {
+        toast({ title: t('auth.otpSent'), description: 'OTP sent to your email' });
+        setStep('otp');
+        setOtpCountdown(60); // 60 second countdown
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (e: unknown) {
+      toast({
+        title: t('auth.toastErrorTitle'),
+        description: e instanceof Error ? e.message : String(e),
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onVerifyOTP = async () => {
+    if (!isOnline()) {
+      setOfflineDialogOpen(true);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      if (loginMode === 'phone') {
+        await verifyPhoneOTP({
+          phone: nationalDigits,
+          otp: otp.trim(),
+          phoneCountryCode: phoneCountryCode,
+        });
+      } else {
+        await verifyEmailOTP({
+          email: email.trim(),
+          otp: otp.trim(),
+        });
+      }
+      toast({ title: t('auth.toastSuccessTitle'), description: t('auth.toastSuccessDesc') });
+    } catch (e: unknown) {
+      toast({
+        title: t('auth.toastErrorTitle'),
+        description: e instanceof Error ? e.message : t('auth.toastErrorDesc'),
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onBackToInput = () => {
+    setStep(loginMode === 'phone' ? 'phone' : 'email');
+    setOtp('');
+    setOtpCountdown(0);
+  };
+
+  const onResendOTP = async () => {
+    if (loginMode === 'phone') {
+      await onSendPhoneOTP();
+    } else {
+      await onSendEmailOTP();
+    }
   };
 
   return (
@@ -95,52 +195,187 @@ export function AuthView() {
 
       <main className="relative z-10 container mx-auto px-4 py-6 max-w-md h-full flex items-center justify-center">
         <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card w-full space-y-6 max-h-[calc(100dvh-6rem)] overflow-auto">
-          <div className="text-center space-y-2">
-            <h1 className="font-heading text-3xl tracking-tight uppercase">
-              <span className="text-foreground">{t('auth.title')}</span>
-            </h1>
-            <p className="text-sm text-muted-foreground">{t('auth.subtitle')}</p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="country">{t('auth.country')}</Label>
-              <Select value={countryIso2} onValueChange={setCountryIso2}>
-                <SelectTrigger id="country">
-                  <SelectValue placeholder={t('auth.countryPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {PHONE_COUNTRIES.map((c) => (
-                    <SelectItem key={c.iso2} value={c.iso2}>
-                      {countryLabel(c.iso2)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="phone">{t('auth.phone')}</Label>
-              <div className="flex gap-2">
-                <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
-                  {selectedCountry?.dialCode}
-                </div>
-                <Input
-                  id="phone"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={selectedCountry?.exampleNational ?? t('auth.phonePlaceholder')}
-                />
+          {step === 'phone' || step === 'email' ? (
+            <>
+              <div className="text-center space-y-2">
+                <h1 className="font-heading text-3xl tracking-tight uppercase">
+                  <span className="text-foreground">{t('auth.title')}</span>
+                </h1>
+                <p className="text-sm text-muted-foreground">{t('auth.subtitle')}</p>
               </div>
-              {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}
-            </div>
 
-            <Button type="button" variant="hero" className="w-full h-12 font-heading" onClick={onLogin} disabled={!canSubmit}>
-              {submitting ? t('auth.signingIn') : t('auth.continue')}
-            </Button>
-          </div>
+              {/* Login Mode Toggle */}
+              <div className="flex gap-2 p-1 bg-secondary/40 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('phone');
+                    setStep('phone');
+                  }}
+                  className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                    loginMode === 'phone'
+                      ? 'bg-background shadow-sm text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {t('auth.phone')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('email');
+                    setStep('email');
+                  }}
+                  className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                    loginMode === 'email'
+                      ? 'bg-background shadow-sm text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Email (Test)
+                </button>
+              </div>
+
+              {loginMode === 'phone' ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="country">{t('auth.country')}</Label>
+                    <Select value={countryIso2} onValueChange={setCountryIso2}>
+                      <SelectTrigger id="country">
+                        <SelectValue placeholder={t('auth.countryPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PHONE_COUNTRIES.map((c) => (
+                          <SelectItem key={c.iso2} value={c.iso2}>
+                            {countryLabel(c.iso2)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">{t('auth.phone')}</Label>
+                    <div className="flex gap-2">
+                      <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
+                        {selectedCountry?.dialCode}
+                      </div>
+                      <Input
+                        id="phone"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder={selectedCountry?.exampleNational ?? t('auth.phonePlaceholder')}
+                      />
+                    </div>
+                    {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="hero"
+                    className="w-full h-12 font-heading"
+                    onClick={onSendPhoneOTP}
+                    disabled={!canSubmitPhone}
+                  >
+                    {submitting ? t('auth.sending') : t('auth.continue')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="your@email.com"
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="hero"
+                    className="w-full h-12 font-heading"
+                    onClick={onSendEmailOTP}
+                    disabled={!email.includes('@') || submitting}
+                  >
+                    {submitting ? t('auth.sending') : t('auth.continue')}
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : step === 'otp' ? (
+            <>
+              <div className="text-center space-y-2">
+                <h1 className="font-heading text-3xl tracking-tight uppercase">
+                  <span className="text-foreground">{t('auth.otpTitle')}</span>
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {loginMode === 'phone' 
+                    ? t('auth.otpSubtitle', { phone: `${selectedCountry?.dialCode}${nationalDigits}` })
+                    : `OTP sent to ${email}`
+                  }
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="otp">{t('auth.otp')}</Label>
+                  <Input
+                    id="otp"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                    placeholder={t('auth.otpPlaceholder')}
+                    className="text-center text-2xl tracking-widest font-mono"
+                  />
+                  <p className="text-xs text-muted-foreground text-center">
+                    {t('auth.otpExpiry', { seconds: 600 })}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="hero"
+                  className="w-full h-12 font-heading"
+                  onClick={onVerifyOTP}
+                  disabled={!canSubmitOtp}
+                >
+                  {submitting ? t('auth.verifying') : t('auth.verifyOtp')}
+                </Button>
+
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-10"
+                    onClick={onBackToInput}
+                    disabled={submitting}
+                  >
+                    {t('auth.back')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-10"
+                    onClick={onResendOTP}
+                    disabled={submitting || otpCountdown > 0}
+                  >
+                    {otpCountdown > 0
+                      ? t('auth.resendIn', { seconds: otpCountdown })
+                      : t('auth.resend')}
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : null}
         </div>
       </main>
 
@@ -148,3 +383,10 @@ export function AuthView() {
     </div>
   );
 }
+
+const countryLabel = (iso2: string, language?: 'en' | 'zh'): string => {
+  const c = getPhoneCountryByIso2(iso2);
+  if (!c) return iso2;
+  const name = language === 'zh' ? c.nameZh : c.nameEn;
+  return `${name} (${c.dialCode})`;
+};

@@ -10,7 +10,8 @@
 
 import { UserProfile, TrainingPlan, Workout, TrainingPlanConfig } from '@/types';
 import { addDays, startOfDay } from 'date-fns';
-import { calculateErgPaces, calculateTrainingPaces } from '@/lib/workouts/workoutCommon';
+import { calculateErgPaces, calculateTrainingPaces, getRunningFitnessMultiplier } from '@/lib/workouts/workoutCommon';
+import { generationParams } from '@/lib/workouts/generationParams';
 
 // Import shared workout builders (same as custom workouts use)
 import { 
@@ -28,13 +29,6 @@ import {
   buildSimpleRestBlock,
 } from '@/lib/workouts/specialWorkouts';
 
-// Import plan configuration
-import { 
-  BASE_DURATIONS, 
-  FITNESS_MULTIPLIERS, 
-  PRO_CATEGORY_MULTIPLIER,
-  RUN_TYPE_MULTIPLIERS,
-} from './config/durations';
 import { getFitnessLevel, getHyroxPB } from './config/fitnessLevels';
 
 // Import schedule
@@ -78,19 +72,20 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   // Calculate paces from PBs
   const trainingPaces = profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null;
   const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
+  const runFitnessMultiplier = getRunningFitnessMultiplier(profile.runningPBs);
   
   // Determine fitness level
   const hyroxPB = getHyroxPB(config.category, profile.hyroxOpenPB, profile.hyroxProPB);
   const fitnessLevel = getFitnessLevel(hyroxPB);
   
   // Calculate fitness multiplier
-  let fitnessMultiplier = FITNESS_MULTIPLIERS[fitnessLevel] || 0.9;
+  let fitnessMultiplier = generationParams.planFitnessMultipliers[fitnessLevel as keyof typeof generationParams.planFitnessMultipliers] || 0.9;
   if (config.category === 'pro') {
-    fitnessMultiplier *= PRO_CATEGORY_MULTIPLIER;
+    fitnessMultiplier *= generationParams.planDurationMultipliers.proCategoryBonus;
   }
 
   // Get base durations for this availability
-  const durations = BASE_DURATIONS[config.weeklyAvailability];
+  const durations = generationParams.planBaseDurations[config.weeklyAvailability];
 
   // Generate each week
   for (let week = 1; week <= weeksToGenerate; week++) {
@@ -151,6 +146,7 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         ergPaces,
         fitnessLevel,
         fitnessMultiplier,
+        runFitnessMultiplier,
         weekMultiplier,
         weekPhase,
         durations,
@@ -194,6 +190,7 @@ interface WorkoutDayContext {
   ergPaces: ReturnType<typeof calculateErgPaces>;
   fitnessLevel: string;
   fitnessMultiplier: number;
+  runFitnessMultiplier: number;
   weekMultiplier: number;
   weekPhase: 'base' | 'build' | 'peak';
   durations: { run: number; strength: number; hyrox: number };
@@ -218,6 +215,7 @@ function buildWorkoutForDay(ctx: WorkoutDayContext): Workout {
     ergPaces,
     fitnessLevel,
     fitnessMultiplier,
+    runFitnessMultiplier,
     weekMultiplier,
     weekPhase,
     durations,
@@ -288,6 +286,7 @@ function buildWorkoutForDay(ctx: WorkoutDayContext): Workout {
     ergPaces,
     fitnessLevel,
     fitnessMultiplier,
+    runFitnessMultiplier,
     weekMultiplier,
     weekPhase,
     durations,
@@ -309,6 +308,7 @@ function buildScheduledWorkout(
     ergPaces: ReturnType<typeof calculateErgPaces>;
     fitnessLevel: string;
     fitnessMultiplier: number;
+    runFitnessMultiplier: number;
     weekMultiplier: number;
     weekPhase: 'base' | 'build' | 'peak';
     durations: { run: number; strength: number; hyrox: number };
@@ -324,6 +324,7 @@ function buildScheduledWorkout(
     ergPaces,
     fitnessLevel,
     fitnessMultiplier,
+    runFitnessMultiplier,
     weekMultiplier,
     weekPhase,
     durations,
@@ -365,8 +366,10 @@ function buildScheduledWorkout(
   // RUNNING WORKOUTS - Use shared generators
   if (['easy', 'aerobic', 'tempo', 'long', 'fartlek'].includes(workoutType)) {
     const runType = workoutType as 'easy' | 'aerobic' | 'tempo' | 'long' | 'fartlek';
-    const typeMultiplier = RUN_TYPE_MULTIPLIERS[runType] || 1.0;
-    const runDuration = Math.round(durations.run * typeMultiplier * weekMultiplier * fitnessMultiplier);
+    const typeMultiplier = generationParams.runTypeMultipliers[runType] || 1.0;
+    const runDuration = Math.round(
+      durations.run * typeMultiplier * weekMultiplier * fitnessMultiplier * runFitnessMultiplier
+    );
     const runData = buildRunWorkout(runType, runDuration, trainingPaces, fitnessLevel);
     
     return {
@@ -429,7 +432,11 @@ function buildScheduledWorkout(
       strengthDuration, 
       fitnessLevel, 
       profile.gender, 
-      config.category
+      config.category,
+      {
+        height: profile.height,
+        weight: profile.weight,
+      }
     );
     
     return {

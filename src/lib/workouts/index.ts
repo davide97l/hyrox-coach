@@ -16,9 +16,6 @@ export * from './generators';
 // Builders
 export * from './builders';
 
-// Rules
-export * from './rules';
-
 // Utils
 export { getRandomElement, shuffleArray } from './utils/random';
 export { estimateWorkoutDuration } from './utils/durationCalculator';

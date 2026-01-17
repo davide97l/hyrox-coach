@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getGymWeights, GymWeights } from '../../workoutCommon';
+import { getGymWeights, GymWeights, StrengthAnthropometrics, getScaledStrengthReps } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
@@ -37,10 +37,11 @@ function applyWeights(template: string, weights: GymWeights): string {
 export function generateFullBodyStrength(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  fitnessLevel: string
+  fitnessLevel: string,
+  anthropometrics?: StrengthAnthropometrics
 ): FullBodyResult {
   const config = FULL_BODY_CONFIG;
-  const weights = getGymWeights(gender, fitnessLevel);
+  const weights = getGymWeights(gender, fitnessLevel, anthropometrics);
   
   // Get values from config
   const sets = config.setsByIntensity[intensity];
@@ -63,12 +64,13 @@ export function generateFullBodyStrength(
     const rest = exercise.type === 'compound' ? compoundRest : accessoryRest;
     const stepId = exercise.id;
     const description = applyWeights(exercise.descriptionTemplate, weights);
+    const scaledReps = getScaledStrengthReps(stepId, exercise.reps, fitnessLevel);
     
     // Add exercise step
     exerciseSteps.push(
       buildStep(stepId, {
         sets,
-        reps: exercise.reps,
+        reps: scaledReps,
         intensity: 'hard',
         restLabel: rest,
         description,

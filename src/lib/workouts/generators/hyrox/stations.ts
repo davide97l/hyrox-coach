@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { applyHyroxWeights, getHyroxStationWeight, getHyroxWeights } from '../../workoutCommon';
+import { applyHyroxWeights, getErgPaceForStep, getHyroxStationWeight, getHyroxWeights, ErgPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
 import { formatTime } from '../../../formatters';
@@ -38,7 +38,8 @@ const STATION_STEP_IDS: Record<string, StepId> = {
 export function generateHyroxStations(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  category: HyroxCategory
+  category: HyroxCategory,
+  ergPaces?: ErgPaces | null
 ): HyroxStationsResult {
   const config = HYROX_STATIONS_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -62,6 +63,7 @@ export function generateHyroxStations(
         distanceLabel: station.distance,
         intensity: 'hard',
         restLabel: rest,
+        pace: getErgPaceForStep(stepId, ergPaces ?? null, intensity),
         description: applyHyroxWeights(station.description, weights),
         weight: getHyroxStationWeight(stepId, weights),
       })

@@ -23,6 +23,8 @@ export interface TempoRunResult {
 interface TempoRunOptions {
   /** Override duration instead of using intensity-based config */
   durationOverride?: number;
+  /** Scale main set duration based on running fitness */
+  durationMultiplier?: number;
 }
 
 export function generateTempoRun(
@@ -48,7 +50,8 @@ export function generateTempoRun(
     easyTime = Math.round((mainTime - tempoTime) / 2);
   } else {
     // Use config-based duration
-    tempoTime = config.durationByIntensity[intensity];
+    const multiplier = options?.durationMultiplier ?? 1;
+    tempoTime = Math.round(config.durationByIntensity[intensity] * multiplier);
     warmupTime = config.base.warmup;
     cooldownTime = config.base.cooldown;
     easyTime = config.base.easyBuffer;

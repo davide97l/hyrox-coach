@@ -4,6 +4,8 @@
  * Utilities for determining week focus and notes.
  */
 
+import { generationParams } from '@/lib/workouts/generationParams';
+
 /**
  * Get the training focus for a given week
  * Based on periodization phases
@@ -63,7 +65,8 @@ export function isTaperWeek(week: number, totalWeeks: number): boolean {
  * - Normal weeks: Progressive 2% increase per week
  */
 export function getWeekMultiplier(week: number, totalWeeks: number): number {
-  if (isRecoveryWeek(week)) return 0.65;
-  if (isTaperWeek(week, totalWeeks)) return 0.7;
-  return 1 + (week * 0.02);
+  const { recoveryWeek, taperWeek, weeklyProgression } = generationParams.planDurationMultipliers;
+  if (isRecoveryWeek(week)) return recoveryWeek;
+  if (isTaperWeek(week, totalWeeks)) return taperWeek;
+  return 1 + (week * weeklyProgression);
 }

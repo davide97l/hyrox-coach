@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getGymWeights, getHyroxWeights, GymWeights, HyroxWeights } from '../../workoutCommon';
+import { getGymWeights, getHyroxWeights, GymWeights, HyroxWeights, StrengthAnthropometrics, getScaledStrengthReps } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
@@ -77,10 +77,11 @@ export function generateLowerStrength(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
   fitnessLevel: string,
-  category: HyroxCategory
+  category: HyroxCategory,
+  anthropometrics?: StrengthAnthropometrics
 ): LowerStrengthResult {
   const config = LOWER_STRENGTH_CONFIG;
-  const gymWeights = getGymWeights(gender, fitnessLevel);
+  const gymWeights = getGymWeights(gender, fitnessLevel, anthropometrics);
   const hyroxWeights = getHyroxWeights(gender, category);
   
   // Get base sets from config
@@ -98,6 +99,7 @@ export function generateLowerStrength(
     const weightValue = getWeightValue(exercise, gymWeights, hyroxWeights);
     const stepId = exercise.id;
     const description = applyWeights(exercise.descriptionTemplate, exercise, gymWeights, hyroxWeights);
+    const scaledReps = getScaledStrengthReps(stepId, exercise.reps, fitnessLevel);
     
     // For duration-based exercises (like plank), don't use sets
     if (exercise.duration) {
@@ -121,7 +123,7 @@ export function generateLowerStrength(
       exerciseSteps.push(
         buildStep(stepId, {
           sets: exerciseSets,
-          reps: exercise.reps,
+          reps: scaledReps,
           intensity: stepIntensity,
           restLabel: rest,
           description,

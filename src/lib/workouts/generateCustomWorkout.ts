@@ -12,7 +12,8 @@
  */
 
 import { UserProfile, Workout, WorkoutBlock, HyroxCategory, GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams } from '@/types';
-import { calculateTrainingPaces, TrainingPaces } from './workoutCommon';
+import { calculateErgPaces, calculateTrainingPaces, getRunningFitnessMultiplier, TrainingPaces } from './workoutCommon';
+import { getFitnessLevel, getHyroxPB } from '@/lib/plans/config/fitnessLevels';
 
 // Import all generators
 import { generateEasyRun } from './generators/run/easyRun';
@@ -61,9 +62,13 @@ type WorkoutGenerator = (context: GeneratorContext) => GeneratorResult;
 interface GeneratorContext {
   intensity: WorkoutIntensity;
   paces: TrainingPaces | null;
+  ergPaces: ReturnType<typeof calculateErgPaces>;
   gender: 'male' | 'female';
   category: HyroxCategory;
   fitnessLevel: string;
+  runDurationMultiplier: number;
+  height?: number;
+  weight?: number;
 }
 
 /**
@@ -83,32 +88,32 @@ const WORKOUT_GENERATORS: Record<GeneratedWorkoutType, WorkoutConfig> = {
   'easy-run': {
     title: 'Easy Recovery Run',
     workoutType: 'run',
-    generator: (ctx) => generateEasyRun(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateEasyRun(ctx.intensity, ctx.paces, { durationMultiplier: ctx.runDurationMultiplier }),
   },
   'aerobic-run': {
     title: 'Aerobic Base Run',
     workoutType: 'run',
-    generator: (ctx) => generateAerobicRun(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateAerobicRun(ctx.intensity, ctx.paces, { durationMultiplier: ctx.runDurationMultiplier }),
   },
   'long-run': {
     title: 'Long Run',
     workoutType: 'run',
-    generator: (ctx) => generateLongRun(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateLongRun(ctx.intensity, ctx.paces, { durationMultiplier: ctx.runDurationMultiplier }),
   },
   'tempo': {
     title: 'Tempo Run',
     workoutType: 'run',
-    generator: (ctx) => generateTempoRun(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateTempoRun(ctx.intensity, ctx.paces, { durationMultiplier: ctx.runDurationMultiplier }),
   },
   'fartlek': {
     title: 'Fartlek (Speed Play)',
     workoutType: 'run',
-    generator: (ctx) => generateFartlek(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateFartlek(ctx.intensity, ctx.paces, { durationMultiplier: ctx.runDurationMultiplier }),
   },
   'intervals': {
     title: 'Track Intervals',
     workoutType: 'run',
-    generator: (ctx) => generateIntervals(ctx.intensity, ctx.paces),
+    generator: (ctx) => generateIntervals(ctx.intensity, ctx.paces, { fitnessLevel: ctx.fitnessLevel }),
   },
   'hyrox-functional': {
     title: 'Hyrox Functional Strength',
@@ -118,54 +123,51 @@ const WORKOUT_GENERATORS: Record<GeneratedWorkoutType, WorkoutConfig> = {
   'hyrox-stations': {
     title: 'Station Technique & Pacing',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxStations(ctx.intensity, ctx.gender, ctx.category),
+    generator: (ctx) => generateHyroxStations(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces),
   },
   'hyrox-endurance': {
     title: 'Hyrox Endurance Mix',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category, ctx.paces),
+    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category, ctx.paces, ctx.ergPaces),
   },
   'hyrox-circuit': {
     title: 'Hyrox Circuit Training',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxCircuit(ctx.intensity, ctx.gender, ctx.category),
+    generator: (ctx) => generateHyroxCircuit(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces),
   },
   'upper-strength': {
     title: 'Upper Body Strength',
     workoutType: 'strength',
-    generator: (ctx) => generateUpperStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel),
+    generator: (ctx) => generateUpperStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel, {
+      height: ctx.height,
+      weight: ctx.weight,
+    }),
   },
   'lower-strength': {
     title: 'Lower Body Power',
     workoutType: 'strength',
-    generator: (ctx) => generateLowerStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel, ctx.category),
+    generator: (ctx) => generateLowerStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel, ctx.category, {
+      height: ctx.height,
+      weight: ctx.weight,
+    }),
   },
   'full-body-strength': {
     title: 'Full Body Strength',
     workoutType: 'strength',
-    generator: (ctx) => generateFullBodyStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel),
+    generator: (ctx) => generateFullBodyStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel, {
+      height: ctx.height,
+      weight: ctx.weight,
+    }),
   },
   'power-strength': {
     title: 'Explosive Power',
     workoutType: 'strength',
-    generator: (ctx) => generatePowerStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel),
+    generator: (ctx) => generatePowerStrength(ctx.intensity, ctx.gender, ctx.fitnessLevel, {
+      height: ctx.height,
+      weight: ctx.weight,
+    }),
   },
 };
-
-/**
- * Determine fitness level from Hyrox PB
- * - Advanced: <60 min (3600s)
- * - Intermediate: 60-75 min (3600-4500s)
- * - Beginner: >75 min (4500s)
- */
-function determineFitnessLevel(profile: UserProfile): string {
-  const pb = profile.hyroxOpenPB || profile.hyroxProPB;
-  
-  if (!pb) return 'intermediate';
-  if (pb < 3600) return 'advanced';
-  if (pb < 4500) return 'intermediate';
-  return 'beginner';
-}
 
 /**
  * Generate unique workout ID
@@ -186,12 +188,18 @@ export function generateCustomWorkout(
   const { type, intensity } = params;
   
   // Build context for generators
+  const ergPaces = profile.stationTimes ? calculateErgPaces(profile.stationTimes) : null;
+  const hyroxPB = getHyroxPB(category, profile.hyroxOpenPB, profile.hyroxProPB);
   const context: GeneratorContext = {
     intensity,
     paces: profile.runningPBs ? calculateTrainingPaces(profile.runningPBs) : null,
+    ergPaces,
     gender: profile.gender,
     category,
-    fitnessLevel: determineFitnessLevel(profile),
+    fitnessLevel: getFitnessLevel(hyroxPB),
+    runDurationMultiplier: getRunningFitnessMultiplier(profile.runningPBs),
+    height: profile.height,
+    weight: profile.weight,
   };
   
   // Get workout config

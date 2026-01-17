@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getGymWeights, GymWeights } from '../../workoutCommon';
+import { getGymWeights, GymWeights, StrengthAnthropometrics, getScaledStrengthReps } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
@@ -54,10 +54,11 @@ function getRestForTier(
 export function generateUpperStrength(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  fitnessLevel: string
+  fitnessLevel: string,
+  anthropometrics?: StrengthAnthropometrics
 ): UpperStrengthResult {
   const config = UPPER_STRENGTH_CONFIG;
-  const weights = getGymWeights(gender, fitnessLevel);
+  const weights = getGymWeights(gender, fitnessLevel, anthropometrics);
   
   // Get base sets from config
   const baseSets = config.setsByIntensity[intensity];
@@ -82,12 +83,13 @@ export function generateUpperStrength(
     const stepId = exercise.id;
     const appliedDescription = applyWeight(exercise.descriptionTemplate, exercise.weightKey, weights);
     const weightValue = exercise.weightKey ? weights[exercise.weightKey as keyof GymWeights] : undefined;
+    const scaledReps = getScaledStrengthReps(stepId, exercise.reps, fitnessLevel);
 
     // Add exercise step
     exerciseSteps.push(
       buildStep(stepId, {
         sets: exerciseSets,
-        reps: exercise.reps,
+        reps: scaledReps,
         intensity: stepIntensity,
         restLabel: rest,
         description: appliedDescription,

@@ -5,23 +5,9 @@
  * Used to scale workout volume and intensity appropriately.
  */
 
-export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite';
+import { generationParams } from '@/lib/workouts/generationParams';
 
-/**
- * PB thresholds in minutes for fitness level classification
- * 
- * Based on typical Hyrox finishing times:
- *   - Elite: <65 min (top competitors)
- *   - Advanced: 65-75 min (experienced athletes)
- *   - Intermediate: 75-100 min (most participants)
- *   - Beginner: >100 min (new to Hyrox)
- */
-export const FITNESS_THRESHOLDS = {
-  elite: 65,        // Under 65 minutes
-  advanced: 75,     // Under 75 minutes
-  beginner: 100,    // Over 100 minutes
-  // Everything else = intermediate
-};
+export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite';
 
 /**
  * Determine fitness level from Hyrox PB time
@@ -30,10 +16,11 @@ export function getFitnessLevel(hyroxPBSeconds: number | undefined): FitnessLeve
   if (!hyroxPBSeconds) return 'intermediate';
   
   const pbMinutes = hyroxPBSeconds / 60;
+  const thresholds = generationParams.hyroxFitnessThresholds;
   
-  if (pbMinutes < FITNESS_THRESHOLDS.elite) return 'elite';
-  if (pbMinutes < FITNESS_THRESHOLDS.advanced) return 'advanced';
-  if (pbMinutes > FITNESS_THRESHOLDS.beginner) return 'beginner';
+  if (pbMinutes < thresholds.eliteMinutes) return 'elite';
+  if (pbMinutes < thresholds.advancedMinutes) return 'advanced';
+  if (pbMinutes > thresholds.beginnerMinutes) return 'beginner';
   
   return 'intermediate';
 }

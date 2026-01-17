@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { getGymWeights, GymWeights } from '../../workoutCommon';
+import { getGymWeights, GymWeights, StrengthAnthropometrics, getScaledStrengthReps } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { strengthWarmup } from '../../builders/warmup';
 import { strengthCooldown } from '../../builders/cooldown';
@@ -47,10 +47,11 @@ function getWeightValue(stepId: string, weights: GymWeights): string | undefined
 export function generatePowerStrength(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  fitnessLevel: string
+  fitnessLevel: string,
+  anthropometrics?: StrengthAnthropometrics
 ): PowerResult {
   const config = POWER_CONFIG;
-  const weights = getGymWeights(gender, fitnessLevel);
+  const weights = getGymWeights(gender, fitnessLevel, anthropometrics);
   
   // Get values from config
   const sets = config.setsByIntensity[intensity];
@@ -67,11 +68,12 @@ export function generatePowerStrength(
     const stepId = exercise.id;
     const description = applyWeights(exercise.descriptionTemplate, weights);
     const weightValue = getWeightValue(stepId, weights);
+    const scaledReps = getScaledStrengthReps(stepId, exercise.reps, fitnessLevel);
 
     exerciseSteps.push(
       buildStep(stepId, {
         sets,
-        reps: exercise.reps,
+        reps: scaledReps,
         intensity: 'max',
         restLabel: rest,
         description,

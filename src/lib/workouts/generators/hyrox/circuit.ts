@@ -7,7 +7,7 @@
 
 import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { applyHyroxWeights, getHyroxStationWeight, getHyroxWeights } from '../../workoutCommon';
+import { applyHyroxWeights, getErgPaceForStep, getHyroxStationWeight, getHyroxWeights, ErgPaces } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
 import { hyroxWarmup } from '../../builders/warmup';
 import { hyroxCooldown } from '../../builders/cooldown';
@@ -23,7 +23,8 @@ export interface HyroxCircuitResult {
 export function generateHyroxCircuit(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  category: HyroxCategory
+  category: HyroxCategory,
+  ergPaces?: ErgPaces | null
 ): HyroxCircuitResult {
   const config = HYROX_CIRCUIT_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -38,6 +39,7 @@ export function generateHyroxCircuit(
       distanceLabel: exercise.distance,
       reps: exercise.reps,
       intensity: 'hard',
+      pace: getErgPaceForStep(exercise.id, ergPaces ?? null, intensity),
       description: applyHyroxWeights(exercise.descriptionTemplate, weights),
       weight: getHyroxStationWeight(exercise.id, weights),
     });

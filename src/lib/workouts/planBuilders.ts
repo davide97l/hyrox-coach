@@ -258,19 +258,19 @@ export function buildHyroxWorkout(
   
   switch (type) {
     case 'circuit':
-      result = generateHyroxCircuit(intensity, gender, category);
+      result = generateHyroxCircuit(intensity, gender, category, ergPaces);
       break;
     case 'stations':
-      result = generateHyroxStations(intensity, gender, category);
+      result = generateHyroxStations(intensity, gender, category, ergPaces);
       break;
     case 'race-prep':
       result = generateHyroxFunctional('high', gender, category);
       break;
     case 'endurance-mix':
-      result = generateHyroxEnduranceMix(intensity, gender, category, trainingPaces);
+      result = generateHyroxEnduranceMix(intensity, gender, category, trainingPaces, ergPaces);
       break;
     case 'simulation':
-      result = generateHyroxCircuit('max', gender, category);
+      result = generateHyroxCircuit('max', gender, category, ergPaces);
       break;
     default:
       result = generateHyroxFunctional(intensity, gender, category);
@@ -303,7 +303,8 @@ export function buildStrengthWorkout(
   duration: number,
   fitnessLevel: string,
   gender: 'male' | 'female',
-  category: HyroxCategory
+  category: HyroxCategory,
+  anthropometrics?: { height?: number; weight?: number }
 ): WorkoutResult {
   const intensity = durationToStrengthIntensity(duration, focus);
   
@@ -311,23 +312,23 @@ export function buildStrengthWorkout(
   
   switch (focus) {
     case 'upper':
-      result = generateUpperStrength(intensity, gender, fitnessLevel);
+      result = generateUpperStrength(intensity, gender, fitnessLevel, anthropometrics);
       break;
     case 'lower':
-      result = generateLowerStrength(intensity, gender, fitnessLevel, category);
+      result = generateLowerStrength(intensity, gender, fitnessLevel, category, anthropometrics);
       break;
     case 'full':
-      result = generateFullBodyStrength(intensity, gender, fitnessLevel);
+      result = generateFullBodyStrength(intensity, gender, fitnessLevel, anthropometrics);
       break;
     case 'power':
-      result = generatePowerStrength(intensity, gender, fitnessLevel);
+      result = generatePowerStrength(intensity, gender, fitnessLevel, anthropometrics);
       break;
     case 'hyrox-functional':
       // Hyrox functional: use lower (carries, lunges focus)
-      result = generateLowerStrength(intensity, gender, fitnessLevel, category);
+      result = generateLowerStrength(intensity, gender, fitnessLevel, category, anthropometrics);
       break;
     default:
-      result = generateUpperStrength(intensity, gender, fitnessLevel);
+      result = generateUpperStrength(intensity, gender, fitnessLevel, anthropometrics);
   }
   
   return {

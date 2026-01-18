@@ -249,14 +249,14 @@ function buildWorkoutForDay(ctx: WorkoutDayContext): Workout {
 
   // Day before race (Friday)
   if (isDayBeforeRace) {
-    const taperData = buildTaperWorkout('rest-before-race', trainingPaces);
+    const taperData = buildTaperWorkout('easy-taper', trainingPaces);
     return {
       id: workoutId,
       day,
       date: workoutDate,
-      type: 'rest',
+      type: 'run',
       title: taperData.title,
-      duration: 0,
+      duration: 35,
       description: taperData.description,
       intensity: 'low',
       blocks: taperData.blocks,

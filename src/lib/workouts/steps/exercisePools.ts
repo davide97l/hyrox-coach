@@ -227,7 +227,7 @@ export const POWER_STRENGTH_EXERCISES: PowerExerciseDefinition[] = [
   {
     id: 'medicine-ball-slams',
     reps: getStrengthReps('medicine-ball-slams'),
-    descriptionTemplate: '15-20kg ball - Explosive throw, full body engagement',
+    descriptionTemplate: '6-10kg ball - Explosive throw, full body engagement',
   },
   {
     id: 'broad-jumps',

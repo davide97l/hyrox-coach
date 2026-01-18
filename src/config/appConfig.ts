@@ -14,9 +14,20 @@ export const DEFAULT_PHONE_COUNTRY_ISO2 = 'CN';
 export const HIDE_EMAIL_LOGIN = false;
 
 // RevenueCat
-// Prefer setting this via `VITE_REVENUECAT_API_KEY` in `.env` for production builds.
-export const REVENUECAT_API_KEY =
-	import.meta.env.VITE_REVENUECAT_API_KEY || 'appl_BFnKZkwSbODVQnWRnwGqkbdTkUV';
+// RevenueCat API key must be provided via `VITE_REVENUECAT_API_KEY` in `.env`
+// Do NOT hardcode production keys here. In dev, `VITE_DEBUG_MODE=true` allows
+// running without the key (features disabled) and prints a warning.
+export const REVENUECAT_API_KEY = import.meta.env.VITE_REVENUECAT_API_KEY as string | undefined;
+
+if (!REVENUECAT_API_KEY) {
+	const debug = import.meta.env.VITE_DEBUG_MODE === 'true';
+	if (debug) {
+		// eslint-disable-next-line no-console
+		console.warn('VITE_REVENUECAT_API_KEY not set — RevenueCat features disabled in debug mode.');
+	} else {
+		throw new Error('Missing required environment variable VITE_REVENUECAT_API_KEY');
+	}
+}
 
 // Must match the Entitlement identifier configured in the RevenueCat dashboard.
 export const REVENUECAT_ENTITLEMENT_PRO = 'HyXpert PRO';

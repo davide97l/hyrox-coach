@@ -212,7 +212,7 @@ export const generationParams: GenerationParams = {
     // runningBaseMultipliers: adjust base pace derived from PBs.
     // Effect: >1 slows the derived base (more conservative), <1 speeds it up.
     fiveKmFallback: 1.0,
-    tenKmFallback: 1.0,
+    tenKmFallback: 0.95,
     oneKmFallback: 1.15,
   },
   ergPaceMultipliers: {

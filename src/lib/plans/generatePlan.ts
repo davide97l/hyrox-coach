@@ -8,7 +8,7 @@
  * Special workouts (recovery, race day, taper) are unique to plans.
  */
 
-import { UserProfile, TrainingPlan, Workout, TrainingPlanConfig } from '@/types';
+import { UserProfile, TrainingPlan, Workout, TrainingPlanConfig, RunningPBs, HyroxStationTimes } from '@/types';
 import { addDays, startOfDay } from 'date-fns';
 import { calculateErgPaces, calculateTrainingPaces, getRunningFitnessMultiplier } from '@/lib/workouts/workoutCommon';
 import { generationParams } from '@/lib/workouts/generationParams';
@@ -29,7 +29,7 @@ import {
   buildSimpleRestBlock,
 } from '@/lib/workouts/specialWorkouts';
 
-import { getFitnessLevel, getHyroxPB } from './config/fitnessLevels';
+import { getFitnessLevel, getHyroxPB, type FitnessLevel } from './config/fitnessLevels';
 
 // Import schedule
 import { getWeeklyWorkoutSchedule, ScheduleWorkoutType } from './schedules/weeklySchedule';
@@ -188,7 +188,7 @@ interface WorkoutDayContext {
   dayAfterRace: Date;
   trainingPaces: ReturnType<typeof calculateTrainingPaces>;
   ergPaces: ReturnType<typeof calculateErgPaces>;
-  fitnessLevel: string;
+  fitnessLevel: FitnessLevel;
   fitnessMultiplier: number;
   runFitnessMultiplier: number;
   weekMultiplier: number;
@@ -233,13 +233,14 @@ function buildWorkoutForDay(ctx: WorkoutDayContext): Workout {
   // Race day
   if (isRaceDay) {
     const raceData = buildRaceDayWorkout(profile.gender, config.category, trainingPaces, ergPaces);
+    const raceDuration = estimateRaceDayDurationMinutes(profile, config, fitnessLevel);
     return {
       id: workoutId,
       day,
       date: workoutDate,
       type: 'hyrox-specific',
       title: raceData.title,
-      duration: 90,
+      duration: raceDuration,
       description: raceData.description,
       intensity: 'max',
       blocks: raceData.blocks,
@@ -306,7 +307,7 @@ function buildScheduledWorkout(
     workoutDate: Date;
     trainingPaces: ReturnType<typeof calculateTrainingPaces>;
     ergPaces: ReturnType<typeof calculateErgPaces>;
-    fitnessLevel: string;
+    fitnessLevel: FitnessLevel;
     fitnessMultiplier: number;
     runFitnessMultiplier: number;
     weekMultiplier: number;
@@ -464,4 +465,87 @@ function buildScheduledWorkout(
     intensity: 'low',
     blocks: buildSimpleRestBlock(),
   };
+}
+
+function estimateRaceDayDurationMinutes(
+  profile: UserProfile,
+  config: TrainingPlanConfig,
+  fitnessLevel: FitnessLevel
+): number {
+  const hyroxPB = getHyroxPB(config.category, profile.hyroxOpenPB, profile.hyroxProPB);
+  if (hyroxPB) {
+    return Math.round(hyroxPB / 60);
+  }
+
+  const baseSeconds = getRunningBaseSecondsFromPBs(profile.runningPBs);
+  const runPaceSeconds = baseSeconds ?? FALLBACK_RUN_PACE_SECONDS[fitnessLevel];
+  const runSeconds = runPaceSeconds * 8; // 8km run total
+
+  const stationSeconds = estimateStationSeconds(profile.stationTimes, fitnessLevel);
+
+  const transitionSeconds = 6 * 60; // conservative Roxzone + transitions buffer
+  const totalSeconds = runSeconds + stationSeconds + transitionSeconds;
+
+  return Math.max(30, Math.round(totalSeconds / 60));
+}
+
+const FALLBACK_RUN_PACE_SECONDS: Record<FitnessLevel, number> = {
+  beginner: 6 * 60 + 30,
+  intermediate: 5 * 60 + 45,
+  advanced: 5 * 60,
+  elite: 4 * 60 + 30,
+};
+
+const FALLBACK_STATION_SECONDS: Record<FitnessLevel, number> = {
+  beginner: 4 * 60 + 30,
+  intermediate: 3 * 60 + 30,
+  advanced: 3 * 60,
+  elite: 2 * 60 + 30,
+};
+
+function estimateStationSeconds(
+  stationTimes: HyroxStationTimes | undefined,
+  fitnessLevel: FitnessLevel
+): number {
+  const stationKeys: (keyof HyroxStationTimes)[] = [
+    'skiErg',
+    'sledPush',
+    'sledPull',
+    'burpeeBroadJump',
+    'rowing',
+    'farmersCarry',
+    'lunges',
+    'wallBalls',
+  ];
+
+  let providedCount = 0;
+  let providedSeconds = 0;
+
+  if (stationTimes) {
+    for (const key of stationKeys) {
+      const value = stationTimes[key];
+      if (typeof value === 'number' && value > 0) {
+        providedCount += 1;
+        providedSeconds += value;
+      }
+    }
+  }
+
+  const missingCount = stationKeys.length - providedCount;
+  return providedSeconds + missingCount * FALLBACK_STATION_SECONDS[fitnessLevel];
+}
+
+function getRunningBaseSecondsFromPBs(pbs?: RunningPBs): number | null {
+  if (!pbs) return null;
+
+  if (pbs.fiveKm) {
+    return (pbs.fiveKm / 5) * (generationParams.runningBaseMultipliers.fiveKmFallback ?? 1);
+  }
+  if (pbs.tenKm) {
+    return (pbs.tenKm / 10) * (generationParams.runningBaseMultipliers.tenKmFallback ?? 1);
+  }
+  if (pbs.oneKm) {
+    return pbs.oneKm * generationParams.runningBaseMultipliers.oneKmFallback;
+  }
+  return null;
 }

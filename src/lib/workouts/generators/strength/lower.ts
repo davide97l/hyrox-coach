@@ -115,7 +115,7 @@ export function generateLowerStrength(
       // Determine sets (secondary exercises get 1 fewer set)
       const exerciseSets = exercise.tier === 'secondary' 
         ? Math.max(2, baseSets - 1) 
-        : exercise.tier === 'accessory' ? (exercise.name === 'Calf Raises' ? 4 : 3) : baseSets;
+        : exercise.tier === 'accessory' ? (exercise.id === 'calf-raises' ? 4 : 3) : baseSets;
       
       // Determine intensity label
       const stepIntensity = exercise.tier === 'accessory' ? 'moderate' as const : 'hard' as const;

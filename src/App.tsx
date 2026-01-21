@@ -14,8 +14,8 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <LanguageProvider>
-      <RevenueCatProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <RevenueCatProvider>
           <TooltipProvider>
             <Toaster />
             <Sonner />
@@ -26,8 +26,8 @@ const App = () => (
               </Routes>
             </BrowserRouter>
           </TooltipProvider>
-        </AuthProvider>
-      </RevenueCatProvider>
+        </RevenueCatProvider>
+      </AuthProvider>
     </LanguageProvider>
   </QueryClientProvider>
 );

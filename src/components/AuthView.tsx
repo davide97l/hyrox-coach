@@ -25,6 +25,73 @@ import { isOnline } from '@/lib/network';
 
 type AuthStep = 'phone' | 'email' | 'otp';
 type LoginMode = 'phone' | 'email';
+type AuthErrorStage = 'send' | 'verify' | 'exchange' | 'unknown';
+
+const stripErrorCode = (message: string): string => {
+  return message.replace(/\[\d+\]\s*/g, '').replace(/^error:\s*/i, '').trim();
+};
+
+const resolveAuthErrorMessage = (
+  error: unknown,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  context: { mode: LoginMode; stage: AuthErrorStage },
+): string => {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const cleaned = stripErrorCode(raw);
+  const lower = cleaned.toLowerCase();
+
+  if (!cleaned) return t('auth.error.generic');
+
+  if (lower.includes('phone number is required') || lower.includes('phone is required')) {
+    return t('auth.error.phoneRequired');
+  }
+
+  if (lower.includes('country code is required')) {
+    return t('auth.error.countryRequired');
+  }
+
+  if (lower.includes('email is required')) {
+    return t('auth.error.emailRequired');
+  }
+
+  if (lower.includes('email not correct') || lower.includes('invalid email') || lower.includes('valid email')) {
+    return t('auth.error.emailInvalid');
+  }
+
+  if (lower.includes('otp is required') || lower.includes('code is required')) {
+    return t('auth.error.otpRequired');
+  }
+
+  if (lower.includes('expired')) {
+    return t('auth.error.otpExpired');
+  }
+
+  if (lower.includes('otp') && (lower.includes('incorrect') || lower.includes('invalid') || lower.includes('not correct'))) {
+    return t('auth.error.otpInvalid');
+  }
+
+  if (lower.includes('too many') || lower.includes('rate limit') || lower.includes('too frequent')) {
+    return t('auth.error.rateLimit');
+  }
+
+  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('timeout')) {
+    return t('auth.error.network');
+  }
+
+  if (lower.includes('token exchange failed')) {
+    return t('auth.error.exchangeFailed');
+  }
+
+  if (context.stage === 'send') {
+    return context.mode === 'phone' ? t('auth.error.sendPhoneFailed') : t('auth.error.sendEmailFailed');
+  }
+
+  if (context.stage === 'verify') {
+    return t('auth.error.verifyFailed');
+  }
+
+  return t('auth.error.generic');
+};
 
 export function AuthView() {
   const { toast } = useToast();
@@ -45,6 +112,7 @@ export function AuthView() {
   const [phoneCountryCode, setPhoneCountryCode] = useState<string>('');
   const [phoneSendError, setPhoneSendError] = useState<string | null>(null);
   const [emailSendError, setEmailSendError] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
 
   useEffect(() => {
     // Default country based on device/browser locale. This is a one-time best-effort.
@@ -112,16 +180,26 @@ export function AuthView() {
         setPhoneCountryCode(selectedCountry.dialCode);
         setStep('otp');
         setOtpCountdown(60); // 60 second countdown
+        setOtpError(null);
       } else {
-        const msg = result.message || t('auth.sendOtpError');
+        const msg = resolveAuthErrorMessage(result.message || t('auth.sendOtpError'), t, {
+          mode: 'phone',
+          stage: 'send',
+        });
         setPhoneSendError(msg);
-        throw new Error(msg);
+        toast({
+          title: t('auth.toastErrorTitle'),
+          description: msg,
+          variant: 'destructive',
+        });
+        return;
       }
     } catch (e: unknown) {
-      setPhoneSendError(e instanceof Error ? e.message : t('auth.sendOtpError'));
+      const msg = resolveAuthErrorMessage(e, t, { mode: 'phone', stage: 'send' });
+      setPhoneSendError(msg);
       toast({
         title: t('auth.toastErrorTitle'),
-        description: e instanceof Error ? e.message : String(e),
+        description: msg,
         variant: 'destructive',
       });
     } finally {
@@ -146,16 +224,26 @@ export function AuthView() {
         toast({ title: t('auth.otpSent'), description: t('auth.otpSentDescEmail') });
         setStep('otp');
         setOtpCountdown(60); // 60 second countdown
+        setOtpError(null);
       } else {
-        const msg = result.message || t('auth.sendOtpError');
+        const msg = resolveAuthErrorMessage(result.message || t('auth.sendOtpError'), t, {
+          mode: 'email',
+          stage: 'send',
+        });
         setEmailSendError(msg);
-        throw new Error(msg);
+        toast({
+          title: t('auth.toastErrorTitle'),
+          description: msg,
+          variant: 'destructive',
+        });
+        return;
       }
     } catch (e: unknown) {
-      setEmailSendError(e instanceof Error ? e.message : t('auth.sendOtpError'));
+      const msg = resolveAuthErrorMessage(e, t, { mode: 'email', stage: 'send' });
+      setEmailSendError(msg);
       toast({
         title: t('auth.toastErrorTitle'),
-        description: e instanceof Error ? e.message : String(e),
+        description: msg,
         variant: 'destructive',
       });
     } finally {
@@ -171,6 +259,7 @@ export function AuthView() {
 
     try {
       setSubmitting(true);
+      setOtpError(null);
       if (loginMode === 'phone') {
         await verifyPhoneOTP({
           phone: nationalDigits,
@@ -185,9 +274,11 @@ export function AuthView() {
       }
       toast({ title: t('auth.toastSuccessTitle'), description: t('auth.toastSuccessDesc') });
     } catch (e: unknown) {
+      const msg = resolveAuthErrorMessage(e, t, { mode: loginMode, stage: 'verify' });
+      setOtpError(msg);
       toast({
         title: t('auth.toastErrorTitle'),
-        description: e instanceof Error ? e.message : t('auth.toastErrorDesc'),
+        description: msg,
         variant: 'destructive',
       });
     } finally {
@@ -199,6 +290,7 @@ export function AuthView() {
     setStep(loginMode === 'phone' ? 'phone' : 'email');
     setOtp('');
     setOtpCountdown(0);
+    setOtpError(null);
   };
 
   const onResendOTP = async () => {
@@ -369,10 +461,14 @@ export function AuthView() {
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => {
+                      setOtp(e.target.value.replace(/\D/g, ''));
+                      setOtpError(null);
+                    }}
                     placeholder={t('auth.otpPlaceholder')}
                     className="text-center text-2xl tracking-widest font-mono"
                   />
+                  {otpError ? <div className="text-sm text-destructive text-center">{otpError}</div> : null}
                   <p className="text-xs text-muted-foreground text-center">
                     {t('auth.otpExpiry', { seconds: 600 })}
                   </p>

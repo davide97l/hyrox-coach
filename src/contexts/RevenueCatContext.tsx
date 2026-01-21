@@ -16,6 +16,8 @@ import {
 } from '@/lib/revenuecat';
 import { PAYWALL_RESULT } from '@revenuecat/purchases-capacitor-ui';
 import { REVENUECAT_ENTITLEMENT_PRO } from '@/config/appConfig';
+import { isAdminAccount } from '@/config/adminAccounts';
+import { useAuth } from '@/contexts/AuthContext';
 
 type RevenueCatContextValue = {
   supported: boolean;
@@ -33,6 +35,7 @@ type RevenueCatContextValue = {
 const RevenueCatContext = createContext<RevenueCatContextValue | null>(null);
 
 export function RevenueCatProvider({ children }: { children: ReactNode }) {
+  const { email, phone } = useAuth();
   const supported = isRevenueCatSupported();
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,8 +45,8 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   const initializedRef = useRef(false);
 
   const isPro = useMemo(
-    () => isProFromCustomerInfo(customerInfo, REVENUECAT_ENTITLEMENT_PRO),
-    [customerInfo],
+    () => isProFromCustomerInfo(customerInfo, REVENUECAT_ENTITLEMENT_PRO) || isAdminAccount({ email, phone }),
+    [customerInfo, email, phone],
   );
 
   const refresh = async () => {

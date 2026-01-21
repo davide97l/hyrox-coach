@@ -74,6 +74,10 @@ const resolveAuthErrorMessage = (
     return t('auth.error.rateLimit');
   }
 
+  if (lower.includes('message')) {
+    return context.mode === 'phone' ? t('auth.error.sendPhoneFailed') : t('auth.error.sendEmailFailed');
+  }
+
   if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('timeout')) {
     return t('auth.error.network');
   }

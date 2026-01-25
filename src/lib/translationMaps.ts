@@ -156,6 +156,7 @@ export const paceMap: Record<string, string> = {
   'Anaerobic': 'run.anaerobic',
   'Easy (conversational)': 'pace.easyConversational',
   'Recovery (very slow)': 'pace.recoveryVerySlow',
+  'Aerobic (slightly breathless)': 'pace.aerobicSlightly',
   'Tempo (comfortably hard)': 'pace.tempoComfortablyHard',
   'Threshold (hard)': 'pace.thresholdHard',
   'Sprint (all-out)': 'pace.sprintAllOut',

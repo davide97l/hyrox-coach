@@ -20,6 +20,9 @@ interface WorkoutDetailViewProps {
   onStartWorkout?: (workout: Workout) => void;
   isGenerated?: boolean;
   onDelete?: () => void;
+  onMarkCompleted?: (workout: Workout) => void;
+  isCompleted?: boolean;
+  canComplete?: boolean;
 }
 
 import { stepNameMap, descriptionMap, paceMap, titleEffortMap } from '@/lib/translationMaps';
@@ -514,7 +517,7 @@ function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: 
       className={cn('border-l-4 pl-4', borderColor)}
     >
       <h3 className="font-heading text-lg text-foreground mb-3 flex items-center gap-2">
-        <CheckCircle2 className="w-4 h-4 text-primary" />
+        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
         {translatedBlockName}
       </h3>
       
@@ -527,7 +530,7 @@ function BlockSection({ block, blockIndex }: { block: WorkoutBlock; blockIndex: 
   );
 }
 
-export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout, isGenerated, onDelete }: WorkoutDetailViewProps) {
+export function WorkoutDetailView({ workout, onBack, showBackButton = true, onStartWorkout, isGenerated, onDelete, onMarkCompleted, isCompleted, canComplete }: WorkoutDetailViewProps) {
   const { t } = useLanguage();
   const { 
     translateTitle, 
@@ -580,14 +583,37 @@ export function WorkoutDetailView({ workout, onBack, showBackButton = true, onSt
           </div>
           
           {workout.type !== 'recovery' && workout.type !== 'rest' && (
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-9 w-9" 
-              onClick={() => setShareOpen(true)}
-            >
-              <Share2 className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              {onMarkCompleted && (canComplete || isCompleted) && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    'h-9 w-9 border',
+                    isCompleted
+                      ? 'bg-green-500/15 text-green-600 border-green-500/30 hover:bg-green-500/20 hover:text-green-600'
+                      : 'bg-orange-500/15 text-orange-600 border-orange-500/30 hover:bg-orange-500/20 hover:text-orange-600'
+                  )}
+                  onClick={() => onMarkCompleted(workout)}
+                  title={isCompleted ? t('workout.completed') : t('workout.markCompleted')}
+                  aria-label={isCompleted ? t('workout.completed') : t('workout.markCompleted')}
+                >
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-4 h-4" />
+                  ) : (
+                    <div className="w-4 h-4 rounded-full border border-current" />
+                  )}
+                </Button>
+              )}
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-9 w-9" 
+                onClick={() => setShareOpen(true)}
+              >
+                <Share2 className="w-4 h-4" />
+              </Button>
+            </div>
           )}
         </div>
       

@@ -152,6 +152,11 @@
   .safe-area-pt {
     padding-top: calc(var(--safe-top, 0px) + 1.5rem);
   }
+
+  /* Hide any SVG inside elements that should not display icons (used for completion button) */
+  .no-icon svg {
+    display: none !important;
+  }
 }
 
 @keyframes fadeIn {

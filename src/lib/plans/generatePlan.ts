@@ -107,16 +107,14 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
       const workoutDate = addDays(weekStartDate, dayOffset);
       const scheduleIndex = getScheduleIndex(workoutDate.getDay());
       // If this is the very first day of the plan, ensure it is not a rest day.
-      // If schedule places a rest on the start date, rotate the first-week schedule
-      // within the available first-week days so the first non-rest falls on the start date.
+      // If schedule places a rest on the start date, swap with the first non-rest
+      // slot in the weekly schedule (even if it falls outside the partial week).
       if (week === 1 && dayOffset === 0 && weekSchedule[scheduleIndex] === 'rest') {
-        // Find the first non-rest index within this first partial week
+        // Find the first non-rest index in the full week schedule
         let swapIndex: number | null = null;
-        for (let look = 0; look < daysInThisWeek; look++) {
-          const lookDate = addDays(weekStartDate, look);
-          const lookIdx = getScheduleIndex(lookDate.getDay());
-          if (weekSchedule[lookIdx] && weekSchedule[lookIdx] !== 'rest') {
-            swapIndex = lookIdx;
+        for (let i = 0; i < weekSchedule.length; i++) {
+          if (weekSchedule[i] && weekSchedule[i] !== 'rest') {
+            swapIndex = i;
             break;
           }
         }

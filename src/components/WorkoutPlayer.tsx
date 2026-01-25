@@ -428,9 +428,10 @@ const formatClock = (seconds: number) => {
 interface WorkoutPlayerProps {
   workout: Workout;
   onExit: () => void;
+  onComplete?: () => void;
 }
 
-export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
+export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProps) {
   const { t, language } = useLanguage();
   const steps = useMemo(() => buildPlayerSteps(workout), [workout]);
   const { displaySteps, displayIndexMap, displayToSource } = useMemo(() => buildDisplaySteps(steps), [steps]);
@@ -894,7 +895,13 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
                 />
               </>
             )}
-            <Button onClick={onExit} className="w-full">
+            <Button
+              onClick={() => {
+                onComplete?.();
+                onExit();
+              }}
+              className="w-full"
+            >
               {t('workout.leave')}
             </Button>
           </div>

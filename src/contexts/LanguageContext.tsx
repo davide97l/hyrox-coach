@@ -152,6 +152,11 @@ const translations: Record<Language, Record<string, string>> = {
     'workouts.title': "Today's Workout",
     'workouts.noPlan': 'No active training plan',
     'workouts.noWorkout': 'No workout scheduled for this day',
+    'workouts.streak': '{n}-day streak',
+    'workout.markCompleted': 'Mark complete',
+    'workout.completed': 'Completed',
+    'workout.completedBadge': 'Completed',
+    'workout.todoBadge': 'To Do',
     
     // Calendar
     'calendar.noPlan': 'No active training plan',
@@ -785,6 +790,7 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.easyConversational': 'Easy (conversational)',
     'pace.recoveryVerySlow': 'Recovery (very slow)',
     'pace.tempoComfortablyHard': 'Tempo (comfortably hard)',
+    'pace.aerobicSlightly': 'Aerobic (slightly breathless)',
     'pace.thresholdHard': 'Threshold (hard)',
     'pace.sprintAllOut': 'Sprint (all-out)',
     
@@ -998,6 +1004,11 @@ const translations: Record<Language, Record<string, string>> = {
     'workouts.title': '今日训练',
     'workouts.noPlan': '没有活跃的训练计划',
     'workouts.noWorkout': '今天没有安排训练',
+    'workouts.streak': '连续 {n} 天',
+    'workout.markCompleted': '标记完成',
+    'workout.completed': '已完成',
+    'workout.completedBadge': '已完成',
+    'workout.todoBadge': '待完成',
     
     // Calendar
     'calendar.noPlan': '没有活跃的训练计划',
@@ -1631,6 +1642,7 @@ const translations: Record<Language, Record<string, string>> = {
     'pace.easyConversational': '轻松（可对话）',
     'pace.recoveryVerySlow': '恢复（非常慢速）',
     'pace.tempoComfortablyHard': '节奏（略感挑战）',
+    'pace.aerobicSlightly': '有氧（略感喘息）',
     'pace.thresholdHard': '阈值（高强度）',
     'pace.sprintAllOut': '冲刺（全力）',
     

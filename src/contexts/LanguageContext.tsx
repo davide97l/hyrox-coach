@@ -44,12 +44,24 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmCancel': 'Cancel',
     'options.resetConfirmConfirm': 'Reset Everything',
     'options.logout': 'Log out',
+    'options.workoutTimer': 'Workout Timer',
+
+    // Workout timer settings
+    'timerSettings.title': 'Workout Timer',
+    'timerSettings.subtitle': 'Control the pre-workout countdown.',
+    'timerSettings.enable': 'Enable countdown',
+    'timerSettings.enabledHint': 'Countdown will play before workouts start.',
+    'timerSettings.disabledHint': 'Workouts start immediately when disabled.',
+    'timerSettings.duration': 'Countdown duration',
+    'timerSettings.durationHint': 'Choose 1–10 seconds.',
+    'timerSettings.seconds': '{n}s',
 
     // Common
     'common.confirm': 'Confirm',
     'common.cancel': 'Cancel',
     'common.clear': 'Clear',
     'common.loading': 'Loading…',
+    'common.back': 'Back',
 
     // Auth
     'auth.title': 'Sign in',
@@ -324,6 +336,8 @@ const translations: Record<Language, Record<string, string>> = {
     'share.white': 'White',
     'share.black': 'Black',
     'workout.start': 'Start workout',
+    'workout.countdownStarting': 'Starting in',
+    'workout.skipCountdown': 'Skip countdown',
     'workout.pause': 'Pause',
     'workout.resume': 'Resume',
     'workout.markDone': 'Done',
@@ -896,12 +910,24 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmCancel': '取消',
     'options.resetConfirmConfirm': '确认重置',
     'options.logout': '登出',
+    'options.workoutTimer': '训练倒计时',
+
+    // Workout timer settings
+    'timerSettings.title': '训练倒计时',
+    'timerSettings.subtitle': '设置训练开始前的倒计时。',
+    'timerSettings.enable': '启用倒计时',
+    'timerSettings.enabledHint': '开始训练前会先倒计时。',
+    'timerSettings.disabledHint': '关闭后将立即开始训练。',
+    'timerSettings.duration': '倒计时长度',
+    'timerSettings.durationHint': '选择 1–10 秒。',
+    'timerSettings.seconds': '{n} 秒',
 
     // Common
     'common.confirm': '确定',
     'common.cancel': '取消',
     'common.clear': '清除',
     'common.loading': '加载中…',
+    'common.back': '返回',
 
     // Auth
     'auth.title': '登录',
@@ -1143,6 +1169,8 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.repsEachSide': '{n} 次每侧',
     'workout.eachLeg': '每条腿',
     'workout.start': '开始训练',
+    'workout.countdownStarting': '即将开始',
+    'workout.skipCountdown': '跳过倒计时',
     'workout.pause': '暂停',
     'workout.resume': '继续',
     'workout.markDone': '完成',

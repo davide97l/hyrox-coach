@@ -24,6 +24,7 @@ import {
 import { formatReps, formatDistanceForSpeech } from '@/lib/formatters';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
+import { loadWorkoutTimerSettings } from '@/lib/workoutTimerSettings';
 
 // Use shared formatter for reps where appropriate; player keeps speech-specific formatter separate
 
@@ -428,11 +429,11 @@ const formatClock = (seconds: number) => {
 interface WorkoutPlayerProps {
   workout: Workout;
   onExit: () => void;
-  onComplete?: () => void;
 }
 
-export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProps) {
+export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const { t, language } = useLanguage();
+  const initialTimerSettings = useMemo(() => loadWorkoutTimerSettings(), []);
   const steps = useMemo(() => buildPlayerSteps(workout), [workout]);
   const { displaySteps, displayIndexMap, displayToSource } = useMemo(() => buildDisplaySteps(steps), [steps]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -446,9 +447,26 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
   const countdownAnnounced = useRef<Set<number>>(new Set());
   const restCountdownAnnounced = useRef<Set<number>>(new Set());
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const [preStartEnabled, setPreStartEnabled] = useState(initialTimerSettings.enabled);
+  const [isPreStart, setIsPreStart] = useState(initialTimerSettings.enabled);
+  const [preStartRemaining, setPreStartRemaining] = useState(initialTimerSettings.enabled ? initialTimerSettings.durationSec : 0);
+  const [preStartDuration, setPreStartDuration] = useState(initialTimerSettings.durationSec);
+  const preStartAnnounced = useRef<Set<number>>(new Set());
+  const preStartCompletionTimeoutRef = useRef<number | null>(null);
+  const announceWorkoutTitleRef = useRef(false);
+  const prevPausedRef = useRef<boolean>(isPaused);
   
   // Share state
   const [shareOpen, setShareOpen] = useState(false);
+
+  const clearPreStartCompletionTimeout = useCallback(() => {
+    if (preStartCompletionTimeoutRef.current !== null) {
+      if (typeof window !== 'undefined') {
+        window.clearTimeout(preStartCompletionTimeoutRef.current);
+      }
+      preStartCompletionTimeoutRef.current = null;
+    }
+  }, []);
 
   const currentStep = steps[currentIndex];
   const nextStep = steps[currentIndex + 1];
@@ -474,6 +492,11 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
     const loadVoices = () => {
       voicesRef.current = window.speechSynthesis!.getVoices();
+      try {
+        console.debug('WorkoutPlayer: loaded voices', voicesRef.current.map((v) => `${v.name} (${v.lang})`));
+      } catch (e) {
+        /* ignore */
+      }
     };
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
@@ -486,11 +509,15 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
     (text: string) => {
       if (typeof window === 'undefined') return;
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        console.warn('speak: speechSynthesis unavailable');
         return;
       }
-      const utterance = new SpeechSynthesisUtterance(text);
+      const synth = window.speechSynthesis;
+      if (synth.paused) {
+        synth.resume();
+      }
 
-      // Prefer a clearer voice that matches the active UI language
+      const utterance = new SpeechSynthesisUtterance(text);
       const voice = chooseVoice(language, voicesRef.current);
       if (voice) {
         utterance.voice = voice;
@@ -502,11 +529,180 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
       utterance.pitch = 1;
       utterance.volume = 1;
 
-      window.speechSynthesis!.cancel();
-      window.speechSynthesis!.speak(utterance);
+      const speakNow = () => {
+        try {
+          if (!voicesRef.current || voicesRef.current.length === 0) {
+            try {
+              voicesRef.current = synth.getVoices();
+              console.debug('WorkoutPlayer: refreshed voices before speak', voicesRef.current.map((v) => `${v.name} (${v.lang})`));
+            } catch (e) {
+              console.debug('WorkoutPlayer: getVoices failed', e);
+            }
+          }
+          synth.cancel();
+          synth.speak(utterance);
+        } catch (e) {
+          console.warn('speak: utterance failed', e);
+        }
+      };
+
+      utterance.onstart = () => console.debug('WorkoutPlayer: utterance onstart', { text, voice: utterance.voice?.name, lang: utterance.lang });
+      utterance.onerror = (err) => console.warn('WorkoutPlayer: utterance.onerror', err);
+      utterance.onend = () => console.debug('WorkoutPlayer: utterance onend', { text });
+
+      speakNow();
     },
     [language]
   );
+
+  const getCountdownSpeech = useCallback(
+    (value: number) => {
+      if (language === 'zh') {
+        const zhMap: Record<number, string> = {
+          1: '一',
+          2: '二',
+          3: '三',
+          4: '四',
+          5: '五',
+          6: '六',
+          7: '七',
+          8: '八',
+          9: '九',
+          10: '十',
+        };
+        return zhMap[value] ?? `${value}`;
+      }
+      return `${value}`;
+    },
+    [language]
+  );
+
+  const translateWorkoutTitle = useCallback(
+    (title: string) => {
+      const trimmed = title.trim();
+      const key = titleMap[trimmed];
+      if (key) return t(key);
+      const found = Object.keys(titleMap).find((k) => k.toLowerCase() === trimmed.toLowerCase());
+      if (found) return t(titleMap[found]);
+      return trimmed;
+    },
+    [t]
+  );
+
+  const announceWorkoutStart = useCallback(() => {
+    const title = translateWorkoutTitle(workout.title);
+    if (title) speak(title);
+  }, [speak, translateWorkoutTitle, workout.title]);
+
+  const scheduleWorkoutTitleAnnouncement = useCallback(() => {
+    if (!announceWorkoutTitleRef.current) return;
+    announceWorkoutTitleRef.current = false;
+    if (typeof window === 'undefined') {
+      announceWorkoutStart();
+      return;
+    }
+    clearPreStartCompletionTimeout();
+    preStartCompletionTimeoutRef.current = window.setTimeout(() => {
+      announceWorkoutStart();
+      preStartCompletionTimeoutRef.current = null;
+    }, 900);
+  }, [announceWorkoutStart, clearPreStartCompletionTimeout]);
+
+  const startPreStartCountdown = useCallback(
+    (duration: number) => {
+      if (duration <= 0) return;
+      setIsPreStart(true);
+      clearPreStartCompletionTimeout();
+      setPreStartDuration(duration);
+      setPreStartRemaining(duration);
+      preStartAnnounced.current.clear();
+      preStartAnnounced.current.add(duration);
+      announceWorkoutTitleRef.current = true;
+      speak(getCountdownSpeech(duration));
+    },
+    [getCountdownSpeech, speak, clearPreStartCompletionTimeout]
+  );
+
+  useEffect(() => {
+    const settings = loadWorkoutTimerSettings();
+    setPreStartDuration(settings.durationSec);
+    setPreStartEnabled(settings.enabled);
+    if (settings.enabled) {
+      startPreStartCountdown(settings.durationSec);
+    } else {
+      setIsPreStart(false);
+      setPreStartRemaining(0);
+      preStartAnnounced.current.clear();
+    }
+  }, [startPreStartCountdown]);
+
+  useEffect(() => {
+    if (!isPreStart || finished) return;
+    const interval = setInterval(() => {
+      setPreStartRemaining((prev) => {
+        const nextVal = prev - 1;
+        const safeNext = Math.max(nextVal, 0);
+        if (safeNext > 0 && !preStartAnnounced.current.has(safeNext)) {
+          preStartAnnounced.current.add(safeNext);
+          speak(getCountdownSpeech(safeNext));
+        }
+        if (nextVal <= 0) {
+          clearInterval(interval);
+          setIsPreStart(false);
+          setIsPaused(false);
+          preStartAnnounced.current.clear();
+          scheduleWorkoutTitleAnnouncement();
+          return 0;
+        }
+        return safeNext;
+      });
+    }, 1000);
+
+    return () => {
+      clearInterval(interval);
+      clearPreStartCompletionTimeout();
+    };
+  }, [finished, getCountdownSpeech, isPreStart, speak, scheduleWorkoutTitleAnnouncement, clearPreStartCompletionTimeout]);
+
+  useEffect(() => {
+    try {
+      if (typeof document !== 'undefined') {
+        if (isPreStart) document.body.classList.add('hide-bottom-nav');
+        else document.body.classList.remove('hide-bottom-nav');
+      }
+    } catch (e) {
+      // ignore multi-environment DOM errors
+    }
+    return () => {
+      try {
+        if (typeof document !== 'undefined') document.body.classList.remove('hide-bottom-nav');
+      } catch (e) {
+        /* noop */
+      }
+    };
+  }, [isPreStart]);
+
+  useEffect(() => {
+    if (!isPreStart && preStartEnabled && prevPausedRef.current && !isPaused) {
+      startPreStartCountdown(preStartDuration);
+    }
+    prevPausedRef.current = isPaused;
+  }, [isPaused, isPreStart, preStartDuration, preStartEnabled, startPreStartCountdown]);
+
+  const handleSkipCountdown = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsPreStart(false);
+    setPreStartRemaining(0);
+    preStartAnnounced.current.clear();
+    setIsPaused(false);
+    clearPreStartCompletionTimeout();
+    if (announceWorkoutTitleRef.current) {
+      announceWorkoutTitleRef.current = false;
+      announceWorkoutStart();
+    }
+  };
 
   const getRestLabelForSource = useCallback(
     (sourceIndex: number, restSec?: number) => {
@@ -574,6 +770,10 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
   const pausedBeforeDialog = useRef<boolean>(false);
   useEffect(() => {
     if (!currentStep) return;
+    if (isPreStart) {
+      lastAnnouncedStep.current = null;
+      return;
+    }
     countdownAnnounced.current.clear();
     // If we're entering a rest view, don't reset timers/paused state here — rest is handled separately
     if (isResting) {
@@ -603,7 +803,7 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
       lastAnnouncedStep.current = currentStep.id;
     }
     setIsPaused(false);
-  }, [currentStep, announceStep, isResting]);
+  }, [currentStep, announceStep, isPreStart, isResting]);
 
   const prevShowLeaveDialog = useRef<boolean>(false);
 
@@ -657,7 +857,7 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
    * Transitions to rest or next step when time expires
    */
   useEffect(() => {
-    if (!currentStep || !currentStep.durationSec || isPaused || finished || isResting || isRestLikeStep(currentStep)) return;
+    if (!currentStep || !currentStep.durationSec || isPaused || finished || isResting || isRestLikeStep(currentStep) || isPreStart) return;
     const interval = setInterval(() => {
       setRemaining((prev) => {
         const nextVal = prev - 1;
@@ -694,7 +894,7 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
    * Auto-advances to next step when rest completes
    */
   useEffect(() => {
-    if (!isResting || isPaused || finished) return;
+    if (!isResting || isPaused || finished || isPreStart) return;
     const interval = setInterval(() => {
       setRestRemaining((prev) => {
         const nextVal = prev - 1;
@@ -857,16 +1057,6 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
     );
   }
 
-  // Share functions (similar to WorkoutDetailView)
-  const translateTitle = (title: string) => {
-    const value = title.trim();
-    const key = titleMap[value];
-    if (key) return t(key);
-    const found = Object.keys(titleMap).find((k) => k.toLowerCase() === value.toLowerCase());
-    if (found) return t(titleMap[found]);
-    return value;
-  };
-
   const translateDay = (day: string) => {
     const key = dayMap[day];
     return key ? t(key) : day;
@@ -890,18 +1080,12 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
                   workout={workout}
                   open={shareOpen}
                   onOpenChange={setShareOpen}
-                  translateTitle={translateTitle}
+                  translateTitle={translateWorkoutTitle}
                   translateDay={translateDay}
                 />
               </>
             )}
-            <Button
-              onClick={() => {
-                onComplete?.();
-                onExit();
-              }}
-              className="w-full"
-            >
+            <Button onClick={onExit} className="w-full">
               {t('workout.leave')}
             </Button>
           </div>
@@ -1253,6 +1437,32 @@ export function WorkoutPlayer({ workout, onExit, onComplete }: WorkoutPlayerProp
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {isPreStart && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center px-6 pt-10 pb-24 safe-area bg-background overflow-hidden">
+          <div className="relative z-10 flex flex-col items-center w-full max-w-sm">
+            <p className="text-xs uppercase tracking-[0.3em] font-heading font-medium text-primary mb-2">
+              {t('workout.countdownStarting')}
+            </p>
+            <div className="relative h-64 flex items-center justify-center mb-6 w-full">
+              <span className="font-heading text-[12rem] leading-none text-gradient drop-shadow-[0_0_30px_rgba(255,102,0,0.3)] select-none">
+                {preStartRemaining > 0 ? preStartRemaining : ''}
+              </span>
+            </div>
+          </div>
+          <div className="absolute bottom-10 left-6 right-6 z-10">
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-14 w-full font-heading text-lg border-primary/20 hover:border-primary/40 bg-background/50 backdrop-blur-sm transition-all hover:bg-primary/5 active:scale-95"
+              onClick={handleSkipCountdown}
+            >
+              <ChevronRight className="w-5 h-5 mr-1" />
+              {t('workout.skipCountdown')}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

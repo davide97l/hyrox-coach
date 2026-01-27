@@ -157,6 +157,11 @@
   .no-icon svg {
     display: none !important;
   }
+
+  /* When a global hide class is present (e.g. pre-start countdown), hide the bottom nav */
+  body.hide-bottom-nav .app-bottom-nav {
+    display: none !important;
+  }
 }
 
 @keyframes fadeIn {

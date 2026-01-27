@@ -8,6 +8,7 @@ import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
+import WorkoutTimerSettings from "./pages/WorkoutTimerSettings";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ const App = () => (
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Index />} />
+                <Route path="/settings/workout-timer" element={<WorkoutTimerSettings />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

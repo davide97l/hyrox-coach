@@ -11,6 +11,7 @@ import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 import { isOnline } from '@/lib/network';
+import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
@@ -83,6 +84,7 @@ function clearLocalTrainingCache() {
   localStorage.removeItem('hyrox-active-plan');
   localStorage.removeItem('hyrox-language');
   localStorage.removeItem('generated_workouts');
+  localStorage.removeItem(WORKOUT_TIMER_SETTINGS_KEY);
 
   // Remove any per-plan generated workouts.
   for (let i = localStorage.length - 1; i >= 0; i--) {

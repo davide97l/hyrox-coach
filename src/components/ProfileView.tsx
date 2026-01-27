@@ -17,6 +17,7 @@ import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Crown, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -26,6 +27,7 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileViewProps) {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
   const { logout } = useAuth();
@@ -117,6 +119,8 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
           {tr('profile.options', 'Options')}
         </Button>
 
+        {/* Workout timer moved into Options sheet (per user request) */}
+
         <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={() => setFaqOpen(true)}>
           {tr('profile.faq', 'FAQ')}
         </Button>
@@ -169,6 +173,18 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
             }}
           >
             {tr('options.logout', 'Log out')}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-12 w-full font-heading"
+            onClick={() => {
+              setOptionsOpen(false);
+              navigate('/settings/workout-timer');
+            }}
+          >
+            {tr('options.workoutTimer', 'Workout Timer')}
           </Button>
         </div>
       </FullScreenSheet>

@@ -133,17 +133,6 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
     setCompletedWorkouts(getCompletedWorkoutMap(activePlan.id));
   };
 
-  const handlePlayerComplete = () => {
-    if (!activePlan || !activePlayerWorkout) return;
-    const isCompleted = Boolean(completedWorkouts[activePlayerWorkout.id]);
-    if (isCompleted) return;
-    const workoutDate = activePlayerWorkout.date ? startOfDay(activePlayerWorkout.date) : startOfDay(selectedDate);
-    const today = startOfDay(new Date());
-    if (isAfter(workoutDate, today)) return;
-    markWorkoutCompleted(activePlan.id, activePlayerWorkout.id, workoutDate);
-    setCompletedWorkouts(getCompletedWorkoutMap(activePlan.id));
-  };
-
 
   const handleWorkoutCardClick = async (workout: Workout) => {
     await handleWorkoutDetailAccess(
@@ -228,7 +217,6 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
       <WorkoutPlayer
         workout={activePlayerWorkout}
         onExit={() => setActivePlayerWorkout(null)}
-        onComplete={handlePlayerComplete}
       />
     );
   }

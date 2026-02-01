@@ -83,20 +83,23 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
 
   const allDates = getAllDates();
 
-  // Find workout for a given date
-  const getWorkoutForDate = (date: Date): Workout | null => {
-    if (!activePlan) return null;
+  // Find workouts for a given date
+  const getWorkoutsForDate = (date: Date): Workout[] => {
+    if (!activePlan) return [];
+    const matches: Workout[] = [];
     for (const week of activePlan.weeks) {
       for (const workout of week.workouts) {
         if (workout.date && isSameDay(workout.date, date)) {
-          return workout;
+          matches.push(workout);
         }
       }
     }
-    return null;
+    return matches;
   };
 
-  const currentWorkout = getWorkoutForDate(selectedDate);
+  const planWorkouts = getWorkoutsForDate(selectedDate);
+  const requiredPlanWorkouts = planWorkouts.filter(workout => workout.type !== 'rest' && !workout.isOptional);
+  const optionalPlanWorkouts = planWorkouts.filter(workout => workout.isOptional);
   const streakCount = useMemo(() => {
     if (!activePlan) return 0;
     return calculatePlanStreak(activePlan, completedWorkouts);
@@ -154,6 +157,43 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
       }
     );
   };
+
+  const renderPlanWorkoutCard = (workout: Workout, idx: number) => (
+    <div key={workout.id} className="relative">
+      {activePlan && (
+        <div className="absolute -top-2 right-2 z-10 flex gap-2">
+          {completedWorkouts[workout.id] ? (
+            <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-green-500/20 text-green-600 rounded-full border border-green-500/30">
+              <CheckCircle2 className="w-3 h-3" />
+              {t('workout.completedBadge')}
+            </span>
+          ) : workout.isOptional ? (
+            <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-orange-500/20 text-orange-600 rounded-full border border-orange-500/30">
+              <div className="w-3 h-3 rounded-full border border-current" />
+              {t('workout.optionalLabel')}
+            </span>
+          ) : (
+            <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-orange-500/20 text-orange-600 rounded-full border border-orange-500/30">
+              <div className="w-3 h-3 rounded-full border border-current" />
+              {t('workout.todoBadge')}
+            </span>
+          )}
+          {workout.isOptional && completedWorkouts[workout.id] && (
+            <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-orange-500/20 text-orange-600 rounded-full border border-orange-500/30">
+              <div className="w-3 h-3 rounded-full border border-current" />
+              {t('workout.optionalLabel')}
+            </span>
+          )}
+        </div>
+      )}
+      <WorkoutCard
+        workout={workout}
+        index={idx}
+        onClick={() => handleWorkoutCardClick(workout)}
+        onStart={() => handleStartWorkout(workout)}
+      />
+    </div>
+  );
 
   // Scroll to today on mount
   useEffect(() => {
@@ -302,9 +342,10 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {allDates.map((date) => {
-            const workout = getWorkoutForDate(date);
+            const workouts = getWorkoutsForDate(date) || [];
             const isSelected = isSameDay(date, selectedDate);
-            const isRest = workout?.type === 'rest';
+            const hasRequiredWorkout = workouts.some(w => w.type !== 'rest' && !w.isOptional);
+            const isRest = workouts.length > 0 && workouts.every(w => w.type === 'rest');
             
             // Check day completion status using new logic
             const dayCompleted = activePlan ? isDayCompleted(activePlan, date, completedWorkouts, allGeneratedWorkouts) : false;
@@ -314,7 +355,7 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
             
             if (dayCompleted) {
               // Handled by icon branch
-            } else if ((workout && !isRest) || getGeneratedWorkoutsForDate(activePlan?.id || '', date).length > 0) {
+            } else if ((hasRequiredWorkout) || getGeneratedWorkoutsForDate(activePlan?.id || '', date).length > 0) {
               // Has pending workout (plan or generated)
               dotClass = isSelected ? 'bg-primary-foreground' : 'bg-primary';
             } else if (isRest) {
@@ -370,50 +411,32 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
           exit={{ opacity: 0, y: -20 }}
           className="space-y-4"
         >
-          {currentWorkout ? (
-            currentWorkout.type === 'rest' ? (
-              <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card flex flex-col items-center py-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mb-4">
-                  <Moon className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <h3 className="font-heading text-xl text-foreground mb-2">
-                  {t('workout.rest')}
-                </h3>
-                <p className="text-muted-foreground">
-                  {t('workout.restDayMessage')}
-                </p>
+          {requiredPlanWorkouts.length > 0 ? (
+            requiredPlanWorkouts.map((workout, idx) => renderPlanWorkoutCard(workout, idx))
+          ) : planWorkouts.length > 0 ? (
+            <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card flex flex-col items-center py-8 text-center">
+              <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mb-4">
+                <Moon className="w-8 h-8 text-muted-foreground" />
               </div>
-            ) : (
-              <div className="relative">
-                {activePlan && (
-                  <div className="absolute -top-2 right-2 z-10 flex gap-2">
-                    {completedWorkouts[currentWorkout.id] ? (
-                      <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-green-500/20 text-green-600 rounded-full border border-green-500/30">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {t('workout.completedBadge')}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-orange-500/20 text-orange-600 rounded-full border border-orange-500/30">
-                        <div className="w-3 h-3 rounded-full border border-current" />
-                        {t('workout.todoBadge')}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <WorkoutCard
-                  workout={currentWorkout}
-                  index={0}
-                  onClick={() => handleWorkoutCardClick(currentWorkout)}
-                  onStart={() => handleStartWorkout(currentWorkout)}
-                />
-              </div>
-            )
+              <h3 className="font-heading text-xl text-foreground mb-2">
+                {t('workout.rest')}
+              </h3>
+              <p className="text-muted-foreground">
+                {t('workout.restDayMessage')}
+              </p>
+            </div>
           ) : (
             generatedWorkouts.length === 0 && (
               <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card text-center py-8 text-muted-foreground">
                 <p>{t('workouts.noWorkout')}</p>
               </div>
             )
+          )}
+
+          {optionalPlanWorkouts.length > 0 && (
+            <div className="space-y-3">
+              {optionalPlanWorkouts.map((workout, idx) => renderPlanWorkoutCard(workout, idx))}
+            </div>
           )}
 
           {/* Generated Workouts for this day */}

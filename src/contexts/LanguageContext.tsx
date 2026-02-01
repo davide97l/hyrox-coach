@@ -169,6 +169,8 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.completed': 'Completed',
     'workout.completedBadge': 'Completed',
     'workout.todoBadge': 'To Do',
+    'workout.optionalHeading': 'Optional sessions',
+    'workout.optionalLabel': 'Optional',
     
     // Calendar
     'calendar.noPlan': 'No active training plan',
@@ -196,6 +198,8 @@ const translations: Record<Language, Record<string, string>> = {
     'form.category.pro': 'Elite',
     'form.trainingDays': 'Training Days / Week',
     'form.trainingDays.option': '{n} days',
+    'form.doubleDays': 'Double Days',
+    'form.doubleDays.title': 'Allow same-day double workouts',
     'form.weeksUntilRace': 'Training Weeks',
     'form.continue': 'Continue',
     'form.cancel': 'Cancel',
@@ -1035,6 +1039,8 @@ const translations: Record<Language, Record<string, string>> = {
     'workout.completed': '已完成',
     'workout.completedBadge': '已完成',
     'workout.todoBadge': '待完成',
+    'workout.optionalHeading': '可选训练',
+    'workout.optionalLabel': '可选',
     
     // Calendar
     'calendar.noPlan': '没有活跃的训练计划',
@@ -1062,6 +1068,8 @@ const translations: Record<Language, Record<string, string>> = {
     'form.category.pro': '精英组',
     'form.trainingDays': '每周训练天数',
     'form.trainingDays.option': '{n} 天',
+    'form.doubleDays': '双练日',
+    'form.doubleDays.title': '允许同日双练',
     'form.weeksUntilRace': '训练周数',
     'form.continue': '继续',
     'form.cancel': '取消',

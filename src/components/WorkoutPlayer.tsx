@@ -683,11 +683,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   }, [isPreStart]);
 
   useEffect(() => {
-    if (!isPreStart && preStartEnabled && prevPausedRef.current && !isPaused) {
-      startPreStartCountdown(preStartDuration);
-    }
     prevPausedRef.current = isPaused;
-  }, [isPaused, isPreStart, preStartDuration, preStartEnabled, startPreStartCountdown]);
+  }, [isPaused]);
 
   const handleSkipCountdown = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -805,6 +802,18 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     setIsPaused(false);
   }, [currentStep, announceStep, isPreStart, isResting]);
 
+  // Ensure remaining is reliably reset when moving to a new active (non-rest) step.
+  // Some timing edge-cases can leave the display stuck at the previous value; this
+  // effect force-resets the `remaining` and clears announced countdown markers
+  // when the current index changes to a new work step.
+  useEffect(() => {
+    if (!currentStep) return;
+    if (isPreStart || finished) return;
+    if (isResting || isRestLikeStep(currentStep)) return;
+    setRemaining(currentStep.durationSec ?? 0);
+    countdownAnnounced.current.clear();
+  }, [currentIndex, currentStep?.id, isResting, isPreStart, finished]);
+
   const prevShowLeaveDialog = useRef<boolean>(false);
 
   // When the leave dialog closes, restore the previous pause state and announce resume if not paused.
@@ -823,7 +832,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
 
   const advanceStep = useCallback(() => {
     setCurrentIndex((prev) => {
-      const currentDisplayIdx = isResting ? findRestDisplayIndex(prev) : displayIndexMap[prev] ?? 0;
+      const fallbackDisplayIdx = displayIndexMap[prev] ?? 0;
+      const restDisplayIdx = findRestDisplayIndex(prev);
+      const currentDisplayIdx = isResting && restDisplayIdx >= 0 ? restDisplayIdx : fallbackDisplayIdx;
       const safeCurrentDisplayIdx = currentDisplayIdx ?? 0;
       const nextDisplayIdx = safeCurrentDisplayIdx + 1;
       if (nextDisplayIdx >= displaySteps.length) {
@@ -886,7 +897,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [advanceStep, currentStep, finished, isPaused, isResting, speak, t]);
+  }, [advanceStep, currentStep, finished, isPaused, isResting, isPreStart, speak, t]);
 
   /**
    * Rest timer effect
@@ -916,7 +927,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [advanceStep, finished, isPaused, isResting, speak]);
+  }, [advanceStep, finished, isPaused, isResting, isPreStart, speak]);
 
   const handleManualNext = () => {
     const currentDisplayIdx = isResting ? findRestDisplayIndex(currentIndex) : displayIndexMap[currentIndex] ?? 0;

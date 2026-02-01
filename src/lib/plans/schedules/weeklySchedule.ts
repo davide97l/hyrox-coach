@@ -19,6 +19,7 @@ export type ScheduleWorkoutType =
   | 'easy'
   | 'aerobic'
   | 'tempo'
+  | 'intervals'
   | 'long'
   | 'fartlek'
   | 'hyrox-stations'
@@ -45,9 +46,9 @@ const SCHEDULES_3_DAYS: ScheduleWorkoutType[][] = [
  * 4 training days, 1 rest day, 2 recovery days
  */
 const SCHEDULES_4_DAYS: ScheduleWorkoutType[][] = [
-  ['hyrox-stations', 'recovery', 'strength-lower', 'recovery', 'aerobic', 'rest', 'hyrox-circuit'],
-  ['strength-full', 'recovery', 'hyrox-endurance', 'recovery', 'tempo', 'rest', 'strength-functional'],
-  ['hyrox-circuit', 'recovery', 'strength-upper', 'recovery', 'long', 'rest', 'hyrox-stations'],
+  ['hyrox-stations', 'recovery', 'strength-lower', 'recovery', 'aerobic', 'rest', 'tempo'],
+  ['strength-full', 'recovery', 'hyrox-endurance', 'recovery', 'easy', 'rest', 'long'],
+  ['hyrox-circuit', 'recovery', 'strength-upper', 'recovery', 'aerobic', 'rest', 'long'],
 ];
 
 /**
@@ -55,9 +56,9 @@ const SCHEDULES_4_DAYS: ScheduleWorkoutType[][] = [
  * 5 training days, 1 rest day, 1 recovery day
  */
 const SCHEDULES_5_DAYS: ScheduleWorkoutType[][] = [
-  ['hyrox-stations', 'recovery', 'strength-lower', 'aerobic', 'rest', 'hyrox-circuit', 'easy'],
-  ['strength-full', 'recovery', 'hyrox-endurance', 'strength-upper', 'rest', 'tempo', 'long'],
-  ['hyrox-circuit', 'recovery', 'strength-functional', 'fartlek', 'rest', 'hyrox-stations', 'easy'],
+  ['hyrox-stations', 'recovery', 'strength-lower', 'easy', 'strength-upper', 'rest', 'long'],
+  ['strength-full', 'recovery', 'hyrox-endurance', 'easy', 'strength-functional', 'rest', 'long'],
+  ['hyrox-circuit', 'recovery', 'strength-lower', 'aerobic', 'tempo', 'rest', 'hyrox-stations'],
 ];
 
 /**
@@ -65,9 +66,9 @@ const SCHEDULES_5_DAYS: ScheduleWorkoutType[][] = [
  * 6 training days, 1 rest day, 0 recovery days
  */
 const SCHEDULES_6_DAYS: ScheduleWorkoutType[][] = [
-  ['hyrox-stations', 'strength-lower', 'easy', 'rest', 'hyrox-circuit', 'strength-upper', 'aerobic'],
-  ['strength-full', 'hyrox-endurance', 'easy', 'rest', 'tempo', 'strength-functional', 'hyrox-stations'],
-  ['hyrox-circuit', 'strength-lower', 'easy', 'rest', 'hyrox-endurance', 'strength-power', 'long'],
+  ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-upper', 'aerobic', 'rest'],
+  ['strength-full', 'easy', 'hyrox-circuit', 'strength-lower', 'aerobic', 'hyrox-stations', 'rest'],
+  ['hyrox-circuit', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-power', 'tempo', 'rest'],
 ];
 
 /**
@@ -75,9 +76,10 @@ const SCHEDULES_6_DAYS: ScheduleWorkoutType[][] = [
  * All training, no rest or recovery
  */
 const SCHEDULES_7_DAYS: ScheduleWorkoutType[][] = [
-  ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-circuit', 'strength-upper', 'aerobic', 'long'],
-  ['strength-full', 'hyrox-endurance', 'fartlek', 'strength-functional', 'tempo', 'hyrox-stations', 'easy'],
-  ['hyrox-circuit', 'strength-lower', 'aerobic', 'hyrox-endurance', 'strength-power', 'fartlek', 'long'],
+  // 7 days/week: keep it balanced with 2 strength + 2 hyrox + 2 runs + 1 recovery.
+  ['hyrox-stations', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-upper', 'recovery', 'long'],
+  ['strength-full', 'easy', 'hyrox-circuit', 'strength-lower', 'aerobic', 'recovery', 'hyrox-stations'],
+  ['hyrox-circuit', 'strength-lower', 'easy', 'hyrox-endurance', 'strength-power', 'recovery', 'intervals'],
 ];
 
 /**

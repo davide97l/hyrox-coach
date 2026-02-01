@@ -17,13 +17,12 @@ export function isDayCompleted(
   const targetDate = startOfDay(date);
   const today = startOfDay(new Date());
   
-  // 1. Get Plan Workout for this date
-  let planWorkout: Workout | null = null;
+  // 1. Get Plan Workouts for this date
+  const planWorkouts: Workout[] = [];
   for (const week of plan.weeks) {
     for (const w of week.workouts) {
       if (w.date && isSameDay(w.date, targetDate)) {
-        planWorkout = w;
-        break;
+        planWorkouts.push(w);
       }
     }
   }
@@ -33,11 +32,9 @@ export function isDayCompleted(
     w.date && isSameDay(w.date, targetDate)
   );
 
-  const allWorkouts = [];
-  if (planWorkout) allWorkouts.push(planWorkout);
-  allWorkouts.push(...generated);
+  const allWorkouts = [...planWorkouts, ...generated];
 
-  const isRestDay = planWorkout && planWorkout.type === 'rest';
+  const isRestDay = planWorkouts.length > 0 && planWorkouts.every(w => w.type === 'rest');
 
   // "do not mark future rest days as completed"
   const isFuture = isAfter(targetDate, today);
@@ -51,7 +48,7 @@ export function isDayCompleted(
     return !isFuture;
   }
   
-  const actionableWorkouts = allWorkouts.filter(w => w.type !== 'rest');
+  const actionableWorkouts = allWorkouts.filter(w => w.type !== 'rest' && !w.isOptional);
   
   if (actionableWorkouts.length === 0) {
     // Only rest workouts exist

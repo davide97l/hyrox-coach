@@ -20,6 +20,7 @@ The generator requires two main inputs:
 2. **TrainingPlanConfig** - Plan parameters:
    - `category`: 'open' | 'pro'
    - `weeklyAvailability`: 3-7 training days per week
+  - `enableDoubleDays`: boolean (optional) - allow optional same-day secondary sessions
    - `weeksUntilRace`: Number of weeks (3-16)
    - `raceDate`: Target race date (optional, weekends only)
    - `raceLocation`: City name for plan naming (optional)
@@ -112,37 +113,22 @@ The generator applies automatic intensity modulation:
 
 ### Schedule Templates by Availability
 
-The generator uses rotating weekly schedules based on training days available. Each template rotates every 3 weeks for variety.
+The generator uses rotating weekly schedules based on training days available. Each template rotates every 3 weeks for variety. Plans balance running, hyrox-specific work, and strength training while respecting periodization.
 
-#### 3 Days/Week
-```
-Mon: Hyrox Stations | Recovery | Strength Lower | Recovery | Aerobic | Recovery | Rest
-```
-- 3 training days, 1 rest day, 3 recovery days
+Key schedule rules:
+- **No back-to-back rest + recovery**: if a rest day would sit next to active recovery, the plan upgrades the rest day to recovery or converts the recovery day to an easy/aerobic session (week-boundary case).
+- **Base phase stays aerobic**: intervals/tempo are softened (tempo → aerobic, intervals → fartlek).
+- **Recovery/taper weeks downshift intensity**: fast run sessions are converted to aerobic work.
 
-#### 4 Days/Week
-```
-Mon: Hyrox Stations | Recovery | Strength Lower | Recovery | Aerobic | Rest | Hyrox Circuit
-```
-- 4 training days, 1 rest day, 2 recovery days
+### Optional Double-Day Sessions
 
-#### 5 Days/Week
-```
-Mon: Hyrox Stations | Recovery | Strength Lower | Aerobic | Rest | Hyrox Circuit | Easy
-```
-- 5 training days, 1 rest day, 1 recovery day
+When `enableDoubleDays` is enabled, the generator inserts optional same-day secondary workouts on high-quality days. The secondary session avoids duplicating the primary workload and is spaced so double days do not occur on consecutive days.
 
-#### 6 Days/Week
-```
-Mon: Hyrox Stations | Strength Lower | Easy | Rest | Hyrox Circuit | Strength Upper | Aerobic
-```
-- 6 training days, 1 rest day
-
-#### 7 Days/Week
-```
-Mon: Hyrox Stations | Strength Lower | Easy | Hyrox Circuit | Strength Upper | Aerobic | Long
-```
-- All training days (recovery only during taper weeks)
+Rules:
+- **Normal weeks**: secondary workouts follow full programming logic (not downscaled) but are still optional.
+- **Recovery weeks**: double days are allowed in limited quantity (1–2 max) and the secondary session is **low intensity** (`easy` or `recovery`) with reduced volume (~30% lower via an additional multiplier).
+- **Taper weeks**: no double days.
+- Optional sessions are labeled in the UI and do not affect streak completion.
 
 ---
 
@@ -308,6 +294,7 @@ const profile: UserProfile = {
 const config: TrainingPlanConfig = {
   category: 'open',
   weeklyAvailability: 5,
+  enableDoubleDays: true,
   weeksUntilRace: 12,
   raceLocation: 'Dubai',
 };

@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TrainingPlanConfig, WeeklyAvailability, HyroxCategory } from '@/types';
-import { Trophy, Calendar as CalendarIcon, Dumbbell, MapPin } from 'lucide-react';
+import { Trophy, Calendar as CalendarIcon, Dumbbell, MapPin, Repeat2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +28,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
   const [raceDate, setRaceDate] = useState<Date | undefined>();
   const [raceLocation, setRaceLocation] = useState<string>('');
   const [inputMode, setInputMode] = useState<'weeks' | 'date'>('date');
+  const [enableDoubleDays, setEnableDoubleDays] = useState<boolean>(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +53,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
     onSubmit({
       category,
       weeklyAvailability,
+      enableDoubleDays,
       weeksUntilRace: finalWeeks,
       raceDate: finalRaceDate,
       raceLocation: raceLocation.trim() || undefined,
@@ -140,6 +143,25 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
             <SelectItem value="7">{t('form.trainingDays.option').replace('{n}', '7')}</SelectItem>
           </SelectContent>
         </Select>
+      </motion.div>
+
+      {/* Double Days */}
+      <motion.div variants={itemVariants} className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <Repeat2 className="w-3.5 h-3.5 text-primary" />
+          {t('form.doubleDays')}
+        </Label>
+        <div className="flex items-center justify-between rounded-lg border border-border/50 bg-secondary/50 px-4 py-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-foreground">
+              {t('form.doubleDays.title')}
+            </p>
+          </div>
+          <Switch
+            checked={enableDoubleDays}
+            onCheckedChange={setEnableDoubleDays}
+          />
+        </div>
       </motion.div>
 
       {/* Race Date Input Mode Toggle */}

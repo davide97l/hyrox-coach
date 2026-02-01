@@ -53,6 +53,247 @@ import {
   getDayName,
 } from './utils/dateHelpers';
 
+type WorkoutCategory = 'rest' | 'recovery' | 'run' | 'strength' | 'hyrox';
+
+function getWorkoutCategory(workoutType: ScheduleWorkoutType): WorkoutCategory {
+  if (workoutType === 'rest') return 'rest';
+  if (workoutType === 'recovery') return 'recovery';
+  if (workoutType.startsWith('strength')) return 'strength';
+  if (workoutType.startsWith('hyrox')) return 'hyrox';
+  return 'run';
+}
+
+function isPrimaryEligibleForDoubleDay(workoutType: ScheduleWorkoutType): boolean {
+  return workoutType !== 'rest' && workoutType !== 'recovery';
+}
+
+/**
+ * Selects and sanitizes an optional secondary workout for a double day.
+ * Balances run/strength/hyrox pairings, honors recovery-week intensity rules,
+ * and avoids repeating yesterday's primary or secondary choices.
+ */
+function selectSecondaryWorkoutType(params: {
+  workoutType: ScheduleWorkoutType;
+  weekPhase: 'base' | 'build' | 'peak';
+  isRecovery: boolean;
+  prevPrimaryType: ScheduleWorkoutType | null;
+  prevSecondaryType: ScheduleWorkoutType | null;
+}): ScheduleWorkoutType | null {
+  const { workoutType, weekPhase, isRecovery, prevPrimaryType, prevSecondaryType } = params;
+  const primaryCategory = getWorkoutCategory(workoutType);
+
+  let secondaryType: ScheduleWorkoutType | null = null;
+  if (primaryCategory === 'run') {
+    if ((workoutType === 'easy' || workoutType === 'aerobic') && weekPhase === 'build') {
+      secondaryType = 'hyrox-stations';
+    } else {
+      secondaryType = 'strength-upper';
+    }
+  } else if (primaryCategory === 'strength') {
+    if (workoutType !== 'strength-power') {
+      secondaryType = weekPhase === 'base' ? 'easy' : 'hyrox-stations';
+    }
+  } else if (primaryCategory === 'hyrox') {
+    if (workoutType !== 'hyrox-circuit' && workoutType !== 'hyrox-endurance') {
+      secondaryType = 'strength-upper';
+    }
+  }
+
+  if (!secondaryType || secondaryType === workoutType) return null;
+
+  if (isRecovery) {
+    secondaryType = primaryCategory === 'run' ? 'recovery' : 'easy';
+  }
+
+  if (secondaryType === prevPrimaryType || secondaryType === prevSecondaryType) {
+    secondaryType = getNextDifferentTypeInCategory(secondaryType, weekPhase);
+  }
+
+  const duplicates = new Set<ScheduleWorkoutType | null>([
+    workoutType,
+    prevPrimaryType,
+    prevSecondaryType,
+  ]);
+
+  if (duplicates.has(secondaryType) || secondaryType === 'rest') {
+    return null;
+  }
+
+  return secondaryType;
+}
+
+/**
+ * Normalize the primary schedule type for a day based on context.
+ * Handles rest/recovery adjacency, phase-specific intensity caps, and
+ * prevents exact back-to-back repeats of the same non-rest workout.
+ */
+function normalizeWorkoutType(params: {
+  workoutType: ScheduleWorkoutType;
+  prevPrimaryType: ScheduleWorkoutType | null;
+  nextPlannedType: ScheduleWorkoutType | null;
+  weekPhase: 'base' | 'build' | 'peak';
+  isRecovery: boolean;
+  isTaper: boolean;
+}): ScheduleWorkoutType {
+  const { prevPrimaryType, nextPlannedType, weekPhase, isRecovery, isTaper } = params;
+  let workoutType = params.workoutType;
+
+  if (workoutType === 'rest' && (prevPrimaryType === 'recovery' || nextPlannedType === 'recovery')) {
+    workoutType = 'recovery';
+  }
+
+  if (workoutType === 'recovery' && prevPrimaryType === 'rest') {
+    workoutType = weekPhase === 'base' ? 'easy' : 'aerobic';
+  }
+
+  if (weekPhase === 'base' && workoutType === 'intervals') {
+    workoutType = 'fartlek';
+  }
+
+  if (weekPhase === 'base' && workoutType === 'tempo') {
+    workoutType = 'aerobic';
+  }
+
+  if ((isRecovery || isTaper) && (workoutType === 'intervals' || workoutType === 'tempo' || workoutType === 'fartlek')) {
+    workoutType = 'aerobic';
+  }
+
+  if (
+    prevPrimaryType &&
+    workoutType === prevPrimaryType &&
+    workoutType !== 'rest' &&
+    workoutType !== 'recovery'
+  ) {
+    workoutType = getNextDifferentTypeInCategory(workoutType, weekPhase);
+  }
+
+  return workoutType;
+}
+
+/**
+ * Rotate within the same category (run / hyrox / strength) to find a
+ * different workout type, respecting phase (e.g. no intervals in base).
+ * Used to avoid identical consecutive primaries or secondaries.
+ */
+function getNextDifferentTypeInCategory(
+  current: ScheduleWorkoutType,
+  weekPhase: 'base' | 'build' | 'peak'
+): ScheduleWorkoutType {
+  const runOrder: ScheduleWorkoutType[] = ['easy', 'aerobic', 'tempo', 'intervals', 'fartlek', 'long'];
+  const hyroxOrder: ScheduleWorkoutType[] = ['hyrox-stations', 'hyrox-endurance', 'hyrox-circuit'];
+  const strengthOrder: ScheduleWorkoutType[] = ['strength-upper', 'strength-lower', 'strength-full', 'strength-functional', 'strength-power'];
+
+  const category = getWorkoutCategory(current);
+
+  const isAllowedRun = (type: ScheduleWorkoutType) => {
+    if (type === 'intervals') return weekPhase !== 'base';
+    return true;
+  };
+
+  const rotate = (order: ScheduleWorkoutType[], predicate?: (t: ScheduleWorkoutType) => boolean) => {
+    const idx = Math.max(0, order.indexOf(current));
+    for (let i = 1; i <= order.length; i++) {
+      const next = order[(idx + i) % order.length];
+      if (next !== current && (!predicate || predicate(next))) return next;
+    }
+    return current;
+  };
+
+  if (category === 'run') return rotate(runOrder, isAllowedRun);
+  if (category === 'hyrox') return rotate(hyroxOrder);
+  if (category === 'strength') return rotate(strengthOrder);
+  return current;
+}
+
+/**
+ * Pick which day offsets in a week should get optional double sessions.
+ * Scores candidate days based on surrounding rest/recovery and strength bias,
+ * limits count by availability, allows fewer doubles in recovery weeks, and
+ * keeps double days spaced apart.
+ */
+function getDoubleDayOffsets(params: {
+  enableDoubleDays: boolean;
+  weeklyAvailability: number;
+  isRecovery: boolean;
+  isTaper: boolean;
+  weekSchedule: ScheduleWorkoutType[];
+  weekStartDate: Date;
+  daysInThisWeek: number;
+  raceDate: Date;
+  dayBeforeRace: Date;
+  dayAfterRace: Date;
+}): number[] {
+  const {
+    enableDoubleDays,
+    weeklyAvailability,
+    isRecovery,
+    isTaper,
+    weekSchedule,
+    weekStartDate,
+    daysInThisWeek,
+    raceDate,
+    dayBeforeRace,
+    dayAfterRace,
+  } = params;
+
+  if (!enableDoubleDays) return [];
+  if (isTaper) return [];
+
+  const candidates: { dayOffset: number; score: number }[] = [];
+
+  for (let dayOffset = 0; dayOffset < daysInThisWeek; dayOffset++) {
+    const workoutDate = addDays(weekStartDate, dayOffset);
+    if (
+      isSameDate(workoutDate, raceDate) ||
+      isSameDate(workoutDate, dayBeforeRace) ||
+      isSameDate(workoutDate, dayAfterRace)
+    ) {
+      continue;
+    }
+
+    const scheduleIndex = getScheduleIndex(workoutDate.getDay());
+    const primaryType = weekSchedule[scheduleIndex] || 'rest';
+    if (!isPrimaryEligibleForDoubleDay(primaryType)) continue;
+
+    let score = 0;
+    const prevDate = addDays(workoutDate, -1);
+    const nextDate = addDays(workoutDate, 1);
+    if (dayOffset > 0) {
+      const prevType = weekSchedule[getScheduleIndex(prevDate.getDay())] || 'rest';
+      if (prevType === 'rest' || prevType === 'recovery') score += 1;
+    }
+    if (dayOffset < daysInThisWeek - 1) {
+      const nextType = weekSchedule[getScheduleIndex(nextDate.getDay())] || 'rest';
+      if (nextType === 'rest' || nextType === 'recovery') score += 2;
+    }
+    if (getWorkoutCategory(primaryType) === 'strength') score += 1;
+
+    candidates.push({ dayOffset, score });
+  }
+
+  if (candidates.length === 0) return [];
+
+  const baseMaxDoubleDays =
+    weeklyAvailability >= 7 ? 4 : weeklyAvailability >= 5 ? 3 : weeklyAvailability >= 4 ? 3 : 2;
+  const maxDoubleDays = Math.min(
+    candidates.length,
+    isRecovery ? (weeklyAvailability >= 6 ? 2 : 1) : baseMaxDoubleDays
+  );
+
+  const sorted = candidates
+    .slice()
+    .sort((a, b) => (b.score - a.score) || (a.dayOffset - b.dayOffset));
+
+  const selected: number[] = [];
+  for (const candidate of sorted) {
+    if (selected.length >= maxDoubleDays) break;
+    if (selected.some(offset => Math.abs(offset - candidate.dayOffset) <= 1)) continue;
+    selected.push(candidate.dayOffset);
+  }
+
+  return selected.sort((a, b) => a - b);
+}
+
 /**
  * Generate a complete training plan
  */
@@ -88,6 +329,9 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
   const durations = generationParams.planBaseDurations[config.weeklyAvailability];
 
   // Generate each week
+  let prevPrimaryType: ScheduleWorkoutType | null = null;
+  let prevSecondaryType: ScheduleWorkoutType | null = null;
+
   for (let week = 1; week <= weeksToGenerate; week++) {
     const isRecovery = isRecoveryWeek(week);
     const isTaper = checkIsTaperWeek(week, weeksToGenerate);
@@ -102,33 +346,59 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
     const weekStartDate = getWeekStartDate(week, startDate, daysInWeek1);
     const daysInThisWeek = getDaysInWeek(week, daysInWeek1);
 
-    // Generate workout for each day
-    for (let dayOffset = 0; dayOffset < daysInThisWeek; dayOffset++) {
-      const workoutDate = addDays(weekStartDate, dayOffset);
-      const scheduleIndex = getScheduleIndex(workoutDate.getDay());
-      // If this is the very first day of the plan, ensure it is not a rest day.
-      // If schedule places a rest on the start date, swap with the first non-rest
-      // slot in the weekly schedule (even if it falls outside the partial week).
-      if (week === 1 && dayOffset === 0 && weekSchedule[scheduleIndex] === 'rest') {
-        // Find the first non-rest index in the full week schedule
+    if (week === 1) {
+      const firstIndex = getScheduleIndex(weekStartDate.getDay());
+      if (weekSchedule[firstIndex] === 'rest' || weekSchedule[firstIndex] === 'recovery') {
         let swapIndex: number | null = null;
         for (let i = 0; i < weekSchedule.length; i++) {
-          if (weekSchedule[i] && weekSchedule[i] !== 'rest') {
+          if (weekSchedule[i] && weekSchedule[i] !== 'rest' && weekSchedule[i] !== 'recovery') {
             swapIndex = i;
             break;
           }
         }
 
         if (swapIndex !== null) {
-          // swap entries so the start date gets the non-rest workout
-          const tmp = weekSchedule[scheduleIndex];
-          weekSchedule[scheduleIndex] = weekSchedule[swapIndex];
+          const tmp = weekSchedule[firstIndex];
+          weekSchedule[firstIndex] = weekSchedule[swapIndex];
           weekSchedule[swapIndex] = tmp;
+        } else {
+          weekSchedule[firstIndex] = weekPhase === 'base' ? 'easy' : 'aerobic';
         }
       }
+    }
 
-      const workoutType = weekSchedule[scheduleIndex] || 'rest';
+    const doubleDayOffsets = new Set(getDoubleDayOffsets({
+      enableDoubleDays: Boolean(config.enableDoubleDays),
+      weeklyAvailability: config.weeklyAvailability,
+      isRecovery,
+      isTaper,
+      weekSchedule,
+      weekStartDate,
+      daysInThisWeek,
+      raceDate,
+      dayBeforeRace,
+      dayAfterRace,
+    }));
+
+    // Generate workout for each day
+    for (let dayOffset = 0; dayOffset < daysInThisWeek; dayOffset++) {
+      const workoutDate = addDays(weekStartDate, dayOffset);
+      const scheduleIndex = getScheduleIndex(workoutDate.getDay());
+      let workoutType = weekSchedule[scheduleIndex] || 'rest';
       const day = getDayName(workoutDate);
+      const nextPlannedType: ScheduleWorkoutType | null =
+        dayOffset < daysInThisWeek - 1
+          ? (weekSchedule[getScheduleIndex(addDays(workoutDate, 1).getDay())] || 'rest')
+          : null;
+
+      workoutType = normalizeWorkoutType({
+        workoutType,
+        prevPrimaryType,
+        nextPlannedType,
+        weekPhase,
+        isRecovery,
+        isTaper,
+      });
 
       // Build the workout
       const workout = buildWorkoutForDay({
@@ -151,8 +421,45 @@ export function generateTrainingPlan(profile: UserProfile, config: TrainingPlanC
         profile,
         config,
       });
-
       workouts.push(workout);
+
+      let didAddSecondary = false;
+      let finalSecondaryType: ScheduleWorkoutType | null = null;
+
+      if (doubleDayOffsets.has(dayOffset)) {
+        finalSecondaryType = selectSecondaryWorkoutType({
+          workoutType,
+          weekPhase,
+          isRecovery,
+          prevPrimaryType,
+          prevSecondaryType,
+        });
+
+        if (finalSecondaryType) {
+          const secondaryWeekMultiplier = isRecovery ? weekMultiplier * 0.7 : weekMultiplier;
+          const secondaryWorkout = buildScheduledWorkout(finalSecondaryType, {
+            workoutId: `w${week}-${dayOffset + 1}-2`,
+            day,
+            workoutDate,
+            trainingPaces,
+            ergPaces,
+            fitnessLevel,
+            fitnessMultiplier,
+            runFitnessMultiplier,
+            weekMultiplier: secondaryWeekMultiplier,
+            weekPhase,
+            durations,
+            profile,
+            config,
+          });
+          secondaryWorkout.isOptional = true;
+          workouts.push(secondaryWorkout);
+          didAddSecondary = true;
+        }
+      }
+
+      prevPrimaryType = workoutType;
+      prevSecondaryType = didAddSecondary ? finalSecondaryType : null;
     }
 
     // Calculate total volume and add week to plan
@@ -363,8 +670,8 @@ function buildScheduledWorkout(
   }
 
   // RUNNING WORKOUTS - Use shared generators
-  if (['easy', 'aerobic', 'tempo', 'long', 'fartlek'].includes(workoutType)) {
-    const runType = workoutType as 'easy' | 'aerobic' | 'tempo' | 'long' | 'fartlek';
+  if (['easy', 'aerobic', 'tempo', 'intervals', 'long', 'fartlek'].includes(workoutType)) {
+    const runType = workoutType as 'easy' | 'aerobic' | 'tempo' | 'intervals' | 'long' | 'fartlek';
     const typeMultiplier = generationParams.runTypeMultipliers[runType] || 1.0;
     const runDuration = Math.round(
       durations.run * typeMultiplier * weekMultiplier * fitnessMultiplier * runFitnessMultiplier

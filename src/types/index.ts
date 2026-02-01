@@ -35,6 +35,7 @@ export interface UserProfile {
 export interface TrainingPlanConfig {
   category: HyroxCategory;
   weeklyAvailability: WeeklyAvailability;
+  enableDoubleDays?: boolean;
   weeksUntilRace?: number;
   raceDate?: Date;
   raceLocation?: string; // Optional city/location name
@@ -69,6 +70,7 @@ export interface Workout {
   title: string;
   duration: number;
   description: string;
+  isOptional?: boolean;
   exercises?: Exercise[]; // Legacy - keep for backward compat
   blocks?: WorkoutBlock[]; // New detailed structure
   intensity: 'low' | 'moderate' | 'high' | 'max';

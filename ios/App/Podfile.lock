@@ -1,15 +1,21 @@
 PODS:
   - Capacitor (8.0.0):
     - CapacitorCordova
+  - CapacitorApp (8.0.0):
+    - Capacitor
   - CapacitorCamera (8.0.0):
     - Capacitor
   - CapacitorCommunityMedia (8.0.1):
     - Capacitor
     - SDWebImage
+  - CapacitorCommunityTextToSpeech (8.0.0):
+    - Capacitor
   - CapacitorCordova (8.0.0)
   - CapacitorFilesystem (8.0.0):
     - Capacitor
     - IONFilesystemLib (~> 1.0.1)
+  - CapacitorLocalNotifications (8.0.0):
+    - Capacitor
   - CapacitorShare (8.0.0):
     - Capacitor
   - IONFilesystemLib (1.0.1)
@@ -33,10 +39,13 @@ PODS:
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
   - "CapacitorCamera (from `../../node_modules/@capacitor/camera`)"
   - "CapacitorCommunityMedia (from `../../node_modules/@capacitor-community/media`)"
+  - "CapacitorCommunityTextToSpeech (from `../../node_modules/@capacitor-community/text-to-speech`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorFilesystem (from `../../node_modules/@capacitor/filesystem`)"
+  - "CapacitorLocalNotifications (from `../../node_modules/@capacitor/local-notifications`)"
   - "CapacitorShare (from `../../node_modules/@capacitor/share`)"
   - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
   - "RevenuecatPurchasesCapacitorUi (from `../../node_modules/@revenuecat/purchases-capacitor-ui`)"
@@ -53,14 +62,20 @@ SPEC REPOS:
 EXTERNAL SOURCES:
   Capacitor:
     :path: "../../node_modules/@capacitor/ios"
+  CapacitorApp:
+    :path: "../../node_modules/@capacitor/app"
   CapacitorCamera:
     :path: "../../node_modules/@capacitor/camera"
   CapacitorCommunityMedia:
     :path: "../../node_modules/@capacitor-community/media"
+  CapacitorCommunityTextToSpeech:
+    :path: "../../node_modules/@capacitor-community/text-to-speech"
   CapacitorCordova:
     :path: "../../node_modules/@capacitor/ios"
   CapacitorFilesystem:
     :path: "../../node_modules/@capacitor/filesystem"
+  CapacitorLocalNotifications:
+    :path: "../../node_modules/@capacitor/local-notifications"
   CapacitorShare:
     :path: "../../node_modules/@capacitor/share"
   RevenuecatPurchasesCapacitor:
@@ -70,10 +85,13 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Capacitor: 79e40e5e76f852965dce30406c65253fa154e24a
+  CapacitorApp: cfa0120a1f3a6f69d4d37d3041782aa5c5167d0b
   CapacitorCamera: 05ac5bd4499ed4b8cf5358d1b4a874b385de7b4d
   CapacitorCommunityMedia: a3ee57c1452d352d8013e5bff2668f7154b379a4
+  CapacitorCommunityTextToSpeech: 6b670df24de86c5de1c718b4411c77b548ea974a
   CapacitorCordova: 5dc3912d25ef770a3fe0f431bb65c9fbfa2e92f9
   CapacitorFilesystem: 608bca984a5b6b2cba85a2972ea22974a37659d8
+  CapacitorLocalNotifications: b0003a1b69c95badd88f9cb56b1965ace20eb346
   CapacitorShare: 703a2744f755982f1a4950f5120bea9763d6dfea
   IONFilesystemLib: 89258b8e3e85465da93127d25d7ce37f977e8a6f
   PurchasesHybridCommon: 6a79a873ab52f777bfa36e9516f3fcd84d3b3428
@@ -84,6 +102,6 @@ SPEC CHECKSUMS:
   RevenueCatUI: c6acb3648fa58ccb4f0f178556ed0278b796234f
   SDWebImage: e9c98383c7572d713c1a0d7dd2783b10599b9838
 
-PODFILE CHECKSUM: 5190e12d64786482f9bedd7849b2e3f59cc5f715
+PODFILE CHECKSUM: cb9b09f8da2fd9d3ee14e4cf4098473ce231c358
 
 COCOAPODS: 1.16.2

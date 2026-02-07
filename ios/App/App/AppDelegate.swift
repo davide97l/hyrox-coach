@@ -1,6 +1,94 @@
 import UIKit
 import Capacitor
 import WebKit
+import AVFoundation
+
+/// Capacitor plugin that keeps the app alive in background by:
+/// 1. Configuring AVAudioSession for .playback (required for background audio)
+/// 2. Playing inaudible audio via native AVAudioPlayer (not WebView)
+/// 3. This keeps the JS thread running so TTS calls continue to fire
+@objc(BackgroundAudioPlugin)
+class BackgroundAudioPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "BackgroundAudioPlugin"
+    let jsName = "BackgroundAudio"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "enable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "disable", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var audioPlayer: AVAudioPlayer?
+    private var isEnabled = false
+
+    @objc func enable(_ call: CAPPluginCall) {
+        guard !isEnabled else {
+            call.resolve()
+            return
+        }
+
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers, .duckOthers])
+            try session.setActive(true, options: [])
+        } catch {
+            print("BackgroundAudioPlugin: failed to configure audio session: \(error)")
+            call.reject("Failed to configure audio session", nil, error)
+            return
+        }
+
+        // Generate a tiny silent WAV in memory (44-byte header + 22050 silence samples = ~0.5s looped)
+        let sampleRate: Int = 22050
+        let numSamples: Int = sampleRate / 2  // 0.5 seconds
+        let bitsPerSample: Int = 16
+        let numChannels: Int = 1
+        let byteRate = sampleRate * numChannels * bitsPerSample / 8
+        let blockAlign = numChannels * bitsPerSample / 8
+        let dataSize = numSamples * blockAlign
+        let chunkSize = 36 + dataSize
+
+        var wav = Data()
+        wav.append(contentsOf: [0x52, 0x49, 0x46, 0x46]) // "RIFF"
+        wav.append(contentsOf: withUnsafeBytes(of: UInt32(chunkSize).littleEndian) { Array($0) })
+        wav.append(contentsOf: [0x57, 0x41, 0x56, 0x45]) // "WAVE"
+        wav.append(contentsOf: [0x66, 0x6D, 0x74, 0x20]) // "fmt "
+        wav.append(contentsOf: withUnsafeBytes(of: UInt32(16).littleEndian) { Array($0) }) // subchunk size
+        wav.append(contentsOf: withUnsafeBytes(of: UInt16(1).littleEndian) { Array($0) })  // PCM
+        wav.append(contentsOf: withUnsafeBytes(of: UInt16(numChannels).littleEndian) { Array($0) })
+        wav.append(contentsOf: withUnsafeBytes(of: UInt32(sampleRate).littleEndian) { Array($0) })
+        wav.append(contentsOf: withUnsafeBytes(of: UInt32(byteRate).littleEndian) { Array($0) })
+        wav.append(contentsOf: withUnsafeBytes(of: UInt16(blockAlign).littleEndian) { Array($0) })
+        wav.append(contentsOf: withUnsafeBytes(of: UInt16(bitsPerSample).littleEndian) { Array($0) })
+        wav.append(contentsOf: [0x64, 0x61, 0x74, 0x61]) // "data"
+        wav.append(contentsOf: withUnsafeBytes(of: UInt32(dataSize).littleEndian) { Array($0) })
+        wav.append(Data(count: dataSize)) // silence
+
+        do {
+            audioPlayer = try AVAudioPlayer(data: wav)
+            audioPlayer?.numberOfLoops = -1  // infinite loop
+            audioPlayer?.volume = 0.001       // near-silent
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+            isEnabled = true
+            call.resolve()
+        } catch {
+            print("BackgroundAudioPlugin: failed to start audio player: \(error)")
+            call.reject("Failed to start audio player", nil, error)
+        }
+    }
+
+    @objc func disable(_ call: CAPPluginCall) {
+        audioPlayer?.stop()
+        audioPlayer = nil
+        isEnabled = false
+
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        } catch {
+            print("BackgroundAudioPlugin: failed to deactivate audio session: \(error)")
+        }
+
+        call.resolve()
+    }
+}
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -8,6 +96,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Register custom Capacitor plugins
+        let bridge = (window?.rootViewController as? CAPBridgeViewController)?.bridge
+        bridge?.registerPluginInstance(BackgroundAudioPlugin())
+
         // Override point for customization after application launch.
 
         // Ensure WKWebView scroll view doesn't automatically adjust content inset

@@ -15,7 +15,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Timer, Pause, Play, Check, ChevronLeft, ChevronRight, Gauge, Share2 } from 'lucide-react';
-import { blockNameMap, descriptionMap, stepNameMap, titleMap, dayMap } from '@/lib/translationMaps';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { descriptionMap, titleMap, dayMap } from '@/lib/translationMaps';
 import { 
   translateStepName,
   translateBlockName as helperTranslateBlockName,
@@ -25,6 +28,13 @@ import { formatReps, formatDistanceForSpeech } from '@/lib/formatters';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
 import { loadWorkoutTimerSettings } from '@/lib/workoutTimerSettings';
+
+interface BackgroundAudioPlugin {
+  enable(): Promise<void>;
+  disable(): Promise<void>;
+}
+
+const BackgroundAudio = registerPlugin<BackgroundAudioPlugin>('BackgroundAudio');
 
 // Use shared formatter for reps where appropriate; player keeps speech-specific formatter separate
 
@@ -455,6 +465,18 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const preStartCompletionTimeoutRef = useRef<number | null>(null);
   const announceWorkoutTitleRef = useRef(false);
   const prevPausedRef = useRef<boolean>(isPaused);
+  const lastStepTickRef = useRef<number | null>(null);
+  const lastRestTickRef = useRef<number | null>(null);
+  const lastPreStartTickRef = useRef<number | null>(null);
+  const backgroundedAtRef = useRef<number | null>(null);
+  const stepEndAtRef = useRef<number | null>(null);
+  const restEndAtRef = useRef<number | null>(null);
+  const preStartEndAtRef = useRef<number | null>(null);
+  const pauseAtRef = useRef<number | null>(null);
+  const backgroundAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Scheduled countdown announcement timeouts (for background reliability)
+  const scheduledCountdownsRef = useRef<number[]>([]);
+  const scheduledCompletionRef = useRef<number | null>(null);
   
   // Share state
   const [shareOpen, setShareOpen] = useState(false);
@@ -466,6 +488,29 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       }
       preStartCompletionTimeoutRef.current = null;
     }
+  }, []);
+
+  // Clear any scheduled countdown announcements
+  const clearScheduledCountdowns = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    scheduledCountdownsRef.current.forEach((id) => window.clearTimeout(id));
+    scheduledCountdownsRef.current = [];
+    if (scheduledCompletionRef.current !== null) {
+      window.clearTimeout(scheduledCompletionRef.current);
+      scheduledCompletionRef.current = null;
+    }
+  }, []);
+
+  const startStepTimer = useCallback((durationSec: number) => {
+    const now = Date.now();
+    stepEndAtRef.current = now + Math.max(durationSec, 0) * 1000;
+    setRemaining(Math.max(durationSec, 0));
+  }, []);
+
+  const startRestTimer = useCallback((restSec: number) => {
+    const now = Date.now();
+    restEndAtRef.current = now + Math.max(restSec, 0) * 1000;
+    setRestRemaining(Math.max(restSec, 0));
   }, []);
 
   const currentStep = steps[currentIndex];
@@ -508,6 +553,16 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const speak = useCallback(
     (text: string) => {
       if (typeof window === 'undefined') return;
+      if (Capacitor.isNativePlatform()) {
+        TextToSpeech.speak({
+          text,
+          lang: language === 'zh' ? 'zh-CN' : 'en-US',
+          rate: 1.0,
+          pitch: 1.0,
+          volume: 1.0,
+        }).catch((err) => console.warn('speak: native tts failed', err));
+        return;
+      }
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
         console.warn('speak: speechSynthesis unavailable');
         return;
@@ -555,6 +610,15 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     [language]
   );
 
+  const stopSpeech = useCallback(() => {
+    if (Capacitor.isNativePlatform()) {
+      TextToSpeech.stop().catch((err) => console.warn('speak: native tts stop failed', err));
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
   const getCountdownSpeech = useCallback(
     (value: number) => {
       if (language === 'zh') {
@@ -575,6 +639,51 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       return `${value}`;
     },
     [language]
+  );
+
+  /**
+   * Schedule countdown announcements (5, 4, 3, 2, 1) plus a completion callback
+   * using setTimeout with absolute delays. This is more reliable for background
+   * execution than relying on setInterval.
+   */
+  const scheduleCountdownAnnouncements = useCallback(
+    (
+      endAt: number,
+      onComplete: () => void,
+      announcedSet: React.MutableRefObject<Set<number>>
+    ) => {
+      if (typeof window === 'undefined') return;
+      clearScheduledCountdowns();
+      const now = Date.now();
+      const newTimeouts: number[] = [];
+
+      // Schedule countdown announcements for 5, 4, 3, 2, 1 seconds
+      for (let sec = 5; sec >= 1; sec--) {
+        const announceAt = endAt - sec * 1000;
+        const delay = announceAt - now;
+        if (delay > 0 && !announcedSet.current.has(sec)) {
+          const timeoutId = window.setTimeout(() => {
+            if (!announcedSet.current.has(sec)) {
+              announcedSet.current.add(sec);
+              speak(getCountdownSpeech(sec));
+            }
+          }, delay);
+          newTimeouts.push(timeoutId);
+        }
+      }
+
+      // Schedule the completion callback
+      const completeDelay = endAt - now;
+      if (completeDelay > 0) {
+        scheduledCompletionRef.current = window.setTimeout(() => {
+          scheduledCompletionRef.current = null;
+          onComplete();
+        }, completeDelay);
+      }
+
+      scheduledCountdownsRef.current = newTimeouts;
+    },
+    [clearScheduledCountdowns, getCountdownSpeech, speak]
   );
 
   const translateWorkoutTitle = useCallback(
@@ -611,6 +720,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   const startPreStartCountdown = useCallback(
     (duration: number) => {
       if (duration <= 0) return;
+      preStartEndAtRef.current = Date.now() + duration * 1000;
       setIsPreStart(true);
       clearPreStartCompletionTimeout();
       setPreStartDuration(duration);
@@ -633,14 +743,24 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       setIsPreStart(false);
       setPreStartRemaining(0);
       preStartAnnounced.current.clear();
+      preStartEndAtRef.current = null;
     }
   }, [startPreStartCountdown]);
 
   useEffect(() => {
     if (!isPreStart || finished) return;
+    if (!preStartEndAtRef.current) {
+      preStartEndAtRef.current = Date.now() + preStartRemaining * 1000;
+    }
+    lastPreStartTickRef.current = Date.now();
     const interval = setInterval(() => {
+      const now = Date.now();
+      const last = lastPreStartTickRef.current ?? now;
+      if (now - last < 200) return;
+      lastPreStartTickRef.current = now;
       setPreStartRemaining((prev) => {
-        const nextVal = prev - 1;
+        const endAt = preStartEndAtRef.current ?? now;
+        const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
         const safeNext = Math.max(nextVal, 0);
         if (safeNext > 0 && !preStartAnnounced.current.has(safeNext)) {
           preStartAnnounced.current.add(safeNext);
@@ -651,6 +771,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
           setIsPreStart(false);
           setIsPaused(false);
           preStartAnnounced.current.clear();
+          preStartEndAtRef.current = null;
           scheduleWorkoutTitleAnnouncement();
           return 0;
         }
@@ -661,6 +782,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     return () => {
       clearInterval(interval);
       clearPreStartCompletionTimeout();
+      lastPreStartTickRef.current = null;
     };
   }, [finished, getCountdownSpeech, isPreStart, speak, scheduleWorkoutTitleAnnouncement, clearPreStartCompletionTimeout]);
 
@@ -686,13 +808,99 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     prevPausedRef.current = isPaused;
   }, [isPaused]);
 
-  const handleSkipCountdown = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+  useEffect(() => {
+    if (isPaused) {
+      pauseAtRef.current = Date.now();
+      // Clear scheduled countdown announcements when pausing
+      clearScheduledCountdowns();
+      return;
     }
+    if (pauseAtRef.current) {
+      const delta = Date.now() - pauseAtRef.current;
+      pauseAtRef.current = null;
+      if (stepEndAtRef.current) stepEndAtRef.current += delta;
+      if (restEndAtRef.current) restEndAtRef.current += delta;
+      if (preStartEndAtRef.current) preStartEndAtRef.current += delta;
+      // Note: Scheduled countdowns will be re-created by the timer effects
+      // when they run next with the adjusted end times
+    }
+  }, [clearScheduledCountdowns, isPaused]);
+
+  const nativeBgAudioEnabled = useRef(false);
+
+  const startBackgroundAudio = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) {
+      if (nativeBgAudioEnabled.current) return;
+      try {
+        await BackgroundAudio.enable();
+        nativeBgAudioEnabled.current = true;
+      } catch (err) {
+        console.warn('WorkoutPlayer: native BackgroundAudio.enable failed', err);
+      }
+      return;
+    }
+    // Web fallback: silent HTML5 Audio loop
+    if (typeof window === 'undefined') return;
+    if (backgroundAudioRef.current) return;
+    try {
+      const audio = new Audio(
+        'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA='
+      );
+      audio.loop = true;
+      audio.volume = 0.001;
+      audio.setAttribute('playsinline', 'true');
+      await audio.play();
+      backgroundAudioRef.current = audio;
+    } catch (err) {
+      console.warn('WorkoutPlayer: failed to start background audio', err);
+    }
+  }, []);
+
+  const stopBackgroundAudio = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) {
+      if (!nativeBgAudioEnabled.current) return;
+      try {
+        await BackgroundAudio.disable();
+        nativeBgAudioEnabled.current = false;
+      } catch (err) {
+        console.warn('WorkoutPlayer: native BackgroundAudio.disable failed', err);
+      }
+      return;
+    }
+    // Web fallback
+    if (!backgroundAudioRef.current) return;
+    try {
+      backgroundAudioRef.current.pause();
+      backgroundAudioRef.current.src = '';
+      backgroundAudioRef.current.load();
+    } catch (err) {
+      console.warn('WorkoutPlayer: failed to stop background audio', err);
+    } finally {
+      backgroundAudioRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (finished) {
+      stopBackgroundAudio();
+      return;
+    }
+    if (isPaused) {
+      stopBackgroundAudio();
+      return;
+    }
+    startBackgroundAudio();
+    return () => {
+      stopBackgroundAudio();
+    };
+  }, [finished, isPaused, startBackgroundAudio, stopBackgroundAudio]);
+
+  const handleSkipCountdown = () => {
+    stopSpeech();
     setIsPreStart(false);
     setPreStartRemaining(0);
     preStartAnnounced.current.clear();
+    preStartEndAtRef.current = null;
     setIsPaused(false);
     clearPreStartCompletionTimeout();
     if (announceWorkoutTitleRef.current) {
@@ -782,7 +990,8 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     if (isRestLikeStep(currentStep)) {
       const restSec = currentStep.durationSec ?? currentStep.restSec ?? 0;
       setIsResting(true);
-      setRestRemaining(restSec);
+      stepEndAtRef.current = null;
+      startRestTimer(restSec);
       setCurrentRestDuration(restSec);
       restCountdownAnnounced.current.clear();
       const restLabel = getRestLabelForSource(currentIndex, restSec) || `${restSec} s`;
@@ -791,16 +1000,17 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       return;
     }
     restCountdownAnnounced.current.clear();
-    setRemaining(currentStep.durationSec ?? 0);
+    startStepTimer(currentStep.durationSec ?? 0);
     setIsResting(false);
     setRestRemaining(0);
+    restEndAtRef.current = null;
     setCurrentRestDuration(null);
     if (lastAnnouncedStep.current !== currentStep.id) {
       announceStep(currentStep);
       lastAnnouncedStep.current = currentStep.id;
     }
     setIsPaused(false);
-  }, [currentStep, announceStep, isPreStart, isResting]);
+  }, [announceStep, currentStep, getRestLabelForSource, isPreStart, isResting, speak, startRestTimer, startStepTimer, t]);
 
   // Ensure remaining is reliably reset when moving to a new active (non-rest) step.
   // Some timing edge-cases can leave the display stuck at the previous value; this
@@ -810,9 +1020,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     if (!currentStep) return;
     if (isPreStart || finished) return;
     if (isResting || isRestLikeStep(currentStep)) return;
-    setRemaining(currentStep.durationSec ?? 0);
+    startStepTimer(currentStep.durationSec ?? 0);
     countdownAnnounced.current.clear();
-  }, [currentIndex, currentStep?.id, isResting, isPreStart, finished]);
+  }, [currentIndex, currentStep?.id, isResting, isPreStart, finished, startStepTimer]);
 
   const prevShowLeaveDialog = useRef<boolean>(false);
 
@@ -831,6 +1041,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   }, [showLeaveDialog, speak, t]);
 
   const advanceStep = useCallback(() => {
+    // Clear any scheduled countdowns from previous step/rest
+    clearScheduledCountdowns();
+    
     setCurrentIndex((prev) => {
       const fallbackDisplayIdx = displayIndexMap[prev] ?? 0;
       const restDisplayIdx = findRestDisplayIndex(prev);
@@ -846,88 +1059,337 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       if (!mapping) return prev;
       if (mapping.isRest) {
         setIsResting(true);
+        stepEndAtRef.current = null;
         const restSec = mapping.restSec ?? steps[mapping.sourceIndex]?.restSec ?? 0;
-        setRestRemaining(restSec);
+        startRestTimer(restSec);
         setCurrentRestDuration(restSec);
         restCountdownAnnounced.current.clear();
         const restLabel = getRestLabelForSource(mapping.sourceIndex, restSec);
         if (restLabel) speak(t('workout.restFor', { rest: restLabel }));
       } else {
+        // Announce the new step immediately when advancing from rest
+        const nextStepData = steps[mapping.sourceIndex];
+        if (nextStepData) {
+          announceStep(nextStepData);
+          lastAnnouncedStep.current = nextStepData.id;
+        }
         setIsResting(false);
         setRestRemaining(0);
+        restEndAtRef.current = null;
         setCurrentRestDuration(null);
-        setRemaining(steps[mapping.sourceIndex]?.durationSec ?? 0);
+        startStepTimer(nextStepData?.durationSec ?? 0);
       }
       return mapping.sourceIndex;
     });
-  }, [displayIndexMap, displaySteps.length, displayToSource, findRestDisplayIndex, getRestLabelForSource, isResting, speak, steps, t]);
+  }, [announceStep, clearScheduledCountdowns, displayIndexMap, displaySteps.length, displayToSource, findRestDisplayIndex, getRestLabelForSource, isResting, speak, startRestTimer, startStepTimer, steps, t]);
+
+  const fastForwardBySeconds = useCallback(
+    (overflowSec: number) => {
+      if (overflowSec <= 0) return;
+      // Clear any scheduled countdowns from previous step/rest
+      clearScheduledCountdowns();
+      
+      const startDisplayIdx = isResting
+        ? findRestDisplayIndex(currentIndex)
+        : displayIndexMap[currentIndex] ?? 0;
+      let idx = Math.max(startDisplayIdx + 1, 0);
+      let remainingOverflow = overflowSec;
+      while (idx < displaySteps.length && remainingOverflow > 0) {
+        const mapping = displayToSource[idx];
+        if (!mapping) break;
+        const step = steps[mapping.sourceIndex];
+        const duration = mapping.isRest
+          ? (mapping.restSec ?? step?.restSec ?? 0)
+          : (step?.durationSec ?? 0);
+        if (duration <= 0) {
+          if (!mapping.isRest && step) {
+            setIsResting(false);
+            setCurrentIndex(mapping.sourceIndex);
+            stepEndAtRef.current = null;
+            setRemaining(0);
+            setRestRemaining(0);
+            setCurrentRestDuration(null);
+            announceStep(step);
+            lastAnnouncedStep.current = step.id;
+            return;
+          }
+          idx += 1;
+          continue;
+        }
+        if (remainingOverflow >= duration) {
+          remainingOverflow -= duration;
+          idx += 1;
+          continue;
+        }
+        if (mapping.isRest) {
+          setIsResting(true);
+          setCurrentIndex(mapping.sourceIndex);
+          stepEndAtRef.current = null;
+          startRestTimer(Math.max(duration - remainingOverflow, 0));
+          setCurrentRestDuration(duration);
+          restCountdownAnnounced.current.clear();
+          // Announce rest when fast-forwarding to a rest period
+          const restLabel = getRestLabelForSource(mapping.sourceIndex, duration);
+          if (restLabel) speak(t('workout.restFor', { rest: restLabel }));
+        } else {
+          // Announce the step when fast-forwarding to it
+          if (step) {
+            announceStep(step);
+            lastAnnouncedStep.current = step.id;
+          }
+          setIsResting(false);
+          setCurrentIndex(mapping.sourceIndex);
+          startStepTimer(Math.max(duration - remainingOverflow, 0));
+          setRestRemaining(0);
+          restEndAtRef.current = null;
+          setCurrentRestDuration(null);
+        }
+        return;
+      }
+      if (idx >= displaySteps.length || remainingOverflow > 0) {
+        setFinished(true);
+        speak(t('workout.workoutComplete'));
+      }
+    },
+    [announceStep, clearScheduledCountdowns, currentIndex, displayIndexMap, displaySteps.length, displayToSource, findRestDisplayIndex, getRestLabelForSource, isResting, speak, startRestTimer, startStepTimer, steps, t]
+  );
+
+  const handleResumeFromBackground = useCallback(
+    (elapsedSec: number) => {
+      if (elapsedSec <= 0 || finished || isPaused) return;
+      const now = Date.now();
+
+      if (isPreStart) {
+        setPreStartRemaining(() => {
+          const endAt = preStartEndAtRef.current ?? (now + preStartRemaining * 1000);
+          const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
+          if (nextVal <= 0) {
+            setIsPreStart(false);
+            setIsPaused(false);
+            preStartAnnounced.current.clear();
+            preStartEndAtRef.current = null;
+            scheduleWorkoutTitleAnnouncement();
+            return 0;
+          }
+          return nextVal;
+        });
+        return;
+      }
+
+      if (isResting) {
+        setRestRemaining(() => {
+          const endAt = restEndAtRef.current ?? now;
+          const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
+          if (nextVal <= 0) {
+            const overflow = Math.max(0, Math.floor((now - endAt) / 1000));
+            setIsResting(false);
+            setRestRemaining(0);
+            setCurrentRestDuration(null);
+            restEndAtRef.current = null;
+            if (overflow > 0) {
+              fastForwardBySeconds(overflow);
+            } else {
+              advanceStep();
+            }
+            return 0;
+          }
+          return nextVal;
+        });
+        return;
+      }
+
+      if (currentStep?.durationSec) {
+        setRemaining(() => {
+          const endAt = stepEndAtRef.current ?? now;
+          const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
+          if (nextVal <= 0) {
+            const overflow = Math.max(0, Math.floor((now - endAt) / 1000));
+            stepEndAtRef.current = null;
+            if (overflow > 0) {
+              fastForwardBySeconds(overflow);
+            } else if (currentStep.restSec && currentStep.restSec > 0) {
+              setIsResting(true);
+              startRestTimer(currentStep.restSec);
+              setCurrentRestDuration(currentStep.restSec);
+              restCountdownAnnounced.current.clear();
+              const restLabel = getRestLabelForSource(currentIndex, currentStep.restSec) || `${currentStep.restSec} s`;
+              if (restLabel) speak(t('workout.restFor', { rest: restLabel }));
+            } else {
+              advanceStep();
+            }
+            return 0;
+          }
+          return nextVal;
+        });
+      }
+    },
+    [advanceStep, currentIndex, currentStep, fastForwardBySeconds, finished, getRestLabelForSource, isPaused, isPreStart, isResting, preStartRemaining, scheduleWorkoutTitleAnnouncement, speak, startRestTimer, t]
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        backgroundedAtRef.current = Date.now();
+        return;
+      }
+      if (backgroundedAtRef.current === null) return;
+      const elapsedSec = Math.floor((Date.now() - backgroundedAtRef.current) / 1000);
+      backgroundedAtRef.current = null;
+      handleResumeFromBackground(elapsedSec);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [handleResumeFromBackground]);
+
+  useEffect(() => {
+    let active = true;
+    let listener: { remove: () => void } | null = null;
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) {
+        backgroundedAtRef.current = Date.now();
+        return;
+      }
+      if (backgroundedAtRef.current === null) return;
+      const elapsedSec = Math.floor((Date.now() - backgroundedAtRef.current) / 1000);
+      backgroundedAtRef.current = null;
+      handleResumeFromBackground(elapsedSec);
+    }).then((sub) => {
+      if (!active) {
+        sub.remove();
+        return;
+      }
+      listener = sub;
+    });
+    return () => {
+      active = false;
+      listener?.remove();
+    };
+  }, [handleResumeFromBackground]);
 
   /**
    * Main step timer effect
    * Decrements time remaining and handles countdown announcements
    * Transitions to rest or next step when time expires
+   * Schedules countdown announcements upfront for background reliability
    */
   useEffect(() => {
     if (!currentStep || !currentStep.durationSec || isPaused || finished || isResting || isRestLikeStep(currentStep) || isPreStart) return;
+    if (!stepEndAtRef.current) {
+      const fallbackDuration = remaining > 0 ? remaining : Math.max(currentStep.durationSec ?? 0, 0);
+      stepEndAtRef.current = Date.now() + Math.max(fallbackDuration, 0) * 1000;
+    }
+
+    // Schedule countdown announcements (5, 4, 3, 2, 1) upfront for background reliability
+    const handleStepComplete = () => {
+      const now = Date.now();
+      const endAt = stepEndAtRef.current ?? now;
+      const overflow = Math.max(0, Math.floor((now - endAt) / 1000));
+      stepEndAtRef.current = null;
+      clearScheduledCountdowns();
+      if (overflow > 0) {
+        fastForwardBySeconds(overflow);
+        return;
+      }
+      // Check if there's rest to do
+      if (currentStep.restSec && currentStep.restSec > 0) {
+        const nextRest = Math.max(currentStep.restSec, 0);
+        setIsResting(true);
+        startRestTimer(nextRest);
+        setCurrentRestDuration(currentStep.restSec);
+        restCountdownAnnounced.current.clear();
+        const restLabel = getRestLabelForSource(currentIndex, currentStep.restSec) || `${currentStep.restSec} s`;
+        if (restLabel) speak(t('workout.restFor', { rest: restLabel }));
+      } else {
+        advanceStep();
+      }
+    };
+
+    scheduleCountdownAnnouncements(
+      stepEndAtRef.current,
+      handleStepComplete,
+      countdownAnnounced
+    );
+
+    // Also maintain the interval for UI updates (reduced role - mainly for display sync)
+    lastStepTickRef.current = Date.now();
     const interval = setInterval(() => {
-      setRemaining((prev) => {
-        const nextVal = prev - 1;
-        const safeNext = Math.max(nextVal, 0);
-        if (safeNext <= 5 && safeNext > 0 && !countdownAnnounced.current.has(safeNext)) {
-          countdownAnnounced.current.add(safeNext);
-          speak(`${safeNext}`);
-        }
-        if (nextVal <= 0) {
-          clearInterval(interval);
-          // Check if there's rest to do
-          if (currentStep.restSec && currentStep.restSec > 0) {
-            setIsResting(true);
-            setRestRemaining(currentStep.restSec);
-            setCurrentRestDuration(currentStep.restSec);
-            restCountdownAnnounced.current.clear();
-            const restLabel = getRestLabelForSource(currentIndex, currentStep.restSec) || `${currentStep.restSec} s`;
-            if (restLabel) speak(t('workout.restFor', { rest: restLabel }));
-          } else {
-            advanceStep();
-          }
-          return 0;
-        }
-        return safeNext;
+      const now = Date.now();
+      const last = lastStepTickRef.current ?? now;
+      if (now - last < 200) return;
+      lastStepTickRef.current = now;
+      setRemaining(() => {
+        const endAt = stepEndAtRef.current ?? now;
+        const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
+        // Completion is handled by scheduled timeout, just update display here
+        return Math.max(nextVal, 0);
       });
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [advanceStep, currentStep, finished, isPaused, isResting, isPreStart, speak, t]);
+    return () => {
+      clearInterval(interval);
+      clearScheduledCountdowns();
+      lastStepTickRef.current = null;
+    };
+  }, [advanceStep, clearScheduledCountdowns, currentIndex, currentStep, fastForwardBySeconds, finished, getRestLabelForSource, isPaused, isResting, isPreStart, scheduleCountdownAnnouncements, speak, startRestTimer, t]);
 
   /**
    * Rest timer effect
    * Separate timer for rest periods between exercises
    * Auto-advances to next step when rest completes
+   * Schedules countdown announcements upfront for background reliability
    */
   useEffect(() => {
     if (!isResting || isPaused || finished || isPreStart) return;
+    if (!restEndAtRef.current) {
+      restEndAtRef.current = Date.now() + Math.max(restRemaining, 0) * 1000;
+    }
+
+    // Schedule countdown announcements (5, 4, 3, 2, 1) upfront for background reliability
+    const handleRestComplete = () => {
+      const now = Date.now();
+      const endAt = restEndAtRef.current ?? now;
+      const overflow = Math.max(0, Math.floor((now - endAt) / 1000));
+      restEndAtRef.current = null;
+      clearScheduledCountdowns();
+      if (overflow > 0) {
+        fastForwardBySeconds(overflow);
+      } else {
+        setIsResting(false);
+        setRestRemaining(0);
+        setCurrentRestDuration(null);
+        advanceStep();
+      }
+    };
+
+    scheduleCountdownAnnouncements(
+      restEndAtRef.current,
+      handleRestComplete,
+      restCountdownAnnounced
+    );
+
+    // Also maintain the interval for UI updates (reduced role - mainly for display sync)
+    lastRestTickRef.current = Date.now();
     const interval = setInterval(() => {
-      setRestRemaining((prev) => {
-        const nextVal = prev - 1;
-        const safeNext = Math.max(nextVal, 0);
-        if (safeNext <= 5 && safeNext > 0 && !restCountdownAnnounced.current.has(safeNext)) {
-          restCountdownAnnounced.current.add(safeNext);
-          speak(`${safeNext}`);
-        }
-        if (nextVal <= 0) {
-          clearInterval(interval);
-          setIsResting(false);
-          setRestRemaining(0);
-          setCurrentRestDuration(null);
-          advanceStep();
-          return 0;
-        }
-        return safeNext;
+      const now = Date.now();
+      const last = lastRestTickRef.current ?? now;
+      if (now - last < 200) return;
+      lastRestTickRef.current = now;
+      setRestRemaining(() => {
+        const endAt = restEndAtRef.current ?? now;
+        const nextVal = Math.max(0, Math.ceil((endAt - now) / 1000));
+        // Completion is handled by scheduled timeout, just update display here
+        return Math.max(nextVal, 0);
       });
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [advanceStep, finished, isPaused, isResting, isPreStart, speak]);
+    return () => {
+      clearInterval(interval);
+      clearScheduledCountdowns();
+      lastRestTickRef.current = null;
+    };
+  }, [advanceStep, clearScheduledCountdowns, fastForwardBySeconds, finished, isPaused, isResting, isPreStart, scheduleCountdownAnnouncements]);
 
   const handleManualNext = () => {
     const currentDisplayIdx = isResting ? findRestDisplayIndex(currentIndex) : displayIndexMap[currentIndex] ?? 0;
@@ -946,8 +1408,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     if (mapping.isRest) {
       setCurrentIndex(mapping.sourceIndex);
       setIsResting(true);
+      stepEndAtRef.current = null;
       const restSec = mapping.restSec ?? steps[mapping.sourceIndex]?.restSec ?? 0;
-      setRestRemaining(restSec);
+      startRestTimer(restSec);
       setCurrentRestDuration(restSec);
       restCountdownAnnounced.current.clear();
       const restLabel = getRestLabelForSource(mapping.sourceIndex, restSec);
@@ -955,9 +1418,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     } else {
       setIsResting(false);
       setRestRemaining(0);
+      restEndAtRef.current = null;
       setCurrentRestDuration(null);
       setCurrentIndex(mapping.sourceIndex);
-      setRemaining(steps[mapping.sourceIndex]?.durationSec ?? 0);
+      startStepTimer(steps[mapping.sourceIndex]?.durationSec ?? 0);
     }
   };
 
@@ -988,8 +1452,9 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     if (mapping.isRest) {
       setCurrentIndex(mapping.sourceIndex);
       setIsResting(true);
+      stepEndAtRef.current = null;
       const restSec = mapping.restSec ?? steps[mapping.sourceIndex]?.restSec ?? 0;
-      setRestRemaining(restSec);
+      startRestTimer(restSec);
       setCurrentRestDuration(restSec);
       restCountdownAnnounced.current.clear();
       const restLabel = getRestLabelForSource(mapping.sourceIndex, restSec);
@@ -997,9 +1462,10 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
     } else {
       setIsResting(false);
       setRestRemaining(0);
+      restEndAtRef.current = null;
       setCurrentRestDuration(null);
       setCurrentIndex(mapping.sourceIndex);
-      setRemaining(steps[mapping.sourceIndex]?.durationSec ?? 0);
+      startStepTimer(steps[mapping.sourceIndex]?.durationSec ?? 0);
     }
   };
 

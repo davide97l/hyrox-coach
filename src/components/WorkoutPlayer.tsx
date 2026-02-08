@@ -477,6 +477,7 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
   // Scheduled countdown announcement timeouts (for background reliability)
   const scheduledCountdownsRef = useRef<number[]>([]);
   const scheduledCompletionRef = useRef<number | null>(null);
+  const finishedAnnouncedRef = useRef(false);
   
   // Share state
   const [shareOpen, setShareOpen] = useState(false);
@@ -618,6 +619,16 @@ export function WorkoutPlayer({ workout, onExit }: WorkoutPlayerProps) {
       window.speechSynthesis.cancel();
     }
   }, []);
+
+  useEffect(() => {
+    if (!finished) {
+      finishedAnnouncedRef.current = false;
+      return;
+    }
+    if (finishedAnnouncedRef.current) return;
+    finishedAnnouncedRef.current = true;
+    speak(t('workout.workoutComplete'));
+  }, [finished, speak, t]);
 
   const getCountdownSpeech = useCallback(
     (value: number) => {

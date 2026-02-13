@@ -5,6 +5,77 @@
 
 export type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
+export interface ParseTimeOptions {
+  defaultUnit?: 'seconds' | 'minutes';
+}
+
+/**
+ * Parse common workout time formats into total seconds.
+ * Supports:
+ * - "90s", "90 sec"
+ * - "2 min", "2min", "2 min 30s", "2min30s"
+ * - "1:30" (mm:ss)
+ * - "1 min hard / 1 min easy" (sums both sides)
+ */
+export function parseTimeToSeconds(
+  value?: string | number | null,
+  options?: ParseTimeOptions
+): number | null {
+  if (value === undefined || value === null) return null;
+
+  const defaultUnit = options?.defaultUnit ?? 'seconds';
+
+  if (typeof value === 'number') {
+    if (Number.isNaN(value)) return null;
+    return Math.round(defaultUnit === 'minutes' ? value * 60 : value);
+  }
+
+  const raw = value.trim();
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+
+  // Handle compound interval strings like "1 min hard / 1 min easy"
+  if (lower.includes('/')) {
+    const parts = lower
+      .split('/')
+      .map((part) => parseTimeToSeconds(part, { defaultUnit }))
+      .filter((n): n is number => typeof n === 'number' && !Number.isNaN(n));
+    if (parts.length > 0) return parts.reduce((sum, part) => sum + part, 0);
+  }
+
+  // Handle mm:ss
+  const colonMatch = lower.match(/(\d+)\s*:\s*(\d{1,2})/);
+  if (colonMatch) {
+    const mins = parseInt(colonMatch[1], 10);
+    const secs = parseInt(colonMatch[2], 10);
+    return mins * 60 + secs;
+  }
+
+  let totalSeconds = 0;
+  let matchedUnit = false;
+
+  const minMatches = lower.matchAll(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)\b/g);
+  for (const match of minMatches) {
+    totalSeconds += Math.round(parseFloat(match[1]) * 60);
+    matchedUnit = true;
+  }
+
+  const secMatches = lower.matchAll(/(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/g);
+  for (const match of secMatches) {
+    totalSeconds += Math.round(parseFloat(match[1]));
+    matchedUnit = true;
+  }
+
+  if (matchedUnit) return totalSeconds;
+
+  // Fallback: first number only
+  const numMatch = lower.match(/(\d+(?:\.\d+)?)/);
+  if (!numMatch) return null;
+  const parsed = parseFloat(numMatch[1]);
+  if (Number.isNaN(parsed)) return null;
+  return Math.round(defaultUnit === 'minutes' ? parsed * 60 : parsed);
+}
+
 // ============================================================================
 // TIME FORMATTING
 // ============================================================================
@@ -38,13 +109,9 @@ export function formatTime(
     if (!trimmed) return undefined;
 
     // Parse and re-format for consistency
-    const minMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*min\b/i);
-    const secMatch = trimmed.match(/(\d+)\s*s(?:ec)?$/i);
-
-    if (minMatch || secMatch) {
-      const mins = minMatch ? parseFloat(minMatch[1]) : 0;
-      const secs = secMatch ? parseInt(secMatch[1], 10) : 0;
-      const totalSecs = Math.round(mins * 60 + secs);
+    const parsedSeconds = parseTimeToSeconds(trimmed, { defaultUnit: 'seconds' });
+    if (parsedSeconds !== null) {
+      const totalSecs = parsedSeconds;
       return formatTimeFromSeconds(totalSecs, t);
     }
 

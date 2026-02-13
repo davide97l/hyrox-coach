@@ -24,7 +24,7 @@ import {
   translateBlockName as helperTranslateBlockName,
   getPaceLabel as sharedGetPaceLabel
 } from '@/lib/translationHelpers';
-import { formatReps, formatDistanceForSpeech } from '@/lib/formatters';
+import { formatReps, formatDistanceForSpeech, parseTimeToSeconds } from '@/lib/formatters';
 import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { cn } from '@/lib/utils';
 import { loadWorkoutTimerSettings } from '@/lib/workoutTimerSettings';
@@ -123,35 +123,7 @@ const buildDisplaySteps = (steps: PlayerStep[]) => {
  * Handles formats: "90s", "2 min", "1:30", "1min30", "1 min 30s"
  */
 const parseRestToSeconds = (rest?: string): number | null => {
-  if (!rest) return null;
-  const lower = rest.toLowerCase();
-  
-  // Handle "1:30" format (mm:ss)
-  const colonMatch = lower.match(/(\d+):(\d{1,2})/);
-  if (colonMatch) {
-    const mins = parseInt(colonMatch[1], 10);
-    const secs = parseInt(colonMatch[2], 10);
-    return mins * 60 + secs;
-  }
-  
-  // Handle "1min30", "1min30s", "1 min 30s", "1 min 30" formats
-  const minSecMatch = lower.match(/(\d+(?:\.\d+)?)\s*min\s*(\d+)?/);
-  if (minSecMatch) {
-    const mins = parseFloat(minSecMatch[1]);
-    const secs = minSecMatch[2] ? parseFloat(minSecMatch[2]) : 0;
-    return Math.round(mins * 60 + secs);
-  }
-  
-  // Handle "90s" or "90 sec" format
-  const secMatch = lower.match(/(\d+(?:\.\d+)?)\s*s(?:ec)?/);
-  if (secMatch) {
-    return Math.round(parseFloat(secMatch[1]));
-  }
-  
-  // Fallback: extract first number, assume seconds
-  const numMatch = lower.match(/(\d+(?:\.\d+)?)/);
-  if (!numMatch) return null;
-  return Math.round(parseFloat(numMatch[1]));
+  return parseTimeToSeconds(rest, { defaultUnit: 'seconds' });
 };
 
 const formatRestForSpeech = (rest: string, language: string) => {
@@ -218,24 +190,7 @@ const chooseVoice = (language: string, voices: SpeechSynthesisVoice[]) => {
  * Handles numeric minutes and string formats like "10 min", "90s"
  */
 const parseDurationToSeconds = (duration?: string | number | null): number | null => {
-  if (duration === null || duration === undefined) return null;
-
-  // Handle numeric durations (assume minutes)
-  if (typeof duration === 'number' && !Number.isNaN(duration)) {
-    return Math.round(duration * 60);
-  }
-
-  const lower = (duration as string).toLowerCase();
-  const numbers = lower.match(/(\d+(?:\.\d+)?)/g);
-  if (!numbers || numbers.length === 0) return null;
-  const first = parseFloat(numbers[0]);
-  const isMinutes = lower.includes('min');
-  // If pattern like "1 min hard / 1 min easy", sum the first two numbers
-  if (lower.includes('/') && numbers.length >= 2) {
-    const second = parseFloat(numbers[1]);
-    return Math.round((first + second) * (isMinutes ? 60 : 1));
-  }
-  return Math.round(first * (isMinutes ? 60 : 1));
+  return parseTimeToSeconds(duration, { defaultUnit: 'minutes' });
 };
 
 const translateDetailText = (detail: string, t: (key: string, params?: Record<string, string | number>) => string) => {

@@ -11,7 +11,7 @@ import { WorkoutShareModal } from '@/components/WorkoutShareModal';
 import { getPaceLabel } from '@/lib/translationHelpers';
 import { useWorkoutTranslations } from '@/hooks/useWorkoutTranslations';
 import { workoutTypeConfig, intensityColors, getBlockBorderColor } from '@/lib/workoutUIConfig';
-import { formatReps } from '@/lib/formatters';
+import { formatReps, formatTime, parseTimeToSeconds } from '@/lib/formatters';
 
 interface WorkoutDetailViewProps {
   workout: Workout;
@@ -459,12 +459,8 @@ function expandStepsForDisplay(steps: WorkoutStep[], t: (key: string, params?: R
     const hasRest = !!(step.rest && step.rest.trim() !== '');
 
     if (setsCount > 1 && hasRest) {
-      // Preserve unit when creating rest steps so "2 min" doesn't become "2s"
-      const restRaw = (step.rest || '').toLowerCase();
-      const numMatch = restRaw.match(/(\d+(?:\.\d+)?)/);
-      const restNum = numMatch ? numMatch[1] : '60';
-      const useMinutes = /min/i.test(restRaw);
-      const durationStr = useMinutes ? `${restNum} min` : `${restNum}s`;
+      const parsedRestSeconds = parseTimeToSeconds(step.rest, { defaultUnit: 'seconds' });
+      const durationStr = formatTime(parsedRestSeconds ?? 60);
 
       for (let i = 0; i < setsCount; i++) {
         // Add the exercise step (Set X)

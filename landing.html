@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyXpert – Train Like a Pro</title>
+  <meta name="description" content="Personalized HYROX training plans built for competitive athletes. Race-specific workouts, adaptive scheduling, and real performance data." />
+  <link rel="icon" href="resources/logo_source.svg" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Oswald', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            bg: '#0a0a0a',
+            surface: '#111111',
+            card: '#161616',
+            border: '#2a2a2a',
+            primary: '#FF6600',
+            'primary-dark': '#cc5200',
+            'primary-glow': 'rgba(255,102,0,0.25)',
+          },
+          animation: {
+            'fade-up': 'fadeUp 0.7s ease-out forwards',
+            'fade-in': 'fadeIn 0.5s ease-out forwards',
+            'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(28px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            pulseGlow: {
+              '0%,100%': { boxShadow: '0 0 40px rgba(255,102,0,0.2)' },
+              '50%': { boxShadow: '0 0 80px rgba(255,102,0,0.45)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #0a0a0a; color: #f5f5f5; font-family: 'Inter', sans-serif; }
+    h1, h2, h3, h4, h5, h6 { font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+
+    /* Gradient text */
+    .text-gradient {
+      background: linear-gradient(135deg, #FF6600 0%, #FF9A3C 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Gradient border card */
+    .card-glow {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    }
+    .card-glow:hover {
+      border-color: rgba(255,102,0,0.4);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(255,102,0,0.1);
+    }
+
+    /* Noise overlay for texture */
+    .noise::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+    .reveal-delay-6 { transition-delay: 0.6s; }
+
+    /* Sticky nav shadow */
+    .nav-scrolled {
+      background: rgba(10,10,10,0.95) !important;
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    /* Phone mockup */
+    .phone-mockup {
+      position: relative;
+      display: inline-block;
+      border-radius: 44px;
+      overflow: hidden;
+      border: 2px solid #2a2a2a;
+      box-shadow: 0 0 0 1px #1a1a1a, 0 40px 80px rgba(0,0,0,0.7), 0 0 60px rgba(255,102,0,0.15);
+    }
+    .phone-mockup img { display: block; width: 100%; }
+
+    /* Orange glow blob */
+    .glow-blob {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,102,0,0.18) 0%, transparent 70%);
+      pointer-events: none;
+      filter: blur(40px);
+    }
+
+    /* App Store button */
+    .btn-appstore {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      background: #f5f5f5;
+      color: #0a0a0a;
+      border-radius: 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-appstore:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      background: linear-gradient(135deg, #FF6600, #FF9A3C);
+      color: #fff;
+      border-radius: 14px;
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(255,102,0,0.4);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 26px;
+      background: transparent;
+      color: #f5f5f5;
+      border-radius: 14px;
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid #2a2a2a;
+      transition: border-color 0.2s, transform 0.2s;
+      cursor: pointer;
+    }
+    .btn-outline:hover {
+      border-color: #FF6600;
+      color: #FF6600;
+      transform: translateY(-2px);
+    }
+
+    /* Step connector */
+    .step-line {
+      position: absolute;
+      top: 50%;
+      right: -50%;
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, #FF6600, transparent);
+      opacity: 0.3;
+    }
+
+    /* Stat counter */
+    .stat-badge {
+      border: 1px solid rgba(255,102,0,0.3);
+      background: rgba(255,102,0,0.06);
+      border-radius: 12px;
+      padding: 20px 28px;
+    }
+
+    /* Language toggle */
+    .lang-btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      border: none;
+    }
+    .lang-btn.active {
+      background: #FF6600;
+      color: #fff;
+    }
+    .lang-btn.inactive {
+      background: transparent;
+      color: #999;
+    }
+    .lang-btn.inactive:hover { color: #f5f5f5; }
+
+    /* Section divider */
+    .divider {
+      width: 48px;
+      height: 3px;
+      background: linear-gradient(90deg, #FF6600, #FF9A3C);
+      border-radius: 2px;
+      margin: 12px auto 0;
+    }
+
+    /* Testimonial card */
+    .testimonial-card {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 20px;
+      padding: 28px;
+      transition: border-color 0.3s;
+    }
+    .testimonial-card:hover { border-color: rgba(255,102,0,0.3); }
+
+    /* Feature icon */
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255,102,0,0.1);
+      border: 1px solid rgba(255,102,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body class="antialiased">
+
+<!-- ═══════════════════════════════════════════════
+     STICKY NAVIGATION
+═══════════════════════════════════════════════ -->
+<nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-5">
+  <div class="max-w-6xl mx-auto flex items-center justify-between h-16">
+    <!-- Logo -->
+    <div class="flex items-center gap-3">
+      <img src="resources/logo_source.svg" alt="HyXpert" class="w-8 h-8" onerror="this.style.display='none'" />
+      <span style="font-family:'Oswald',sans-serif;font-weight:700;font-size:1.35rem;letter-spacing:0.18em;text-transform:uppercase;color:#f5f5f5;">HyXpert</span>
+    </div>
+
+    <!-- Desktop nav links -->
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#features" class="lang-content text-sm text-gray-400 hover:text-white transition-colors" data-en="Features" data-zh="功能">Features</a>
+      <a href="#how-it-works" class="lang-content text-sm text-gray-400 hover:text-white transition-colors" data-en="How It Works" data-zh="工作原理">How It Works</a>
+      <a href="#social-proof" class="lang-content text-sm text-gray-400 hover:text-white transition-colors" data-en="Athletes" data-zh="用户">Athletes</a>
+    </div>
+
+    <!-- Right side: lang + CTA -->
+    <div class="flex items-center gap-3">
+      <!-- Language Toggle -->
+      <div style="background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:3px;display:flex;gap:2px;">
+        <button id="btn-en" class="lang-btn active" onclick="setLang('en')">EN</button>
+        <button id="btn-zh" class="lang-btn inactive" onclick="setLang('zh')">中</button>
+      </div>
+      <!-- CTA -->
+      <a href="#download" class="btn-primary hidden md:inline-flex text-sm px-4 py-2" style="border-radius:10px;font-size:13px;padding:8px 18px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        <span class="lang-content" data-en="Download" data-zh="下载">Download</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     HERO SECTION
+═══════════════════════════════════════════════ -->
+<section id="hero" class="relative min-h-screen flex items-center overflow-hidden pt-16">
+  <!-- Background gradient -->
+  <div class="absolute inset-0" style="background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255,102,0,0.08) 0%, transparent 70%);"></div>
+  <!-- Grid lines -->
+  <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(#FF6600 1px, transparent 1px), linear-gradient(90deg, #FF6600 1px, transparent 1px); background-size: 80px 80px;"></div>
+
+  <div class="max-w-6xl mx-auto px-5 w-full py-10 md:py-14">
+    <div class="flex flex-col lg:flex-row items-center gap-16 lg:gap-20">
+
+      <!-- Left: Copy -->
+      <div class="flex-1 text-center lg:text-left">
+        <!-- Headline -->
+        <h1 class="reveal reveal-delay-1 text-6xl md:text-7xl lg:text-8xl leading-none mb-6" style="line-height:1.0;">
+          <span style="color:#f5f5f5;" class="lang-content" data-en="TRAIN" data-zh="像专业">TRAIN</span><br />
+          <span class="text-gradient lang-content" data-en="LIKE A PRO" data-zh="选手一样训练">LIKE A PRO</span>
+        </h1>
+
+        <!-- Subheadline -->
+        <p class="reveal reveal-delay-2 text-lg md:text-xl mb-8 max-w-lg mx-auto lg:mx-0" style="color:#999;line-height:1.7;">
+          <span class="lang-content" data-en="Personalized HYROX training plans built around your fitness level, race date, and goals. Stop guessing. Start winning." data-zh="根据您的体能水平、比赛日期和目标量身定制的 HYROX 训练计划。告别盲目训练，开始制胜之路。">Personalized HYROX training plans built around your fitness level, race date, and goals. Stop guessing. Start winning.</span>
+        </p>
+
+        <!-- Feature 2×2 grid -->
+        <div class="reveal reveal-delay-3 grid grid-cols-2 gap-3 max-w-sm mx-auto lg:mx-0 mb-10">
+          <div class="flex items-center gap-2" style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:10px 14px;">
+            <span style="color:#FF6600;font-size:18px;">⚡</span>
+            <span class="lang-content text-xs font-medium" style="color:#d0d0d0;" data-en="Race-Specific Training" data-zh="比赛专项训练">Race-Specific Training</span>
+          </div>
+          <div class="flex items-center gap-2" style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:10px 14px;">
+            <span style="color:#FF6600;font-size:18px;">🎯</span>
+            <span class="lang-content text-xs font-medium" style="color:#d0d0d0;" data-en="Personalized Intensity" data-zh="个性化强度">Personalized Intensity</span>
+          </div>
+          <div class="flex items-center gap-2" style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:10px 14px;">
+            <span style="color:#FF6600;font-size:18px;">🏆</span>
+            <span class="lang-content text-xs font-medium" style="color:#d0d0d0;" data-en="Goal-Oriented Plans" data-zh="目标导向计划">Goal-Oriented Plans</span>
+          </div>
+          <div class="flex items-center gap-2" style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:10px 14px;">
+            <span style="color:#FF6600;font-size:18px;">📈</span>
+            <span class="lang-content text-xs font-medium" style="color:#d0d0d0;" data-en="Adaptive Scheduling" data-zh="自适应安排">Adaptive Scheduling</span>
+          </div>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="reveal reveal-delay-4 flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+          <!-- Platform picker (hero) -->
+          <div class="flex flex-col gap-2">
+            <a href="#" class="btn-appstore" id="hero-appstore">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <div style="text-align:left;line-height:1.2;">
+                <div style="font-size:10px;font-weight:400;" class="lang-content" data-en="Download on the" data-zh="下载于">Download on the</div>
+                <div style="font-size:17px;font-weight:700;" class="lang-content" data-en="App Store" data-zh="App Store">App Store</div>
+              </div>
+            </a>
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:#111;border:1px solid #2a2a2a;border-radius:12px;opacity:0.5;cursor:default;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#888"><path d="M17.523 15.341 5.865 3.683A1 1 0 0 0 4.45 4.45L16.108 16.108a1 1 0 1 0 1.415-1.415zM5.865 20.317l5.657-5.657-1.415-1.414-5.657 5.657a1 1 0 1 0 1.415 1.414zM12.936 7.75l1.414 1.415 2.829-2.829-1.414-1.414zM3.036 12.364l1.414 1.415L7.279 11l-1.414-1.414zM20.964 11.636l-1.414-1.415-2.829 2.829 1.414 1.414zM16.814 3.536l-1.414 1.414 2.829 2.829 1.414-1.414z"/></svg>
+              <div style="text-align:left;line-height:1.2;">
+                <div style="font-size:10px;font-weight:400;color:#666;" class="lang-content" data-en="Coming soon on" data-zh="即将上线">Coming soon on</div>
+                <div style="font-size:15px;font-weight:600;color:#666;" class="lang-content" data-en="Google Play" data-zh="Google Play">Google Play</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right: Phone Mockups -->
+      <div class="reveal reveal-delay-3 flex-shrink-0 relative">
+        <div class="relative flex items-end justify-center gap-4">
+          <!-- Glow background -->
+          <div class="absolute inset-0 rounded-full" style="background:radial-gradient(ellipse,rgba(255,102,0,0.15) 0%,transparent 70%);transform:scale(1.4);"></div>
+
+          <!-- Back phone (offset) -->
+          <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(-6deg);opacity:0.7;">
+            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+                 alt="HyXpert App Screen 2"
+                 onerror="this.parentElement.style.display='none'" />
+          </div>
+
+          <!-- Main phone (front) -->
+          <div class="phone-mockup animate-pulse-glow" style="width:240px;z-index:2;">
+            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
+                 alt="HyXpert App"
+                 onerror="this.src='';this.parentElement.innerHTML='<div style=\'width:240px;height:520px;background:#161616;display:flex;align-items:center;justify-content:center;border-radius:42px;\'><div style=\'text-align:center;\'><div style=\'font-family:Oswald,sans-serif;font-size:28px;color:#FF6600;\'>HYXPERT</div><div style=\'font-size:12px;color:#666;margin-top:8px;\'>App Preview</div></div></div>'" />
+          </div>
+
+          <!-- Front small phone -->
+          <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(6deg);opacity:0.7;">
+            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+                 alt="HyXpert App Screen 3"
+                 onerror="this.parentElement.style.display='none'" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom fade -->
+  <div class="absolute bottom-0 left-0 right-0 h-32" style="background:linear-gradient(transparent,#0a0a0a);"></div>
+</section>
+
+
+
+
+
+<!-- ═══════════════════════════════════════════════
+     PROBLEM SECTION
+═══════════════════════════════════════════════ -->
+<section id="problem" class="py-28 relative overflow-hidden">
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 60% 40% at 100% 50%, rgba(255,102,0,0.04) 0%, transparent 70%);"></div>
+
+  <div class="max-w-6xl mx-auto px-5">
+    <!-- Heading -->
+    <div class="text-center mb-16 reveal">
+      <p class="text-sm font-semibold mb-3" style="color:#FF6600;letter-spacing:0.15em;">
+        <span class="lang-content" data-en="THE PROBLEM" data-zh="问题所在">THE PROBLEM</span>
+      </p>
+      <h2 class="text-4xl md:text-6xl mb-4 lang-content" data-en="GENERIC PROGRAMS<br/>DON'T WIN HYROX" data-zh="通用计划<br/>无法赢得 HYROX">GENERIC PROGRAMS<br/>DON'T WIN HYROX</h2>
+      <div class="divider"></div>
+      <p class="mt-6 text-lg max-w-2xl mx-auto" style="color:#777;">
+        <span class="lang-content" data-en="Most athletes training for HYROX are using programs built for general fitness. That's leaving performance on the table." data-zh="大多数训练 HYROX 的运动员使用的是为普通健身设计的计划，这会让你的成绩大打折扣。">Most athletes training for HYROX are using programs built for general fitness. That's leaving performance on the table.</span>
+      </p>
+    </div>
+
+    <!-- Problem cards -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="card-glow reveal rounded-2xl p-7">
+        <div class="text-3xl mb-4">🎲</div>
+        <h3 class="text-lg mb-2 lang-content" data-en="RANDOM WORKOUTS" data-zh="随机训练">RANDOM WORKOUTS</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="No structure. No race context. No reason why you're doing what you're doing." data-zh="没有结构，没有比赛背景，不知道为什么要做这些训练。">No structure. No race context. No reason why you're doing what you're doing.</span>
+        </p>
+      </div>
+      <div class="card-glow reveal reveal-delay-1 rounded-2xl p-7">
+        <div class="text-3xl mb-4">📉</div>
+        <h3 class="text-lg mb-2 lang-content" data-en="WRONG PROGRESSION" data-zh="错误的进阶">WRONG PROGRESSION</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Generic progressive overload ignores HYROX-specific demands like station transitions and running volume." data-zh="通用渐进超负荷忽略了 HYROX 特有的需求，如站点转换和跑步量。">Generic progressive overload ignores HYROX-specific demands like station transitions and running volume.</span>
+        </p>
+      </div>
+      <div class="card-glow reveal reveal-delay-2 rounded-2xl p-7">
+        <div class="text-3xl mb-4">⏱️</div>
+        <h3 class="text-lg mb-2 lang-content" data-en="POOR PACING STRATEGY" data-zh="糟糕的配速策略">POOR PACING STRATEGY</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Going too hard too early. Not knowing your splits. Collapsing at the wallballs." data-zh="开局过猛，不了解分段时间，在墙球处崩溃。">Going too hard too early. Not knowing your splits. Collapsing at the wallballs.</span>
+        </p>
+      </div>
+      <div class="card-glow reveal reveal-delay-3 rounded-2xl p-7">
+        <div class="text-3xl mb-4">🔥</div>
+        <h3 class="text-lg mb-2 lang-content" data-en="OVERTRAINING RISK" data-zh="过度训练风险">OVERTRAINING RISK</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Training hard every day without smart recovery leads to injury, not improvement." data-zh="每天拼命训练，没有科学恢复，只会受伤，而不是进步。">Training hard every day without smart recovery leads to injury, not improvement.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SOLUTION / FEATURES SECTION
+═══════════════════════════════════════════════ -->
+<section id="features" class="py-28 relative" style="background:#0d0d0d;">
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 60% 50% at 10% 50%, rgba(255,102,0,0.05) 0%, transparent 70%);"></div>
+
+  <div class="max-w-6xl mx-auto px-5">
+    <!-- Heading -->
+    <div class="text-center mb-16 reveal">
+      <p class="text-sm font-semibold mb-3" style="color:#FF6600;letter-spacing:0.15em;">
+        <span class="lang-content" data-en="THE SOLUTION" data-zh="解决方案">THE SOLUTION</span>
+      </p>
+      <h2 class="text-4xl md:text-6xl mb-4">
+        <span class="lang-content" data-en="BUILT SPECIFICALLY FOR<br/>HYROX ATHLETES" data-zh="专为<br/>HYROX 运动员打造">BUILT SPECIFICALLY FOR<br/>HYROX ATHLETES</span>
+      </h2>
+      <div class="divider"></div>
+    </div>
+
+    <!-- Feature grid -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <!-- Feature 1 -->
+      <div class="card-glow reveal rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="PERSONALIZED TRAINING PLANS" data-zh="个性化训练计划">PERSONALIZED TRAINING PLANS</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Plans built from your PBs, available days, and race date. Auto-scaled to your fitness level every single week." data-zh="根据您的个人最佳成绩、可用天数和比赛日期制定计划，每周自动根据体能水平调整。">Plans built from your PBs, available days, and race date. Auto-scaled to your fitness level every single week.</span>
+        </p>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="card-glow reveal reveal-delay-1 rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="GUIDED WORKOUT PLAYER" data-zh="引导式训练播放器">GUIDED WORKOUT PLAYER</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="A real-time workout assistant that walks you through every step — auto-advancing timer, voice coaching cues, live pace targets, and step-by-step progress tracking. Never lose your place mid-workout." data-zh="实时训练助手逐步引导您完成每个动作——自动推进计时器、语音教练提示、实时配速目标和逐步进度追踪，训练中途再也不会迷失节奏。">A real-time workout assistant that walks you through every step — auto-advancing timer, voice coaching cues, live pace targets, and step-by-step progress tracking. Never lose your place mid-workout.</span>
+        </p>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="card-glow reveal reveal-delay-2 rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="STRENGTH + RUN INTEGRATION" data-zh="力量 + 跑步融合">STRENGTH + RUN INTEGRATION</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Perfectly balanced strength and running blocks. No more guessing which days to lift or run." data-zh="完美平衡的力量和跑步模块，告别纠结：今天该练力量还是跑步？">Perfectly balanced strength and running blocks. No more guessing which days to lift or run.</span>
+        </p>
+      </div>
+
+      <!-- Feature 4 -->
+      <div class="card-glow reveal reveal-delay-1 rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="ADAPTIVE PROGRESSION" data-zh="自适应进阶">ADAPTIVE PROGRESSION</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Base, Build, Peak, and Taper phases automatically adapt as your race date approaches. Smart periodization built in." data-zh="基础、积累、巅峰和减量四个阶段随比赛日期临近自动调整，内置智能周期化。">Base, Build, Peak, and Taper phases automatically adapt as your race date approaches.</span>
+        </p>
+      </div>
+
+      <!-- Feature 5 -->
+      <div class="card-glow reveal reveal-delay-2 rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="PERFORMANCE ANALYTICS" data-zh="表现分析">PERFORMANCE ANALYTICS</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Pace zones, ERG targets, and station weights calculated from your actual performance data. Data-driven from day one." data-zh="根据您的实际成绩计算配速区间、测力计目标和站点负重，从第一天起数据驱动。">Pace zones, ERG targets, and station weights calculated from your actual performance data.</span>
+        </p>
+      </div>
+
+      <!-- Feature 6 -->
+      <div class="card-glow reveal reveal-delay-3 rounded-2xl p-8">
+        <div class="feature-icon mb-5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+        </div>
+        <h3 class="text-xl mb-3 lang-content" data-en="SMART RECOVERY" data-zh="智能恢复">SMART RECOVERY</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Built-in deload weeks every 4th week. Recovery days strategically placed so you peak on race day, not in training." data-zh="每第4周内置减量周，战略性安排恢复日，确保您在比赛日而非训练中达到巅峰。">Built-in deload weeks every 4th week. Recovery days strategically placed so you peak on race day.</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- App screenshots row -->
+    <div class="reveal mt-20 flex justify-center gap-6 overflow-hidden">
+      <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(-3deg);opacity:0.6;">
+        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+      </div>
+      <div class="phone-mockup" style="width:200px;">
+        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+      </div>
+      <div class="phone-mockup" style="width:200px;">
+        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+      </div>
+      <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(3deg);opacity:0.6;">
+        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     HOW IT WORKS
+═══════════════════════════════════════════════ -->
+<section id="how-it-works" class="py-28 relative overflow-hidden">
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 70% 50% at 50% 100%, rgba(255,102,0,0.06) 0%, transparent 70%);"></div>
+
+  <div class="max-w-5xl mx-auto px-5">
+    <div class="text-center mb-16 reveal">
+      <p class="text-sm font-semibold mb-3" style="color:#FF6600;letter-spacing:0.15em;">
+        <span class="lang-content" data-en="SIMPLE PROCESS" data-zh="简单流程">SIMPLE PROCESS</span>
+      </p>
+      <h2 class="text-4xl md:text-6xl mb-4 lang-content" data-en="HOW IT WORKS" data-zh="工作原理">HOW IT WORKS</h2>
+      <div class="divider"></div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-8 relative">
+      <!-- Connector line on desktop -->
+      <div class="hidden md:block absolute top-12 left-1/4 right-1/4 h-px" style="background:linear-gradient(90deg,rgba(255,102,0,0.4),rgba(255,102,0,0.1));"></div>
+      <div class="hidden md:block absolute top-12 left-1/2 right-0 h-px" style="background:linear-gradient(90deg,rgba(255,102,0,0.1),rgba(255,102,0,0.4));"></div>
+
+      <!-- Step 1 -->
+      <div class="reveal text-center md:text-left">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-6 font-heading text-2xl" style="background:linear-gradient(135deg,#FF6600,#FF9A3C);color:white;position:relative;z-index:1;">01</div>
+        <h3 class="text-xl mb-3 lang-content" data-en="SET YOUR PROFILE" data-zh="设置您的档案">SET YOUR PROFILE</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Enter your gender, fitness PBs, available training days, and race date. Takes 2 minutes." data-zh="输入您的性别、个人最佳成绩、可用训练天数和比赛日期。仅需2分钟。">Enter your gender, fitness PBs, available training days, and race date. Takes 2 minutes.</span>
+        </p>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="reveal reveal-delay-2 text-center md:text-left">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-6 font-heading text-2xl" style="background:linear-gradient(135deg,#FF6600,#FF9A3C);color:white;position:relative;z-index:1;">02</div>
+        <h3 class="text-xl mb-3 lang-content" data-en="GET YOUR PLAN" data-zh="获取您的计划">GET YOUR PLAN</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Your personalized multi-week training plan is generated instantly. Structured phases, daily workouts, detailed blocks." data-zh="您的个性化多周训练计划立即生成，包含结构化阶段、每日训练和详细模块。">Your personalized multi-week training plan is generated instantly. Structured phases, daily workouts, detailed blocks.</span>
+        </p>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="reveal reveal-delay-4 text-center md:text-left">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-6 font-heading text-2xl" style="background:linear-gradient(135deg,#FF6600,#FF9A3C);color:white;position:relative;z-index:1;">03</div>
+        <h3 class="text-xl mb-3 lang-content" data-en="TRAIN & DOMINATE" data-zh="训练并称霸">TRAIN & DOMINATE</h3>
+        <p class="text-sm leading-relaxed" style="color:#888;">
+          <span class="lang-content" data-en="Follow guided workouts week by week. Track progress, hit your pace zones, and arrive at race day ready." data-zh="逐周跟随引导训练，追踪进度，达到配速区间，以最佳状态迎接比赛日。">Follow guided workouts week by week. Track progress, hit your pace zones, and arrive at race day ready.</span>
+        </p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SOCIAL PROOF
+═══════════════════════════════════════════════ -->
+<section id="social-proof" class="py-28 relative" style="background:#0d0d0d;">
+  <div class="max-w-6xl mx-auto px-5">
+    <!-- Stats -->
+    <div class="reveal text-center mb-16">
+      <p class="text-sm font-semibold mb-3" style="color:#FF6600;letter-spacing:0.15em;">
+        <span class="lang-content" data-en="SOCIAL PROOF" data-zh="用户见证">SOCIAL PROOF</span>
+      </p>
+      <h2 class="text-4xl md:text-6xl mb-4 lang-content" data-en="USED BY COMPETITIVE<br/>HYBRID ATHLETES" data-zh="深受竞技<br/>混合型运动员信赖">USED BY COMPETITIVE<br/>HYBRID ATHLETES</h2>
+      <div class="divider"></div>
+    </div>
+
+    <!-- Achievement stats -->
+    <div class="grid grid-cols-3 gap-6 mb-20">
+      <div class="reveal text-center p-8 rounded-2xl" style="background:#161616;border:1px solid #2a2a2a;">
+        <div class="font-heading text-5xl md:text-6xl text-gradient mb-2">
+          <span class="lang-content" data-en="-15%" data-zh="-15%">-15%</span>
+        </div>
+        <div class="text-sm" style="color:#999;">
+          <span class="lang-content" data-en="Average race time improvement" data-zh="平均比赛时间提升">Average race time improvement</span>
+        </div>
+      </div>
+      <div class="reveal reveal-delay-2 text-center p-8 rounded-2xl" style="background:#161616;border:1px solid #2a2a2a;">
+        <div class="font-heading text-5xl md:text-6xl text-gradient mb-2">
+          <span class="lang-content" data-en="3×" data-zh="3×">3×</span>
+        </div>
+        <div class="text-sm" style="color:#999;">
+          <span class="lang-content" data-en="Faster split improvements vs. generic training" data-zh="相比通用训练的分段提升速度">Faster split improvements vs. generic training</span>
+        </div>
+      </div>
+      <div class="reveal reveal-delay-4 text-center p-8 rounded-2xl" style="background:#161616;border:1px solid #2a2a2a;">
+        <div class="font-heading text-5xl md:text-6xl text-gradient mb-2">
+          <span class="lang-content" data-en="98%" data-zh="98%">98%</span>
+        </div>
+        <div class="text-sm" style="color:#999;">
+          <span class="lang-content" data-en="Athletes report increased engine capacity" data-zh="运动员报告有氧能力显著提升">Athletes report increased engine capacity</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Testimonials -->
+    <div class="grid md:grid-cols-3 gap-6">
+      <!-- Testimonial 1 -->
+      <div class="testimonial-card reveal">
+        <div class="flex gap-1 mb-4">
+          <span style="color:#FF6600;">★★★★★</span>
+        </div>
+        <p class="text-sm leading-relaxed mb-6" style="color:#ccc;">
+          <span class="lang-content" data-en='"The structured progression completely changed how I approach my HYROX prep. Went from 1h14 to 1h02 in 12 weeks."' data-zh='"结构化的进阶训练彻底改变了我备战 HYROX 的方式，12周内成绩从1小时14提升到1小时02。"'>"The structured progression completely changed how I approach my HYROX prep. Went from 1h14 to 1h02 in 12 weeks."</span>
+        </p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FF6600,#FF9A3C);display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif;font-weight:700;font-size:16px;color:white;">D</div>
+          <div>
+            <div class="font-semibold text-sm">Davide</div>
+            <div class="text-xs" style="color:#666;">
+              <span class="lang-content" data-en="Hyrox Open, Shanghai 2025" data-zh="Hyrox 公开组，上海 2025">Hyrox Open, Shanghai 2025</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Testimonial 2 -->
+      <div class="testimonial-card reveal reveal-delay-2">
+        <div class="flex gap-1 mb-4">
+          <span style="color:#FF6600;">★★★★★</span>
+        </div>
+        <p class="text-sm leading-relaxed mb-6" style="color:#ccc;">
+          <span class="lang-content" data-en='"Finally an app that understands HYROX is not just a run or just strength. The integration is seamless. My splits have never been better."' data-zh='"终于有一款真正理解 HYROX 不只是跑步或力量的应用。整合无缝，我的分段成绩从未如此出色。"'>"Finally an app that understands HYROX is not just a run or just strength. The integration is seamless. My splits have never been better."</span>
+        </p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FF6600,#FF9A3C);display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif;font-weight:700;font-size:16px;color:white;">A</div>
+          <div>
+            <div class="font-semibold text-sm">Alice</div>
+            <div class="text-xs" style="color:#666;">
+              <span class="lang-content" data-en="Hyrox Open, Beijing 2025" data-zh="Hyrox 公开组，北京 2025">Hyrox Open, Beijing 2025</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Testimonial 3 -->
+      <div class="testimonial-card reveal reveal-delay-4">
+        <div class="flex gap-1 mb-4">
+          <span style="color:#FF6600;">★★★★★</span>
+        </div>
+        <p class="text-sm leading-relaxed mb-6" style="color:#ccc;">
+          <span class="lang-content" data-en='"As a runner transitioning into HYROX, I had no idea how to structure my training. HyXpert handled everything. PR on first race."' data-zh='"作为从跑步转型 HYROX 的运动员，我完全不知道如何安排训练。HyXpert 解决了所有问题，首战即PB。"'>"As a runner transitioning into HYROX, I had no idea how to structure my training. HyXpert handled everything."</span>
+        </p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FF6600,#FF9A3C);display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif;font-weight:700;font-size:16px;color:white;">M</div>
+          <div>
+            <div class="font-semibold text-sm">Mindaugas</div>
+            <div class="text-xs" style="color:#666;">
+              <span class="lang-content" data-en="Hyrox Elite, Shenzhen 2025" data-zh="Hyrox 精英组，深圳 2025">Hyrox Elite, Shenzhen 2025</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     FINAL CTA SECTION
+═══════════════════════════════════════════════ -->
+<section id="download" class="py-32 relative overflow-hidden noise">
+  <!-- Background gradient -->
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 80% 80% at 50% 50%, rgba(255,102,0,0.12) 0%, transparent 70%);"></div>
+  <!-- Grid -->
+  <div class="absolute inset-0 opacity-[0.04]" style="background-image:linear-gradient(#FF6600 1px,transparent 1px),linear-gradient(90deg,#FF6600 1px,transparent 1px);background-size:60px 60px;"></div>
+
+  <div class="max-w-4xl mx-auto px-5 text-center relative z-10">
+    <div class="reveal">
+      <p class="text-sm font-semibold mb-4" style="color:#FF6600;letter-spacing:0.15em;">
+        <span class="lang-content" data-en="READY TO RACE?" data-zh="准备好比赛了吗？">READY TO RACE?</span>
+      </p>
+      <h2 class="text-5xl md:text-7xl lg:text-8xl mb-6" style="line-height:1.0;">
+        <span class="lang-content" data-en="READY TO DOMINATE<br/><span class='text-gradient'>YOUR NEXT HYROX?</span>" data-zh="准备好称霸<br/><span class='text-gradient'>您的下一场 HYROX？</span>">READY TO DOMINATE<br/><span class="text-gradient">YOUR NEXT HYROX?</span></span>
+      </h2>
+      <p class="text-xl mb-10 max-w-xl mx-auto" style="color:#777;">
+        <span class="lang-content" data-en="Stop wasting weeks on the wrong program. Get your personalized HYROX plan today." data-zh="停止在错误计划上浪费时间，今天就获取您的个性化 HYROX 训练计划。">Stop wasting weeks on the wrong program. Get your personalized HYROX plan today.</span>
+      </p>
+
+      <!-- Platform download choice -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
+        <a href="#" class="btn-appstore" style="padding:18px 32px;border-radius:18px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          <div style="text-align:left;line-height:1.3;">
+            <div style="font-size:12px;font-weight:400;" class="lang-content" data-en="Download on the" data-zh="下载于">Download on the</div>
+            <div style="font-size:22px;font-weight:700;" class="lang-content" data-en="App Store" data-zh="App Store">App Store</div>
+          </div>
+        </a>
+        <div style="display:flex;align-items:center;gap:12px;padding:18px 28px;background:rgba(255,255,255,0.04);border:1px solid #2a2a2a;border-radius:18px;opacity:0.45;cursor:default;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="#888"><path d="M17.523 15.341 5.865 3.683A1 1 0 0 0 4.45 4.45L16.108 16.108a1 1 0 1 0 1.415-1.415zM5.865 20.317l5.657-5.657-1.415-1.414-5.657 5.657a1 1 0 1 0 1.415 1.414zM12.936 7.75l1.414 1.415 2.829-2.829-1.414-1.414zM3.036 12.364l1.414 1.415L7.279 11l-1.414-1.414zM20.964 11.636l-1.414-1.415-2.829 2.829 1.414 1.414zM16.814 3.536l-1.414 1.414 2.829 2.829 1.414-1.414z"/></svg>
+          <div style="text-align:left;line-height:1.3;">
+            <div style="font-size:12px;font-weight:400;color:#666;" class="lang-content" data-en="Coming soon on" data-zh="即将上线">Coming soon on</div>
+            <div style="font-size:20px;font-weight:700;color:#777;" class="lang-content" data-en="Google Play" data-zh="Google Play">Google Play</div>
+          </div>
+        </div>
+      </div>
+      <p class="mt-8 text-sm" style="color:#555;">
+        <span class="lang-content" data-en="Free to start · No credit card required" data-zh="仅限 iOS · 免费开始 · 无需信用卡">Free to start · No credit card required</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════ -->
+<footer style="background:#080808;border-top:1px solid #1e1e1e;" class="py-16">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="grid md:grid-cols-4 gap-10 mb-12">
+
+      <!-- Brand col -->
+      <div class="md:col-span-2">
+        <div class="flex items-center gap-3 mb-4">
+          <img src="resources/logo_source.svg" alt="HyXpert" class="w-8 h-8" onerror="this.style.display='none'" />
+          <span style="font-family:'Oswald',sans-serif;font-weight:700;font-size:1.25rem;letter-spacing:0.18em;text-transform:uppercase;color:#f5f5f5;">HyXpert</span>
+        </div>
+        <p class="text-sm leading-relaxed mb-6 max-w-xs" style="color:#666;">
+          <span class="lang-content" data-en="The only HYROX training app built by athletes, for athletes. Personalized plans that actually prepare you for race day." data-zh="唯一由运动员为运动员打造的 HYROX 训练应用，个性化计划真正助您备战比赛日。">The only HYROX training app built by athletes, for athletes. Personalized plans that actually prepare you for race day.</span>
+        </p>
+        <!-- Social -->
+        <div class="flex gap-4">
+          <a href="https://www.instagram.com/_davide_liu/" target="_blank" rel="noopener" aria-label="Instagram" class="social-link" style="color:#555;transition:color 0.2s;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#555'">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+          <a href="https://www.xiaohongshu.com/user/profile/6923a0dd000000003702e814" target="_blank" rel="noopener" aria-label="Xiaohongshu" style="display:inline-flex;align-items:center;justify-content:center;transition:opacity 0.2s;opacity:0.55;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.55'">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="22" height="22" rx="4" fill="#FF2442"/>
+              <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="Inter,sans-serif" font-weight="800" font-size="7.5" letter-spacing="0.3">RED</text>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Links col 1 -->
+      <div>
+        <h4 class="text-sm font-heading tracking-wider mb-4" style="color:#999;">
+          <span class="lang-content" data-en="PRODUCT" data-zh="产品">PRODUCT</span>
+        </h4>
+        <ul class="space-y-3">
+          <li><a href="#features" class="text-sm hover:text-white transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="Features" data-zh="功能">Features</span></a></li>
+          <li><a href="#how-it-works" class="text-sm hover:text-white transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="How It Works" data-zh="工作原理">How It Works</span></a></li>
+          <li><a href="#download" class="text-sm hover:text-white transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="Download" data-zh="下载">Download</span></a></li>
+        </ul>
+      </div>
+
+      <!-- Links col 2 -->
+      <div>
+        <h4 class="text-sm font-heading tracking-wider mb-4" style="color:#999;">
+          <span class="lang-content" data-en="COMPANY" data-zh="公司">COMPANY</span>
+        </h4>
+        <ul class="space-y-3">
+          <li><a href="https://doc-hosting.flycricket.io/hyroxpert-privacy-policy/210d7373-5421-48ef-b4e7-2e229b735ff6/privacy" target="_blank" rel="noopener" class="text-sm transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</span></a></li>
+          <li><a href="https://doc-hosting.flycricket.io/hyroxpert-terms-conditions/014ae38e-2517-4e3d-b35c-de0db24ffe19/terms" target="_blank" rel="noopener" class="text-sm transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="Terms of Service" data-zh="服务条款">Terms of Service</span></a></li>
+          <li><a href="mailto:davide97ls@gmail.com" class="text-sm transition-colors" style="color:#666;" onmouseover="this.style.color='#FF6600'" onmouseout="this.style.color='#666'"><span class="lang-content" data-en="Contact" data-zh="联系我们">Contact</span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="pt-8" style="border-top:1px solid #1e1e1e;">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-xs" style="color:#444;">
+          <span class="lang-content" data-en="© 2026 HyXpert. All rights reserved." data-zh="© 2026 HyXpert 版权所有。">© 2026 HyXpert. All rights reserved.</span>
+        </p>
+        <p class="text-xs" style="color:#333;">
+          <span class="lang-content" data-en="Not affiliated with HYROX GmbH." data-zh="与 HYROX GmbH 无关联。">Not affiliated with HYROX GmbH.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+<!-- ═══════════════════════════════════════════════
+     JAVASCRIPT: Scroll animations + language switch
+═══════════════════════════════════════════════ -->
+<script>
+  // ─── Language system ───────────────────────────
+  let currentLang = 'en';
+
+  function setLang(lang) {
+    currentLang = lang;
+
+    // Toggle button styles
+    document.getElementById('btn-en').className = lang === 'en' ? 'lang-btn active' : 'lang-btn inactive';
+    document.getElementById('btn-zh').className = lang === 'zh' ? 'lang-btn active' : 'lang-btn inactive';
+
+    // Update all lang-content elements
+    document.querySelectorAll('.lang-content').forEach(el => {
+      const text = el.getAttribute('data-' + lang);
+      if (text) el.innerHTML = text;
+    });
+
+    // Update html lang attribute
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+
+    // Update page title
+    document.title = lang === 'zh' ? 'HyXpert – 像专业选手一样训练' : 'HyXpert – Train Like a Pro';
+
+    // Store preference
+    localStorage.setItem('hyxpert-lang', lang);
+  }
+
+  // Restore language preference
+  const savedLang = localStorage.getItem('hyxpert-lang');
+  if (savedLang === 'zh') setLang('zh');
+
+
+  // ─── Sticky nav ────────────────────────────────
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 20) {
+      navbar.classList.add('nav-scrolled');
+    } else {
+      navbar.classList.remove('nav-scrolled');
+    }
+  }, { passive: true });
+
+
+  // ─── Scroll reveal ─────────────────────────────
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, {
+    threshold: 0.08,
+    rootMargin: '0px 0px -40px 0px'
+  });
+
+  document.querySelectorAll('.reveal').forEach(el => {
+    revealObserver.observe(el);
+  });
+
+
+  // ─── Smooth scroll for anchor links ────────────
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      const href = this.getAttribute('href');
+      if (href === '#') return;
+      e.preventDefault();
+      const target = document.querySelector(href);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+
+  // ─── Active nav links on scroll ────────────────
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a[href^="#"]');
+
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.getAttribute('id');
+        navLinks.forEach(link => {
+          const isActive = link.getAttribute('href') === '#' + id;
+          link.style.color = isActive ? '#FF6600' : '';
+        });
+      }
+    });
+  }, { threshold: 0.4 });
+
+  sections.forEach(s => sectionObserver.observe(s));
+
+
+  // ─── Counter animation ─────────────────────────
+  function animateCounter(el, target, suffix, duration) {
+    let start = 0;
+    const isNegative = target < 0;
+    const absTarget = Math.abs(target);
+    const step = absTarget / (duration / 16);
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= absTarget) {
+        el.textContent = (isNegative ? '-' : '') + absTarget + suffix;
+        clearInterval(timer);
+        return;
+      }
+      el.textContent = (isNegative ? '-' : '') + Math.floor(start) + suffix;
+    }, 16);
+  }
+</script>
+
+</body>
+</html>

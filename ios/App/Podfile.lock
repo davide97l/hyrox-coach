@@ -84,21 +84,21 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@revenuecat/purchases-capacitor-ui"
 
 SPEC CHECKSUMS:
-  Capacitor: 79e40e5e76f852965dce30406c65253fa154e24a
-  CapacitorApp: cfa0120a1f3a6f69d4d37d3041782aa5c5167d0b
-  CapacitorCamera: 05ac5bd4499ed4b8cf5358d1b4a874b385de7b4d
-  CapacitorCommunityMedia: a3ee57c1452d352d8013e5bff2668f7154b379a4
-  CapacitorCommunityTextToSpeech: 6b670df24de86c5de1c718b4411c77b548ea974a
+  Capacitor: 341ff7cf652ec695d1a8ebf604db448ac7b6d635
+  CapacitorApp: 3963a84197280757b84f126afd1520a85ae3b092
+  CapacitorCamera: 592acb7ab9fb748e2d8571eb03af30ec4e1ace12
+  CapacitorCommunityMedia: d1538b56a3303298e7cf45a18b11e624fbcbdc8e
+  CapacitorCommunityTextToSpeech: 43cd3c04174f38b8766f160830ee474cd5596439
   CapacitorCordova: 5dc3912d25ef770a3fe0f431bb65c9fbfa2e92f9
-  CapacitorFilesystem: 608bca984a5b6b2cba85a2972ea22974a37659d8
-  CapacitorLocalNotifications: b0003a1b69c95badd88f9cb56b1965ace20eb346
-  CapacitorShare: 703a2744f755982f1a4950f5120bea9763d6dfea
+  CapacitorFilesystem: 2cb7c29536024668f333266a2177f8c10bbd9c98
+  CapacitorLocalNotifications: 177cfbf8228d9bd82a147e094cb7984d7afb9e29
+  CapacitorShare: 12f1d192170cbcf9f108fd675ac8e343761a4638
   IONFilesystemLib: 89258b8e3e85465da93127d25d7ce37f977e8a6f
   PurchasesHybridCommon: 6a79a873ab52f777bfa36e9516f3fcd84d3b3428
   PurchasesHybridCommonUI: 3c1f78addfb3f470713548b4eac8c59254d0efe6
   RevenueCat: eab035bbab271faccfef5c36eaff2a1ffef14dc0
-  RevenuecatPurchasesCapacitor: 5a30f09a33ba0a3d1453ef9a48da93e6da6ea1e6
-  RevenuecatPurchasesCapacitorUi: 43b11dcc43b8ec5c27f545de438e0af0537df394
+  RevenuecatPurchasesCapacitor: dabd704d01e9c703745936082140408c75219198
+  RevenuecatPurchasesCapacitorUi: 639ea2a17279349d235f2e92e93a7e64ec9d438c
   RevenueCatUI: c6acb3648fa58ccb4f0f178556ed0278b796234f
   SDWebImage: e9c98383c7572d713c1a0d7dd2783b10599b9838
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from 'react';
 import { APP_NAME, APP_NAME_PRO } from '@/config/appConfig';
 
 export type Language = 'en' | 'zh';
@@ -1757,36 +1757,56 @@ const translations: Record<Language, Record<string, string>> = {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-const LANGUAGE_STORAGE_KEY = 'hyrox-language';
+// Stores the user's explicit manual choice; absent = follow system language
+const USER_LANGUAGE_KEY = 'hyrox-language-user-set';
+// Legacy key written automatically (not from explicit user action) — used for one-time migration only
+const LEGACY_LANGUAGE_KEY = 'hyrox-language';
+
+const getSystemLanguage = (): Language => {
+  if (typeof navigator === 'undefined') return 'en';
+  const lang = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase();
+  return lang.startsWith('zh') ? 'zh' : 'en';
+};
 
 const getInitialLanguage = (): Language => {
   try {
-    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    // 1. Respect an explicit user preference stored under the new key
+    const stored = localStorage.getItem(USER_LANGUAGE_KEY);
     if (stored === 'en' || stored === 'zh') return stored;
+
+    // 2. One-time migration: if the user previously switched language using the old
+    //    key we can't tell whether it was manual or auto-detected, so we only migrate
+    //    when the value differs from what the system would have selected.  That way
+    //    users who had manually picked a non-system language keep their choice.
+    const legacy = localStorage.getItem(LEGACY_LANGUAGE_KEY);
+    if (legacy === 'en' || legacy === 'zh') {
+      const systemLang = getSystemLanguage();
+      if (legacy !== systemLang) {
+        // Likely a deliberate choice – promote to the new key and clean up old one
+        localStorage.setItem(USER_LANGUAGE_KEY, legacy);
+        localStorage.removeItem(LEGACY_LANGUAGE_KEY);
+        return legacy;
+      }
+      // Same as system → treat as auto-detected, just remove the stale key
+      localStorage.removeItem(LEGACY_LANGUAGE_KEY);
+    }
   } catch (e) {
     console.error('Failed to read language from storage', e);
   }
-  const systemLang = (() => {
-    if (typeof navigator === 'undefined') return '';
-    if (navigator.languages?.length) return navigator.languages[0]?.toLowerCase() ?? '';
-    return navigator.language?.toLowerCase() ?? '';
-  })();
-
-  return systemLang.startsWith('zh') ? 'zh' : 'en';
+  // 3. Fall back to system language
+  return getSystemLanguage();
 };
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage());
 
-  useEffect(() => {
+  const setLanguage = (lang: Language) => {
+    // Persist only when the user explicitly changes the language
     try {
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      localStorage.setItem(USER_LANGUAGE_KEY, lang);
     } catch (e) {
       console.error('Failed to persist language to storage', e);
     }
-  }, [language]);
-
-  const setLanguage = (lang: Language) => {
     setLanguageState(lang);
   };
 

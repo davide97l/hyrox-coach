@@ -391,21 +391,30 @@
 
           <!-- Back phone (offset) -->
           <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(-6deg);opacity:0.7;">
-            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+            <img class="app-screenshot"
+                 src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+                 data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+                 data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_2.png"
                  alt="HyXpert App Screen 2"
                  onerror="this.parentElement.style.display='none'" />
           </div>
 
           <!-- Main phone (front) -->
           <div class="phone-mockup animate-pulse-glow" style="width:240px;z-index:2;">
-            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
+            <img class="app-screenshot"
+                 src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
+                 data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
+                 data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_1.png"
                  alt="HyXpert App"
                  onerror="this.src='';this.parentElement.innerHTML='<div style=\'width:240px;height:520px;background:#161616;display:flex;align-items:center;justify-content:center;border-radius:42px;\'><div style=\'text-align:center;\'><div style=\'font-family:Oswald,sans-serif;font-size:28px;color:#FF6600;\'>HYXPERT</div><div style=\'font-size:12px;color:#666;margin-top:8px;\'>App Preview</div></div></div>'" />
           </div>
 
           <!-- Front small phone -->
           <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(6deg);opacity:0.7;">
-            <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+            <img class="app-screenshot"
+                 src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+                 data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+                 data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_3.png"
                  alt="HyXpert App Screen 3"
                  onerror="this.parentElement.style.display='none'" />
           </div>
@@ -568,16 +577,32 @@
     <!-- App screenshots row -->
     <div class="reveal mt-20 flex justify-center gap-6 overflow-hidden">
       <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(-3deg);opacity:0.6;">
-        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+        <img class="app-screenshot"
+             src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png"
+             data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png"
+             data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_4.png"
+             alt="App screen" onerror="this.parentElement.style.display='none'" />
       </div>
       <div class="phone-mockup" style="width:200px;">
-        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+        <img class="app-screenshot"
+             src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+             data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
+             data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_2.png"
+             alt="App screen" onerror="this.parentElement.style.display='none'" />
       </div>
       <div class="phone-mockup" style="width:200px;">
-        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+        <img class="app-screenshot"
+             src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+             data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
+             data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_3.png"
+             alt="App screen" onerror="this.parentElement.style.display='none'" />
       </div>
       <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(3deg);opacity:0.6;">
-        <img src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png" alt="App screen" onerror="this.parentElement.style.display='none'" />
+        <img class="app-screenshot"
+             src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png"
+             data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png"
+             data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_5.png"
+             alt="App screen" onerror="this.parentElement.style.display='none'" />
       </div>
     </div>
   </div>
@@ -882,6 +907,12 @@
 
     // Update page title
     document.title = lang === 'zh' ? 'HyXpert – 像专业选手一样训练' : 'HyXpert – Train Like a Pro';
+
+    // Update screenshot images
+    document.querySelectorAll('.app-screenshot').forEach(img => {
+      const src = img.getAttribute('data-' + lang);
+      if (src) img.src = src;
+    });
 
     // Store preference
     localStorage.setItem('hyxpert-lang', lang);

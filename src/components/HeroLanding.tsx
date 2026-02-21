@@ -1,4 +1,5 @@
 import { HeroSection } from '@/components/HeroSection';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -9,6 +10,11 @@ export function HeroLanding({ onStart }: { onStart: () => void }) {
     <div className="fixed inset-0 bg-background overflow-hidden overscroll-none touch-none">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
+      </div>
+
+      {/* Language toggle — top-right corner, below iOS status bar */}
+      <div className="absolute right-4 z-20" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+        <LanguageToggle compact />
       </div>
 
       <main className="relative z-10 flex flex-col h-full px-4 py-6 text-center items-center justify-center">

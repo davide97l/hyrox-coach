@@ -938,6 +938,18 @@
     }
   }
 
+  function detectBrowserLang() {
+    const browserLangs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || navigator.userLanguage || 'en'];
+
+    const isChinese = browserLangs.some(lang =>
+      typeof lang === 'string' && lang.toLowerCase().startsWith('zh')
+    );
+
+    return isChinese ? 'zh' : 'en';
+  }
+
   function setLang(lang) {
     currentLang = lang;
 
@@ -978,7 +990,10 @@
 
   // Restore language preference
   const savedLang = localStorage.getItem('hyxpert-lang');
-  if (savedLang === 'zh') setLang('zh');
+  const initialLang = savedLang === 'zh' || savedLang === 'en'
+    ? savedLang
+    : detectBrowserLang();
+  setLang(initialLang);
 
 
   // ─── Sticky nav ────────────────────────────────

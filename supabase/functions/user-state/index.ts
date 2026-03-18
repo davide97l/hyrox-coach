@@ -1,173 +1,127 @@
 // Supabase Edge Function: Save/load user state
-// 
-// Purpose:
-// 1. Verify Supabase session JWT (signed with JWT_SECRET)
-// 2. Extract user_id from verified token
-// 3. Read/write user data in app_user table
 //
-// Secrets:
-// - SUPABASE_SECRET_KEY: service_role key for DB access
-// - JWT_SECRET: HS256 secret to verify session tokens
+// Auto-injected env vars used (zero manual secret setup):
+//   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+//
+// Auth: uses supabase.auth.getUser(token) to verify the JWT server-side.
+// No JWT_SECRET needed — Supabase verifies the token internally.
 
-import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
-import { jwtVerify } from 'npm:jose@5.9.6';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-function json(data: unknown, init: ResponseInit = {}) {
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
+function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      ...(init.headers ?? {}),
-    },
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
   });
 }
 
-function requiredEnv(name: string, value: string | undefined): string {
-  if (!value) throw new Error(`Missing env var: ${name}`);
-  return value;
-}
-
-function supabaseSecretKey(): string {
-  const preferred = Deno.env.get('SUPABASE_SECRET_KEY');
-  if (preferred) return preferred;
-  const legacy = Deno.env.get('SERVICE_ROLE_KEY');
-  if (legacy) return legacy;
-  throw new Error('Missing env var: SUPABASE_SECRET_KEY');
-}
-
-// Extract and verify JWT from Authorization header
-async function verifyJWT(authHeader: string | null, jwtSecret: string): Promise<Record<string, unknown> | null> {
-  if (!authHeader) {
-    return null;
-  }
-
-  const parts = authHeader.split(' ');
-  if (parts.length !== 2 || parts[0] !== 'Bearer') {
-    return null;
-  }
-
-  const token = parts[1];
-  const secretBytes = new TextEncoder().encode(jwtSecret);
-
-  try {
-    const verified = await jwtVerify(token, secretBytes, {
-      algorithms: ['HS256'],
-    });
-    return verified.payload as Record<string, unknown>;
-  } catch (error) {
-    console.error('[user-state] JWT verification failed:', error);
-    return null;
-  }
+function extractToken(req: Request): string | null {
+  const h = req.headers.get('authorization');
+  if (!h) return null;
+  const parts = h.split(' ');
+  return parts.length === 2 && parts[0] === 'Bearer' ? parts[1] : null;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
   try {
-    if (req.method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        },
-      });
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[user-state] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+      return json({ error: 'Server misconfiguration' }, 500);
     }
 
-    // Get required secrets
-    const jwtSecret = requiredEnv('JWT_SECRET', Deno.env.get('JWT_SECRET'));
-    const supabaseUrl = requiredEnv('SUPABASE_URL', Deno.env.get('SUPABASE_URL'));
-    const secretKey = supabaseSecretKey();
-
-    const supabase = createClient(supabaseUrl, secretKey, {
+    // Service-role client bypasses RLS — used for all DB operations.
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Verify JWT from Authorization header
-    const authHeader = req.headers.get('authorization');
-    const jwtPayload = await verifyJWT(authHeader, jwtSecret);
-    
-    if (!jwtPayload || !jwtPayload.sub) {
-      return json({ error: 'Unauthorized' }, { status: 401 });
+    // Verify JWT via Supabase Auth (no secret needed — server-side check).
+    const token = extractToken(req);
+    if (!token) {
+      console.warn('[user-state] Missing Bearer token');
+      return json({ error: 'Unauthorized' }, 401);
     }
 
-    const userId = jwtPayload.sub as string;
-    const provider = typeof jwtPayload.provider === 'string' ? jwtPayload.provider : 'authing';
-    const providerId = typeof jwtPayload.provider_id === 'string' ? jwtPayload.provider_id : null;
+    const { data: { user: authUser }, error: authError } = await admin.auth.getUser(token);
+    if (authError || !authUser) {
+      console.warn('[user-state] auth.getUser failed:', authError?.message ?? 'no user');
+      return json({ error: 'Unauthorized' }, 401);
+    }
+
+    const userId = authUser.id;
+    const phone = authUser.phone || null;
+    const email = authUser.email || null;
+    console.log('[user-state]', req.method, 'userId:', userId, 'phone:', phone, 'email:', email);
+
+    // ── GET: load state ──
     if (req.method === 'GET') {
-      const { data, error } = await supabase
+      const { data, error } = await admin
         .from('app_user')
         .select('data')
         .eq('user_id', userId)
         .maybeSingle();
 
       if (error) {
-        console.error('[user-state] GET error:', error);
-        return json({ error: error.message }, { status: 500 });
+        console.error('[user-state] GET db error:', error);
+        return json({ error: error.message }, 500);
       }
-
-      return json({ data: data?.data ?? null }, { status: 200 });
+      return json({ data: data?.data ?? null });
     }
 
+    // ── POST: save state ──
     if (req.method === 'POST') {
-      let body: unknown;
+      let body: Record<string, unknown>;
       try {
-        body = await req.json();
+        const raw = await req.json();
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw 0;
+        body = raw as Record<string, unknown>;
       } catch {
-        return json({ error: 'Invalid JSON body' }, { status: 400 });
+        return json({ error: 'Invalid JSON body' }, 400);
       }
 
-      if (!body || typeof body !== 'object') {
-        return json({ error: 'Invalid body' }, { status: 400 });
-      }
+      // Phone/email: prefer values from the verified auth user
+      const finalPhone = phone ?? (typeof body.phone === 'string' ? body.phone : null);
+      const state = body.state as unknown;
 
-      const rec = body as Record<string, unknown>;
-      const phone = typeof rec.phone === 'string' ? rec.phone : null;
-      const state = rec.state as unknown;
-
-      if (providerId) {
-        const { error } = await supabase
-          .from('app_user')
-          .upsert(
-            {
-              user_id: userId,
-              phone: phone || null,
-              provider,
-              provider_id: providerId,
-              data: state ?? {},
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'user_id' }
-          );
-
-        if (error) {
-          console.error('[user-state] POST error:', error);
-          return json({ error: error.message }, { status: 500 });
-        }
-      } else {
-        const { error } = await supabase
-          .from('app_user')
-          .update({
-            phone: phone || null,
+      const { error } = await admin
+        .from('app_user')
+        .upsert(
+          {
+            user_id: userId,
+            phone: finalPhone || null,
+            email: email || null,
+            provider: 'supabase',
+            provider_id: userId,
             data: state ?? {},
             updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', userId);
+          },
+          { onConflict: 'user_id' },
+        );
 
-        if (error) {
-          console.error('[user-state] POST error:', error);
-          return json({ error: error.message }, { status: 500 });
-        }
+      if (error) {
+        console.error('[user-state] POST upsert error:', error);
+        return json({ error: error.message }, 500);
       }
 
-      return json({ ok: true }, { status: 200 });
+      console.log('[user-state] saved OK for', userId);
+      return json({ ok: true });
     }
 
-    return json({ error: 'Method not allowed' }, { status: 405 });
+    return json({ error: 'Method not allowed' }, 405);
   } catch (e) {
-    console.error('[user-state] Unexpected error:', e);
-    return json({ error: `Internal error: ${String(e)}` }, { status: 500 });
+    console.error('[user-state] Unexpected:', e);
+    return json({ error: `Internal error: ${String(e)}` }, 500);
   }
 });

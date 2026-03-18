@@ -1,54 +1,69 @@
--- HyXpert Supabase schema
+-- HyXpert — complete database schema
 --
--- This file is meant to be run once in the Supabase SQL editor.
--- It is written to be safe to re-run (drops/recreates policies).
+-- Run this in the Supabase SQL editor to create (or fully reset) the database.
+-- Safe to re-run: drops all app tables first, then recreates everything clean.
+-- Supabase Auth tables in the `auth` schema are managed by Supabase and are NOT touched here.
+--
+-- Tables:
+--   public.app_user   — one row per authenticated user; stores identity + all app state (jsonb)
+--
+-- Edge Functions that write to this DB:
+--   user-state        — GET / POST app state (profile, plans, workouts)
+
+-- ============================================================
+-- 0. Extensions
+-- ============================================================
 
 create extension if not exists pgcrypto;
 
--- Single unified users table with identity and state
+-- ============================================================
+-- 1. Drop (for clean reset)
+-- ============================================================
 
-create table if not exists public.app_user (
-  user_id uuid primary key,
-  provider text not null,
-  provider_id text not null,
-  phone text,
-  email text,
-  data jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
+drop table if exists public.app_user cascade;
+
+-- ============================================================
+-- 2. app_user
+--    One row per Supabase Auth user.
+--    user_id  = auth.users.id  (UUID)
+--    provider = 'supabase' (always, for future-proofing)
+--    data     = full app state blob (profile, savedPlans, activePlanId, generatedWorkouts)
+-- ============================================================
+
+create table public.app_user (
+  user_id     uuid        primary key,
+  provider    text        not null default 'supabase',
+  provider_id text        not null,                       -- = user_id for Supabase Auth
+  phone       text,
+  email       text,
+  data        jsonb       not null default '{}'::jsonb,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
   constraint app_user_provider_key unique (provider, provider_id)
 );
 
--- Indexes for optimal query performance
+-- Indexes
+create index app_user_provider_idx    on public.app_user(provider, provider_id);
+create index app_user_data_idx        on public.app_user using gin(data);
+create index app_user_updated_at_idx  on public.app_user(updated_at desc);
 
--- Index for provider-based lookups (covered by unique constraint, but explicit for clarity)
-create index if not exists app_user_provider_idx on public.app_user(provider, provider_id);
-
--- GIN index for efficient JSONB queries on state data
-create index if not exists app_user_data_idx on public.app_user using gin(data);
-
--- Index for temporal queries (e.g., recently updated users)
-create index if not exists app_user_updated_at_idx on public.app_user(updated_at desc);
+-- ============================================================
+-- 3. Row-level security
+--    The user-state Edge Function uses the service_role key
+--    (bypasses RLS) for all writes, so RLS is a read safety net.
+-- ============================================================
 
 alter table public.app_user enable row level security;
 
--- Policies
-
-drop policy if exists app_user_select_own on public.app_user;
 create policy app_user_select_own
-  on public.app_user
-  for select
+  on public.app_user for select
   using (auth.uid() = user_id);
 
-drop policy if exists app_user_insert_own on public.app_user;
 create policy app_user_insert_own
-  on public.app_user
-  for insert
+  on public.app_user for insert
   with check (auth.uid() = user_id);
 
-drop policy if exists app_user_update_own on public.app_user;
 create policy app_user_update_own
-  on public.app_user
-  for update
-  using (auth.uid() = user_id)
+  on public.app_user for update
+  using  (auth.uid() = user_id)
   with check (auth.uid() = user_id);

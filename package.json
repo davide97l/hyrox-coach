@@ -23,7 +23,7 @@
     "android:emulator:start": "emulator -avd",
     "android:emulator:stop": "adb emu kill",
     "android:devices": "adb devices",
-    "supabase:functions:deploy": "npx supabase functions deploy phone-login && npx supabase functions deploy user-state"
+    "supabase:functions:deploy": "npx supabase functions deploy user-state && npx supabase functions deploy send-sms-hook && npx supabase functions deploy app-api"
   },
   "dependencies": {
     "@capacitor-community/media": "^8.0.0",
@@ -36,6 +36,7 @@
     "@capacitor/filesystem": "^8.0.0",
     "@capacitor/ios": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.0",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/oswald": "^5.2.8",
@@ -69,8 +70,9 @@
     "@radix-ui/react-tooltip": "^1.2.7",
     "@revenuecat/purchases-capacitor": "^12.0.0",
     "@revenuecat/purchases-capacitor-ui": "^12.0.0",
+    "@supabase/supabase-js": "^2.98.0",
     "@tanstack/react-query": "^5.83.0",
-    "authing-js-sdk": "^4.23.55",
+
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

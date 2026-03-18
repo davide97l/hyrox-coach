@@ -1,23 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  clearAuthingTokens,
-  clearSupabaseJwt,
-  isAuthingTokenExpired,
-  loadAuthingTokens,
-  loadSupabaseJwt,
-  saveAuthingTokens,
-  saveSupabaseJwt,
-  StoredAuthingTokens,
-} from '@/lib/auth/authStorage';
-import { 
-  sendOTP, 
-  sendEmailCode,
-  verifyOTP, 
-  verifyEmailCode,
-  getUserInfo, 
-  refreshToken as refreshAuthingToken 
-} from '@/lib/authing/authingClient';
-import { AuthingUser } from '@/lib/authing/authingTypes';
+import { supabase } from '@/lib/supabaseClient';
+import type { Session, User } from '@supabase/supabase-js';
 
 export type AuthUser = {
   id?: string;
@@ -27,14 +10,13 @@ export type AuthUser = {
   email?: string;
   name?: string;
   avatar?: string;
-  raw?: AuthingUser;
 };
 
 type AuthContextValue = {
   isLoading: boolean;
   user: AuthUser | null;
+  /** Supabase access_token — used as Bearer token for Edge Function calls */
   supabaseJwt: string | null;
-  authingAccessToken: string | null;
 
   userId: string | null;
   phone: string | null;
@@ -47,17 +29,17 @@ type AuthContextValue = {
   loginSeq: number;
 
   /**
-   * Send OTP to phone number
+   * Send phone OTP via Supabase Auth (triggers Send SMS Hook → Aliyun)
    */
   sendPhoneOTP: (args: { phone: string; phoneCountryCode?: string }) => Promise<{ success: boolean; message: string }>;
 
   /**
-   * Send OTP to email
+   * Send email OTP via Supabase Auth
    */
   sendEmailOTP: (args: { email: string }) => Promise<{ success: boolean; message: string }>;
 
   /**
-   * Verify OTP and complete authentication
+   * Verify phone OTP and complete authentication
    */
   verifyPhoneOTP: (args: { phone: string; otp: string; phoneCountryCode?: string }) => Promise<void>;
 
@@ -72,7 +54,7 @@ type AuthContextValue = {
   loginWithPhone: (args: { phone: string; phoneCountryCode?: string }) => Promise<void>;
 
   /**
-   * Legacy method - sends OTP via email (for testing)
+   * Legacy method - sends OTP via email
    */
   loginWithEmail: (args: { email: string }) => Promise<void>;
 
@@ -81,225 +63,97 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function normalizePhone(phone: string): string {
-  return phone.replace(/\D+/g, '');
+// ---------- helpers ----------
+
+function toE164(nationalDigits: string, dialCode?: string): string {
+  const digits = nationalDigits.replace(/\D+/g, '');
+  if (!digits) throw new Error('Phone number is required.');
+  const cc = dialCode?.replace(/\D+/g, '');
+  if (!cc) throw new Error('Country code is required.');
+  return `+${cc}${digits}`;
 }
 
-function normalizePhoneCountryCode(phoneCountryCode: string | undefined): string | null {
-  if (!phoneCountryCode) return null;
-  const digits = phoneCountryCode.replace(/\D+/g, '');
-  if (!digits) return null;
-  return `+${digits}`;
+function mapSupabaseUser(user: User): AuthUser {
+  return {
+    id: user.id,
+    phone: user.phone ?? undefined,
+    email: user.email ?? undefined,
+  };
 }
 
-const SESSION_KEY = 'hyrox-session';
-type Session = { 
-  userId: string; 
-  phone?: string; 
-  email?: string;
-  phoneCountryCode?: string;
-};
-
-function loadSession(): Session | null {
-  const raw = localStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object') return null;
-    const rec = parsed as Record<string, unknown>;
-    if (typeof rec.userId !== 'string') return null;
-    return {
-      userId: rec.userId,
-      phone: typeof rec.phone === 'string' ? rec.phone : undefined,
-      email: typeof rec.email === 'string' ? rec.email : undefined,
-      phoneCountryCode: typeof rec.phoneCountryCode === 'string' ? rec.phoneCountryCode : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(session: Session) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-}
-
-function clearSession() {
-  localStorage.removeItem(SESSION_KEY);
-}
+// ---------- Provider ----------
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [supabaseJwt, setSupabaseJwtState] = useState<string | null>(null);
-  const [authingAccessToken, setAuthingAccessTokenState] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [phone, setPhone] = useState<string | null>(null);
-  const [email, setEmail] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loginSeq, setLoginSeq] = useState(0);
 
-  // On app launch, restore session and tokens
+  // Derived state
+  const user: AuthUser | null = session?.user ? mapSupabaseUser(session.user) : null;
+  const supabaseJwt = session?.access_token ?? null;
+  const userId = session?.user?.id ?? null;
+  const phone = session?.user?.phone ?? null;
+  const email = session?.user?.email ?? null;
+
+  // Bootstrap: restore persisted session & listen for auth changes
   useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        // Try to restore Authing tokens first
-        const authingTokens = loadAuthingTokens();
-        if (authingTokens) {
-          // Check if token is expired
-          if (isAuthingTokenExpired(authingTokens)) {
-            // Try to refresh token
-            if (authingTokens.accessToken) {
-              const refreshResult = await refreshAuthingToken(authingTokens.accessToken);
-              if (refreshResult.success && refreshResult.access_token) {
-                const newTokens: StoredAuthingTokens = {
-                  accessToken: refreshResult.access_token,
-                  refreshToken: authingTokens.refreshToken,
-                  idToken: authingTokens.idToken,
-                  expiresAt: Date.now() + 3600 * 1000, // Default 1 hour
-                };
-                saveAuthingTokens(newTokens);
-                setAuthingAccessTokenState(newTokens.accessToken);
+    let mounted = true;
 
-                // Fetch user info
-                const userResult = await getUserInfo(newTokens.accessToken);
-                if (userResult.success && userResult.data) {
-                  const authingUser = userResult.data;
-                  setUserId(authingUser.id);
-                  setPhone(authingUser.phone);
-                  setEmail(authingUser.email || null);
-                  setUser({
-                    id: authingUser.id,
-                    phone: authingUser.phone,
-                    phoneCountryCode: authingUser.phoneCountryCode,
-                    email: authingUser.email,
-                    name: authingUser.name,
-                    username: authingUser.username,
-                    avatar: authingUser.avatar,
-                    raw: authingUser,
-                  });
-                }
-              } else {
-                // Refresh failed, clear tokens
-                clearAuthingTokens();
-              }
-            }
-          } else {
-            // Token is still valid
-            setAuthingAccessTokenState(authingTokens.accessToken);
-
-            // Fetch user info
-            const userResult = await getUserInfo(authingTokens.accessToken);
-            if (userResult.success && userResult.data) {
-              const authingUser = userResult.data;
-              setUserId(authingUser.id);
-              setPhone(authingUser.phone);
-              setEmail(authingUser.email || null);
-              setUser({
-                id: authingUser.id,
-                phone: authingUser.phone,
-                phoneCountryCode: authingUser.phoneCountryCode,
-                email: authingUser.email,
-                name: authingUser.name,
-                username: authingUser.username,
-                avatar: authingUser.avatar,
-                raw: authingUser,
-              });
-            }
-          }
-        }
-
-        // Restore legacy Supabase JWT if exists
-        const sb = loadSupabaseJwt();
-        if (sb) {
-          setSupabaseJwtState(sb);
-        }
-
-        // Restore session info
-        const session = loadSession();
-        if (session && !authingAccessToken) {
-          setUserId(session.userId);
-          setPhone(session.phone || null);
-          setEmail(session.email || null);
-          setUser({ 
-            id: session.userId, 
-            phone: session.phone, 
-            email: session.email,
-            phoneCountryCode: session.phoneCountryCode 
-          });
-        }
-      } catch (error) {
-        console.error('Failed to restore session:', error);
-      } finally {
+    // 1. Get existing session from storage
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      if (mounted) {
+        setSession(s);
         setIsLoading(false);
       }
-    };
+    });
 
-    restoreSession();
+    // 2. Listen for future auth events
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, s) => {
+        if (mounted) {
+          setSession(s);
+          if (_event === 'SIGNED_IN') {
+            setLoginSeq((n) => n + 1);
+          }
+        }
+      },
+    );
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  /**
-   * Send OTP to phone number
-   */
+  // ---------- OTP methods ----------
+
   const sendPhoneOTP = async ({
-    phone,
+    phone: rawPhone,
     phoneCountryCode,
   }: {
     phone: string;
     phoneCountryCode?: string;
   }): Promise<{ success: boolean; message: string }> => {
-    const raw = phone.trim();
-    const normalizedDigits = normalizePhone(raw);
-
-    let fullPhone: string;
-    let finalCountryCode: string;
-
-    if (raw.startsWith('+')) {
-      if (!normalizedDigits) throw new Error('Phone number is required.');
-      fullPhone = normalizedDigits; // SDK expects just the digits
-      finalCountryCode = raw; // Full phone with +
-    } else {
-      const cc = normalizePhoneCountryCode(phoneCountryCode);
-      if (!cc) throw new Error('Country code is required.');
-      if (!normalizedDigits) throw new Error('Phone number is required.');
-      fullPhone = normalizedDigits; // SDK expects just the digits
-      finalCountryCode = cc; // Country code
-    }
-
-    try {
-      const result = await sendOTP(fullPhone, finalCountryCode);
-      return result;
-    } catch (error) {
-      throw new Error(`Failed to send OTP: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const e164 = toE164(rawPhone, phoneCountryCode);
+    const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
+    if (error) throw error;
+    return { success: true, message: 'OTP sent successfully' };
   };
 
-  /**
-   * Send OTP to email
-   */
   const sendEmailOTP = async ({
-    email,
+    email: rawEmail,
   }: {
     email: string;
   }): Promise<{ success: boolean; message: string }> => {
-    const trimmedEmail = email.trim();
-    
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      throw new Error('Valid email is required.');
-    }
-
-    try {
-      // Use dedicated email OTP function
-      const result = await sendEmailCode(trimmedEmail);
-      return result;
-    } catch (error) {
-      throw new Error(`Failed to send email OTP: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const trimmed = rawEmail.trim();
+    if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
+    const { error } = await supabase.auth.signInWithOtp({ email: trimmed });
+    if (error) throw error;
+    return { success: true, message: 'OTP sent successfully' };
   };
 
-  /**
-   * Verify OTP and complete authentication
-   */
   const verifyPhoneOTP = async ({
-    phone,
+    phone: rawPhone,
     otp,
     phoneCountryCode,
   }: {
@@ -307,262 +161,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     otp: string;
     phoneCountryCode?: string;
   }): Promise<void> => {
-    const raw = phone.trim();
-    const normalizedDigits = normalizePhone(raw);
+    if (!otp || otp.trim().length === 0) throw new Error('OTP is required.');
 
-    let fullPhone: string;
-    let finalCountryCode: string;
-
-    if (raw.startsWith('+')) {
-      if (!normalizedDigits) throw new Error('Phone number is required.');
-      fullPhone = normalizedDigits; // SDK expects just the digits
-      finalCountryCode = raw; // Full phone with +
-    } else {
-      const cc = normalizePhoneCountryCode(phoneCountryCode);
-      if (!cc) throw new Error('Country code is required.');
-      if (!normalizedDigits) throw new Error('Phone number is required.');
-      fullPhone = normalizedDigits; // SDK expects just the digits
-      finalCountryCode = cc; // Country code
-    }
-
-    if (!otp || otp.trim().length === 0) {
-      throw new Error('OTP is required.');
-    }
-
-    const verifyResult = await verifyOTP(fullPhone, otp.trim(), finalCountryCode);
-
-    // Extract Authing tokens
-    const authingTokens: StoredAuthingTokens = {
-      accessToken: verifyResult.access_token,
-      refreshToken: verifyResult.user?.refreshToken as string | undefined,
-      idToken: verifyResult.id_token,
-      expiresAt: Date.now() + 3600 * 1000,
-    };
-
-    saveAuthingTokens(authingTokens);
-    setAuthingAccessTokenState(authingTokens.accessToken);
-
-    // Fetch user info from Authing
-    const userResult = await getUserInfo(authingTokens.accessToken);
-    if (!userResult.success || !userResult.data) {
-      throw new Error('Failed to fetch user info');
-    }
-
-    const authingUser = userResult.data;
-
-    // Exchange Authing token for Supabase session JWT
-    const phoneLoginUrl = import.meta.env.VITE_SUPABASE_AUTH_EXCHANGE_URL as string |
-      undefined ||
-      (() => {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-        return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/phone-login`;
-      })();
-
-    const exchangeResponse = await fetch(phoneLoginUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-      },
-      body: JSON.stringify({
-        authingAccessToken: authingTokens.accessToken,
-        authingUserId: authingUser.id,
-        phone: authingUser.phone || undefined,
-        email: authingUser.email || undefined,
-        phoneCountryCode: finalCountryCode || undefined,
-      }),
+    const e164 = toE164(rawPhone, phoneCountryCode);
+    const { error } = await supabase.auth.verifyOtp({
+      phone: e164,
+      token: otp.trim(),
+      type: 'sms',
     });
-
-    if (!exchangeResponse.ok) {
-      const errorText = await exchangeResponse.text();
-      console.error('[Auth] Token exchange failed:', exchangeResponse.status, errorText);
-      throw new Error(`Token exchange failed: ${exchangeResponse.statusText}`);
-    }
-
-    interface ExchangeResponse {
-      supabaseJwt: string;
-      userId: string;
-      phone: string;
-    }
-
-    const exchangeData = (await exchangeResponse.json()) as ExchangeResponse;
-
-    // Save session with Supabase user_id
-    saveSession({
-      userId: exchangeData.userId,
-      phone: authingUser.phone || undefined,
-      email: authingUser.email || undefined,
-      phoneCountryCode: finalCountryCode || undefined,
-    });
-
-    // Set user state
-    setUserId(exchangeData.userId);
-    setPhone(authingUser.phone || null);
-    setEmail(authingUser.email || null);
-    setUser({
-      id: authingUser.id,
-      phone: authingUser.phone,
-      email: authingUser.email,
-      phoneCountryCode: finalCountryCode || undefined,
-      name: authingUser.name,
-      username: authingUser.username,
-      avatar: authingUser.avatar,
-      raw: authingUser,
-    });
-
-    // Save Supabase JWT (will be used in Authorization header for API calls)
-    saveSupabaseJwt(exchangeData.supabaseJwt);
-    setSupabaseJwtState(exchangeData.supabaseJwt);
-
-    // Signal login for state sync
-    setLoginSeq((n) => n + 1);
+    if (error) throw error;
+    // Session is set automatically via onAuthStateChange → SIGNED_IN
   };
 
-  /**
-   * Verify email OTP and complete authentication
-   */
   const verifyEmailOTP = async ({
-    email,
+    email: rawEmail,
     otp,
   }: {
     email: string;
     otp: string;
   }): Promise<void> => {
-    const trimmedEmail = email.trim();
+    const trimmed = rawEmail.trim();
+    if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
+    if (!otp || otp.trim().length === 0) throw new Error('OTP is required.');
 
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      throw new Error('Valid email is required.');
-    }
-
-    if (!otp || otp.trim().length === 0) {
-      throw new Error('OTP is required.');
-    }
-
-    const verifyResult = await verifyEmailCode(trimmedEmail, otp.trim());
-
-    // Extract Authing tokens
-    const authingTokens: StoredAuthingTokens = {
-      accessToken: verifyResult.access_token,
-      refreshToken: verifyResult.user?.refreshToken as string | undefined,
-      idToken: verifyResult.id_token,
-      expiresAt: Date.now() + 3600 * 1000,
-    };
-
-    saveAuthingTokens(authingTokens);
-    setAuthingAccessTokenState(authingTokens.accessToken);
-
-    // Fetch user info from Authing
-    const userResult = await getUserInfo(authingTokens.accessToken);
-    if (!userResult.success || !userResult.data) {
-      throw new Error('Failed to fetch user info');
-    }
-
-    const authingUser = userResult.data;
-
-    // Exchange Authing token for Supabase session JWT
-    const phoneLoginUrl = import.meta.env.VITE_SUPABASE_AUTH_EXCHANGE_URL as string |
-      undefined ||
-      (() => {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-        return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/phone-login`;
-      })();
-
-    const exchangeResponse = await fetch(phoneLoginUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-      },
-      body: JSON.stringify({
-        authingAccessToken: authingTokens.accessToken,
-        authingUserId: authingUser.id,
-        phone: authingUser.phone || undefined,
-        email: authingUser.email || undefined,
-        phoneCountryCode: undefined,
-      }),
+    const { error } = await supabase.auth.verifyOtp({
+      email: trimmed,
+      token: otp.trim(),
+      type: 'email',
     });
-
-    if (!exchangeResponse.ok) {
-      const errorText = await exchangeResponse.text();
-      console.error('[Auth] Token exchange failed:', exchangeResponse.status, errorText);
-      throw new Error(`Token exchange failed: ${exchangeResponse.statusText}`);
-    }
-
-    interface ExchangeResponse {
-      supabaseJwt: string;
-      userId: string;
-      phone: string;
-    }
-
-    const exchangeData = (await exchangeResponse.json()) as ExchangeResponse;
-
-    // Save session with Supabase user_id
-    saveSession({
-      userId: exchangeData.userId,
-      phone: authingUser.phone || undefined,
-      email: authingUser.email || undefined,
-      phoneCountryCode: undefined,
-    });
-
-    // Set user state
-    setUserId(exchangeData.userId);
-    setPhone(authingUser.phone || null);
-    setEmail(authingUser.email || null);
-    setUser({
-      id: authingUser.id,
-      phone: authingUser.phone,
-      email: authingUser.email,
-      phoneCountryCode: undefined,
-      name: authingUser.name,
-      username: authingUser.username,
-      avatar: authingUser.avatar,
-      raw: authingUser,
-    });
-
-    // Save Supabase JWT (will be used in Authorization header for API calls)
-    saveSupabaseJwt(exchangeData.supabaseJwt);
-    setSupabaseJwtState(exchangeData.supabaseJwt);
-
-    // Signal login for state sync
-    setLoginSeq((n) => n + 1);
+    if (error) throw error;
   };
 
-  /**
-   * Legacy method for backward compatibility
-   * Combines send OTP + verify OTP in one call (for Supabase compatibility)
-   */
-  const loginWithPhone = async ({
-    phone,
-    phoneCountryCode,
-  }: {
-    phone: string;
-    phoneCountryCode?: string;
-  }): Promise<void> => {
-    // For now, just send the OTP
-    // The UI should handle the OTP verification step
-    await sendPhoneOTP({ phone, phoneCountryCode });
+  // Legacy wrappers
+  const loginWithPhone = async (args: { phone: string; phoneCountryCode?: string }) => {
+    await sendPhoneOTP(args);
+  };
+  const loginWithEmail = async (args: { email: string }) => {
+    await sendEmailOTP(args);
   };
 
-  const loginWithEmail = async ({
-    email,
-  }: {
-    email: string;
-  }): Promise<void> => {
-    // Send the OTP to email
-    // The UI should handle the OTP verification step
-    await sendEmailOTP({ email });
-  };
-
-  const logout = () => {
-    clearSupabaseJwt();
-    setSupabaseJwtState(null);
-    clearAuthingTokens();
-    setAuthingAccessTokenState(null);
-    clearSession();
-    setUserId(null);
-    setPhone(null);
-    setEmail(null);
-    setUser(null);
+  const logout = async () => {
+    await supabase.auth.signOut();
+    // Session cleared automatically via onAuthStateChange → SIGNED_OUT
   };
 
   const value = useMemo<AuthContextValue>(
@@ -570,7 +210,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       user,
       supabaseJwt,
-      authingAccessToken,
       userId,
       phone,
       email,
@@ -583,7 +222,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithEmail,
       logout,
     }),
-    [isLoading, user, supabaseJwt, authingAccessToken, userId, phone, email, loginSeq]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isLoading, session, loginSeq],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

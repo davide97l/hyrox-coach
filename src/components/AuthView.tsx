@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -19,7 +18,7 @@ import {
   PHONE_COUNTRIES,
   validateNationalNumber,
 } from '@/lib/phone/countries';
-import { HIDE_PHONE_COUNTRY_SELECTION, DEFAULT_PHONE_COUNTRY_ISO2, HIDE_EMAIL_LOGIN } from '@/config/appConfig';
+import { HIDE_EMAIL_LOGIN } from '@/config/appConfig';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { isOnline } from '@/lib/network';
 
@@ -30,6 +29,16 @@ type AuthErrorStage = 'send' | 'verify' | 'exchange' | 'unknown';
 const stripErrorCode = (message: string): string => {
   return message.replace(/\[\d+\]\s*/g, '').replace(/^error:\s*/i, '').trim();
 };
+
+/** Format seconds as MM:SS */
+const formatCountdown = (s: number): string => {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+};
+
+/** Countries available for phone login (extend this list as needed) */
+const SUPPORTED_COUNTRIES = ['CN'];
 
 const resolveAuthErrorMessage = (
   error: unknown,
@@ -104,9 +113,7 @@ export function AuthView() {
 
   const [loginMode, setLoginMode] = useState<LoginMode>('phone');
   const [step, setStep] = useState<AuthStep>('phone');
-  const [countryIso2, setCountryIso2] = useState<string>(
-    HIDE_PHONE_COUNTRY_SELECTION ? DEFAULT_PHONE_COUNTRY_ISO2 : 'CN'
-  );
+  const [countryIso2, setCountryIso2] = useState<string>('CN');
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [otp, setOtp] = useState<string>('');
@@ -117,13 +124,7 @@ export function AuthView() {
   const [phoneSendError, setPhoneSendError] = useState<string | null>(null);
   const [emailSendError, setEmailSendError] = useState<string | null>(null);
   const [otpError, setOtpError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Default country based on device/browser locale. This is a one-time best-effort.
-    if (HIDE_PHONE_COUNTRY_SELECTION) return;
-    const iso2 = getDefaultPhoneCountryIso2(typeof navigator !== 'undefined' ? navigator.language : null);
-    setCountryIso2(iso2);
-  }, []);
+  const otpInputRef = useRef<HTMLInputElement>(null);
 
   // If email login is disabled via config, force phone mode.
   useEffect(() => {
@@ -139,6 +140,21 @@ export function AuthView() {
     const timer = setTimeout(() => setOtpCountdown(otpCountdown - 1), 1000);
     return () => clearTimeout(timer);
   }, [otpCountdown]);
+
+  // Auto-focus OTP input when entering OTP step
+  useEffect(() => {
+    if (step === 'otp') {
+      setTimeout(() => otpInputRef.current?.focus(), 100);
+    }
+  }, [step]);
+
+  // Auto-submit when all 6 OTP digits are entered
+  useEffect(() => {
+    if (step === 'otp' && otp.length === 6 && !submitting) {
+      onVerifyOTP();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otp, step]);
 
   const selectedCountry = useMemo(() => {
     return getPhoneCountryByIso2(countryIso2) ?? PHONE_COUNTRIES[0];
@@ -322,7 +338,8 @@ export function AuthView() {
                 <p className="text-sm text-muted-foreground">{t('auth.subtitle')}</p>
               </div>
 
-              {/* Login Mode Toggle */}
+              {/* Login Mode Toggle — hidden when email login is disabled */}
+              {!HIDE_EMAIL_LOGIN && (
               <div className="flex gap-2 p-1 bg-secondary/40 rounded-lg">
                 <button
                   type="button"
@@ -338,7 +355,6 @@ export function AuthView() {
                 >
                   {t('auth.phone')}
                 </button>
-                {!HIDE_EMAIL_LOGIN && (
                   <button
                     type="button"
                     onClick={() => {
@@ -353,37 +369,26 @@ export function AuthView() {
                   >
                     {t('auth.email')}
                   </button>
-                )}
-                
               </div>
+              )}
 
               {loginMode === 'phone' ? (
                 <div className="space-y-4">
-                  {!HIDE_PHONE_COUNTRY_SELECTION && (
-                    <div className="space-y-2">
-                      <Label htmlFor="country">{t('auth.country')}</Label>
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      {/* Country selector — only supported countries shown */}
                       <Select value={countryIso2} onValueChange={setCountryIso2}>
-                        <SelectTrigger id="country">
-                          <SelectValue placeholder={t('auth.countryPlaceholder')} />
+                        <SelectTrigger className="w-auto shrink-0 px-3 gap-1">
+                          <span className="text-sm font-semibold">{selectedCountry?.dialCode}</span>
                         </SelectTrigger>
                         <SelectContent>
-                          {PHONE_COUNTRIES.map((c) => (
+                          {PHONE_COUNTRIES.filter(c => SUPPORTED_COUNTRIES.includes(c.iso2)).map((c) => (
                             <SelectItem key={c.iso2} value={c.iso2}>
                               {countryLabel(c.iso2, language)}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
-                      {!HIDE_PHONE_COUNTRY_SELECTION && (
-                        <div className="shrink-0 inline-flex items-center justify-center h-10 px-3 rounded-md border border-border/50 bg-secondary/40 text-sm font-semibold text-muted-foreground">
-                          {selectedCountry?.dialCode}
-                        </div>
-                      )}
                       <Input
                         id="phone"
                         aria-label={t('auth.phone')}
@@ -394,7 +399,8 @@ export function AuthView() {
                           setPhone(e.target.value);
                           setPhoneSendError(null);
                         }}
-                        placeholder={selectedCountry?.exampleNational ?? t('auth.phonePlaceholder')}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && canSubmitPhone) onSendPhoneOTP(); }}
+                        placeholder={t('auth.phonePlaceholder')}
                       />
                     </div>
                     {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}
@@ -425,6 +431,7 @@ export function AuthView() {
                           setEmail(e.target.value);
                           setEmailSendError(null);
                         }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && email.includes('@') && !submitting) onSendEmailOTP(); }}
                         placeholder={t('auth.emailPlaceholder')}
                       />
                     </div>
@@ -458,7 +465,6 @@ export function AuthView() {
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="otp">{t('auth.otp')}</Label>
                   <Input
                     id="otp"
                     inputMode="numeric"
@@ -466,16 +472,20 @@ export function AuthView() {
                     maxLength={6}
                     value={otp}
                     onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, ''));
+                      const val = e.target.value.replace(/\D/g, '');
+                      setOtp(val);
                       setOtpError(null);
                     }}
                     placeholder={t('auth.otpPlaceholder')}
                     className="text-center text-2xl tracking-widest font-mono"
+                    ref={otpInputRef}
                   />
                   {otpError ? <div className="text-sm text-destructive text-center">{otpError}</div> : null}
-                  <p className="text-xs text-muted-foreground text-center">
-                    {t('auth.otpExpiry', { seconds: 600 })}
-                  </p>
+                  {otpCountdown > 0 && (
+                    <p className="text-xs text-muted-foreground text-center">
+                      {t('auth.resendIn', { time: formatCountdown(otpCountdown) })}
+                    </p>
+                  )}
                 </div>
 
                 <Button
@@ -506,7 +516,7 @@ export function AuthView() {
                     disabled={submitting || otpCountdown > 0}
                   >
                     {otpCountdown > 0
-                      ? t('auth.resendIn', { seconds: otpCountdown })
+                      ? t('auth.resendIn', { time: formatCountdown(otpCountdown) })
                       : t('auth.resend')}
                   </Button>
                 </div>

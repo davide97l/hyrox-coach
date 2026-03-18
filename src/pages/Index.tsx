@@ -147,17 +147,10 @@ const Index = () => {
           // First, skip database sync while offline.
           if (!isOnline()) return;
 
-          // Fetch remote user state. We DO NOT clear local state until we know
-          // there is remote data to hydrate. This prevents accidental loss when
-          // the remote is empty or the network/request fails.
-          const remote = await loadUserState(supabaseJwt);
-          if (cancelled) return;
-
-          // If no remote data exists, keep local cache as-is (user's local data
-          // should not be discarded).
-          if (!remote) return;
-
-          // Prevent cross-account leakage: clear local state first, then hydrate from cloud.
+          // ALWAYS clear local state on an explicit login to prevent cross-account
+          // data leakage. This runs before fetching remote so a new user (no remote
+          // data) always starts with a clean slate instead of seeing the previous
+          // account's cached data.
           clearLocalTrainingCache();
           setProfile(null);
           setSavedPlans([]);
@@ -165,30 +158,38 @@ const Index = () => {
           setActiveTab('workouts');
           setIsOnboarding(true);
 
-          if (remote.profile) {
-            setProfile(remote.profile as UserProfile);
-            setIsOnboarding(false);
-            localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
-          }
+          // Fetch remote user state and hydrate if it exists.
+          const remote = await loadUserState(supabaseJwt);
+          if (cancelled) return;
 
-          if (Array.isArray(remote.savedPlans)) {
-            const parsed = parsePlans(remote.savedPlans);
-            setSavedPlans(parsed);
-            localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
-          }
+          if (remote) {
+            if (remote.profile) {
+              setProfile(remote.profile as UserProfile);
+              setIsOnboarding(false);
+              localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+            }
 
-          if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
-            setActivePlanId(remote.activePlanId);
-            if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
-          }
+            if (Array.isArray(remote.savedPlans)) {
+              const parsed = parsePlans(remote.savedPlans);
+              setSavedPlans(parsed);
+              localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
+            }
 
-          // Hydrate generated workouts local cache
-          if (remote.generatedWorkouts) {
-            localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
-            window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+            if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
+              setActivePlanId(remote.activePlanId);
+              if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
+            }
+
+            // Hydrate generated workouts local cache
+            if (remote.generatedWorkouts) {
+              localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
+              window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+            }
           }
-        } catch {
-          // If sync fails, do not clear local data—keep user's local cache intact.
+        } catch (e) {
+          // If remote fetch fails after clearing local state, the user will see
+          // onboarding. Their data is safe in the cloud and will re-sync next login.
+          console.error('[sync] login sync failed:', e);
         } finally {
           if (!cancelled) setSyncedLoginSeq(loginSeq);
         }

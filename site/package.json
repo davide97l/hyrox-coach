@@ -1,12 +1,12 @@
 {
   "name": "oae-site",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Site of Operator Asset Exchange",
   "scripts": {
     "dev": "./sync.sh && parcel src/index.html --dist-dir public --open",
     "build": "./sync.sh && npx parcel build src/index.html --dist-dir public --public-url . --no-source-maps",
-    "docker:build": "docker build -t docker.peakwalk.tech/hyxpert/site:$npm_package_version -t docker.peakwalk.tech/hyxpert/site:latest .",
+    "docker:build": "docker build --build-arg APP_VERSION=$npm_package_version -t docker.peakwalk.tech/hyxpert/site:$npm_package_version -t docker.peakwalk.tech/hyxpert/site:latest .",
     "docker:push": "docker push docker.peakwalk.tech/hyxpert/site:$npm_package_version && docker push docker.peakwalk.tech/hyxpert/site:latest",
     "docker:release": "npm run docker:build && npm run docker:push",
     "release": "npm run build && npm run docker:release",

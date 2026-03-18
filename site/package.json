@@ -1,6 +1,6 @@
 {
   "name": "oae-site",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "private": true,
   "description": "Site of Operator Asset Exchange",
   "scripts": {

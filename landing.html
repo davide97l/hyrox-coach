@@ -281,6 +281,19 @@
 
 <body class="antialiased">
 
+<div id="screenshot-assets" style="display:none;" aria-hidden="true">
+  <img id="asset-en-1" src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png" alt="" />
+  <img id="asset-en-2" src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png" alt="" />
+  <img id="asset-en-3" src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png" alt="" />
+  <img id="asset-en-4" src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png" alt="" />
+  <img id="asset-en-5" src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png" alt="" />
+  <img id="asset-zh-1" src="screens/ch/e1effec969f697cf8024442d80bdfa8c.png" alt="" />
+  <img id="asset-zh-2" src="screens/ch/Weixin Image_20251231185327_165_87.jpg" alt="" />
+  <img id="asset-zh-3" src="screens/ch/Weixin Image_20251231185328_166_87.jpg" alt="" />
+  <img id="asset-zh-4" src="screens/ch/Weixin Image_20251231185329_167_87.jpg" alt="" />
+  <img id="asset-zh-5" src="screens/ch/Weixin Image_20251231185332_168_87.jpg" alt="" />
+</div>
+
 <!-- ═══════════════════════════════════════════════
      STICKY NAVIGATION
 ═══════════════════════════════════════════════ -->
@@ -392,6 +405,7 @@
           <!-- Back phone (offset) -->
           <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(-6deg);opacity:0.7;">
             <img class="app-screenshot"
+                 data-screen="2"
                  src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
                  data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
                  data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_2.png"
@@ -402,16 +416,18 @@
           <!-- Main phone (front) -->
           <div class="phone-mockup animate-pulse-glow" style="width:240px;z-index:2;">
             <img class="app-screenshot"
+                 data-screen="1"
                  src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
                  data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_1.png"
                  data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_1.png"
                  alt="HyXpert App"
-                 onerror="this.src='';this.parentElement.innerHTML='<div style=\'width:240px;height:520px;background:#161616;display:flex;align-items:center;justify-content:center;border-radius:42px;\'><div style=\'text-align:center;\'><div style=\'font-family:Oswald,sans-serif;font-size:28px;color:#FF6600;\'>HYXPERT</div><div style=\'font-size:12px;color:#666;margin-top:8px;\'>App Preview</div></div></div>'" />
+                 onerror="handleMainScreenshotError(this)" />
           </div>
 
           <!-- Front small phone -->
           <div class="phone-mockup hidden md:block" style="width:200px;transform:translateY(30px) rotate(6deg);opacity:0.7;">
             <img class="app-screenshot"
+                 data-screen="3"
                  src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
                  data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
                  data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_3.png"
@@ -578,6 +594,7 @@
     <div class="reveal mt-20 flex justify-center gap-6 overflow-hidden">
       <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(-3deg);opacity:0.6;">
         <img class="app-screenshot"
+             data-screen="4"
              src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png"
              data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_4.png"
              data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_4.png"
@@ -585,6 +602,7 @@
       </div>
       <div class="phone-mockup" style="width:200px;">
         <img class="app-screenshot"
+             data-screen="2"
              src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
              data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_2.png"
              data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_2.png"
@@ -592,6 +610,7 @@
       </div>
       <div class="phone-mockup" style="width:200px;">
         <img class="app-screenshot"
+             data-screen="3"
              src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
              data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_3.png"
              data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_3.png"
@@ -599,6 +618,7 @@
       </div>
       <div class="phone-mockup hidden lg:block" style="width:180px;transform:rotate(3deg);opacity:0.6;">
         <img class="app-screenshot"
+             data-screen="5"
              src="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png"
              data-en="screens/ios_en/iPhone_6.5%22/en/iPhone_6.5%22_en_5.png"
              data-zh="screens/ios_ch/iPhone_6.5%22/zh/iPhone_6.5%22_zh_5.png"
@@ -889,6 +909,35 @@
   // ─── Language system ───────────────────────────
   let currentLang = 'en';
 
+  function getScreenshotAssetUrl(lang, screen) {
+    if (!screen) return null;
+
+    const asset = document.getElementById(`asset-${lang}-${screen}`);
+    if (!asset) return null;
+
+    return asset.currentSrc || asset.src || null;
+  }
+
+  function handleMainScreenshotError(img) {
+    if (!img) return;
+
+    img.dataset.loadFailed = 'true';
+
+    const mockup = img.closest('.phone-mockup');
+    if (!mockup) return;
+
+    img.style.display = 'none';
+
+    let fallback = mockup.querySelector('.app-screenshot-fallback');
+    if (!fallback) {
+      fallback = document.createElement('div');
+      fallback.className = 'app-screenshot-fallback';
+      fallback.style.cssText = 'width:240px;height:520px;background:#161616;display:flex;align-items:center;justify-content:center;border-radius:42px;';
+      fallback.innerHTML = "<div style='text-align:center;'><div style='font-family:Oswald,sans-serif;font-size:28px;color:#FF6600;'>HYXPERT</div><div style='font-size:12px;color:#666;margin-top:8px;'>App Preview</div></div>";
+      mockup.appendChild(fallback);
+    }
+  }
+
   function setLang(lang) {
     currentLang = lang;
 
@@ -910,7 +959,16 @@
 
     // Update screenshot images
     document.querySelectorAll('.app-screenshot').forEach(img => {
-      const src = img.getAttribute('data-' + lang);
+      if (img.dataset.loadFailed === 'true') {
+        img.dataset.loadFailed = 'false';
+        img.style.display = '';
+
+        const mockup = img.closest('.phone-mockup');
+        const fallback = mockup ? mockup.querySelector('.app-screenshot-fallback') : null;
+        if (fallback) fallback.remove();
+      }
+
+      const src = getScreenshotAssetUrl(lang, img.dataset.screen);
       if (src) img.src = src;
     });
 

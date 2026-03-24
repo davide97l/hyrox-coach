@@ -9,15 +9,14 @@ import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
-import { isOnline } from '@/lib/network';
+import { loadUserState } from '@/lib/cloud/userState';
 import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
+import { WorkoutsView } from '@/components/WorkoutsView';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
 const ProfileView = lazy(() => import('@/components/ProfileView').then((m) => ({ default: m.ProfileView })));
 const PlansView = lazy(() => import('@/components/PlansView').then((m) => ({ default: m.PlansView })));
-const WorkoutsView = lazy(() => import('@/components/WorkoutsView').then((m) => ({ default: m.WorkoutsView })));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -96,109 +95,89 @@ function clearLocalTrainingCache() {
 }
 
 const Index = () => {
-  const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
+  const { isLoading: authLoading, supabaseJwt, userId, loginSeq } = useAuth();
   const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>([]);
-  const [activePlanId, setActivePlanId] = useState<string | null>(null);
+  // Load from localStorage synchronously for instant first paint (no loading screen).
+  const [profile, setProfile] = useState<UserProfile | null>(() => {
+    try { const s = localStorage.getItem('hyrox-profile'); return s ? JSON.parse(s) : null; }
+    catch { return null; }
+  });
+  const [savedPlans, setSavedPlans] = useState<SavedTrainingPlan[]>(() => {
+    try { const s = localStorage.getItem('hyrox-plans'); return s ? parsePlans(JSON.parse(s)) : []; }
+    catch { return []; }
+  });
+  const [activePlanId, setActivePlanId] = useState<string | null>(() => {
+    try { return localStorage.getItem('hyrox-active-plan'); }
+    catch { return null; }
+  });
   const [activeTab, setActiveTab] = useState<TabType>('workouts');
-  const [isOnboarding, setIsOnboarding] = useState(true);
-  const [syncedLoginSeq, setSyncedLoginSeq] = useState<number | null>(null);
+  const [isOnboarding, setIsOnboarding] = useState(() => {
+    try { return !localStorage.getItem('hyrox-profile'); }
+    catch { return true; }
+  });
   const { activePlans } = classifyTrainingPlans(savedPlans);
   const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
 
-  // Load from localStorage on mount (cache/fallback)
-  useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem('hyrox-profile');
-      const savedPlansData = localStorage.getItem('hyrox-plans');
-      const savedActivePlan = localStorage.getItem('hyrox-active-plan');
+  // True during the brief window between handleResetOnboarding() and the Supabase
+  // signOut completing — ensures we jump straight to HeroLanding, not OnboardingFlow.
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-      if (savedProfile) {
-        setProfile(JSON.parse(savedProfile));
-        setIsOnboarding(false);
-      }
-      if (savedPlansData) {
-        const plans = JSON.parse(savedPlansData);
-        setSavedPlans(parsePlans(plans));
-      }
-      if (savedActivePlan) {
-        setActivePlanId(savedActivePlan);
-      }
-    } catch {
-      // If local cache is corrupted, ignore it and continue.
-    }
-  }, []);
+  // True while a post-login DB pull is in-flight — prevents flashing OnboardingFlow
+  // for returning users whose data lives on the server (e.g. fresh install).
+  const [syncing, setSyncing] = useState(false);
 
   // If we are logged out, always start at the Hero landing (not the auth form).
   useEffect(() => {
-    if (!supabaseJwt) setLoggedOutScreen('hero');
+    if (!supabaseJwt) {
+      setLoggedOutScreen('hero');
+      setIsLoggingOut(false); // JWT cleared — logout complete, hero is showing
+    }
   }, [supabaseJwt]);
 
-  // Cloud -> local sync ONLY on explicit login.
+  // Different user logged in → clear local data to avoid cross-account leakage.
   useEffect(() => {
-    if (!supabaseJwt || !userId) return;
-    if (loginSeq === 0) return; // app launch auto-session should not trigger sync
-    if (syncedLoginSeq === loginSeq) return; // already synced for this login
+    if (!userId) return;
+    const lastUserId = localStorage.getItem('hyrox-last-user-id');
+    if (lastUserId && lastUserId !== userId) {
+      clearLocalTrainingCache();
+      setProfile(null);
+      setSavedPlans([]);
+      setActivePlanId(null);
+      setIsOnboarding(true);
+    }
+    localStorage.setItem('hyrox-last-user-id', userId);
+  }, [userId]);
 
-    let cancelled = false;
-    (async () => {
-      try {
-          // First, skip database sync while offline.
-          if (!isOnline()) return;
+  // After an explicit login (loginSeq > 0), pull from DB.
+  // If the server has data → hydrate and skip onboarding.
+  // If the server has no data → user is new, proceed with onboarding.
+  useEffect(() => {
+    if (loginSeq === 0 || !supabaseJwt || !userId) return;
 
-          // ALWAYS clear local state on an explicit login to prevent cross-account
-          // data leakage. This runs before fetching remote so a new user (no remote
-          // data) always starts with a clean slate instead of seeing the previous
-          // account's cached data.
-          clearLocalTrainingCache();
-          setProfile(null);
-          setSavedPlans([]);
-          setActivePlanId(null);
-          setActiveTab('workouts');
-          setIsOnboarding(true);
-
-          // Fetch remote user state and hydrate if it exists.
-          const remote = await loadUserState(supabaseJwt);
-          if (cancelled) return;
-
-          if (remote) {
-            if (remote.profile) {
-              setProfile(remote.profile as UserProfile);
-              setIsOnboarding(false);
-              localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
-            }
-
-            if (Array.isArray(remote.savedPlans)) {
-              const parsed = parsePlans(remote.savedPlans);
-              setSavedPlans(parsed);
-              localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
-            }
-
-            if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
-              setActivePlanId(remote.activePlanId);
-              if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
-            }
-
-            // Hydrate generated workouts local cache
-            if (remote.generatedWorkouts) {
-              localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
-              window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
-            }
-          }
-        } catch (e) {
-          // If remote fetch fails after clearing local state, the user will see
-          // onboarding. Their data is safe in the cloud and will re-sync next login.
-          console.error('[sync] login sync failed:', e);
-        } finally {
-          if (!cancelled) setSyncedLoginSeq(loginSeq);
+    setSyncing(true);
+    loadUserState()
+      .then((remote) => {
+        if (!remote || !remote.profile) return; // new user — let onboarding proceed
+        setProfile(remote.profile as UserProfile);
+        setIsOnboarding(false);
+        localStorage.setItem('hyrox-profile', JSON.stringify(remote.profile));
+        if (Array.isArray(remote.savedPlans)) {
+          setSavedPlans(parsePlans(remote.savedPlans));
+          localStorage.setItem('hyrox-plans', JSON.stringify(remote.savedPlans));
         }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [supabaseJwt, userId, loginSeq, syncedLoginSeq]);
+        if (typeof remote.activePlanId === 'string' || remote.activePlanId === null) {
+          setActivePlanId(remote.activePlanId);
+          if (remote.activePlanId) localStorage.setItem('hyrox-active-plan', remote.activePlanId);
+        }
+        if (remote.generatedWorkouts) {
+          localStorage.setItem('generated_workouts', JSON.stringify(remote.generatedWorkouts));
+          window.dispatchEvent(new Event('hyrox-generated-workouts-changed'));
+        }
+      })
+      .catch((e) => console.error('[sync] login pull failed:', e))
+      .finally(() => setSyncing(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loginSeq]);
 
   // Save to localStorage
   useEffect(() => {
@@ -216,49 +195,6 @@ const Index = () => {
       localStorage.setItem('hyrox-active-plan', activePlanId);
     }
   }, [activePlanId]);
-
-  // Save everything to Supabase (debounced) when state or generated workouts change.
-  useEffect(() => {
-    if (!supabaseJwt || !userId) return;
-    // Don't save until we've completed the one-time login sync for this login.
-    if (loginSeq !== 0 && syncedLoginSeq !== loginSeq) return;
-
-    let timer: number | null = null;
-    const schedule = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(async () => {
-        // Skip database sync while offline.
-        if (!isOnline()) return;
-
-        const generatedRaw = localStorage.getItem('generated_workouts');
-        const generatedWorkouts = generatedRaw ? JSON.parse(generatedRaw) : null;
-
-        const state: UserStateBlob = {
-          profile,
-          savedPlans,
-          activePlanId,
-          generatedWorkouts,
-        };
-
-        try {
-          await saveUserState(supabaseJwt, phone || '', state);
-        } catch (e) {
-          console.error('Failed to save user state to cloud:', e);
-        }
-      }, 400);
-    };
-
-    const onGeneratedChanged = () => schedule();
-    window.addEventListener('hyrox-generated-workouts-changed', onGeneratedChanged);
-
-    // schedule on mount/change
-    schedule();
-
-    return () => {
-      window.removeEventListener('hyrox-generated-workouts-changed', onGeneratedChanged);
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [supabaseJwt, userId, phone, profile, savedPlans, activePlanId, loginSeq, syncedLoginSeq]);
 
   const handleOnboardingComplete = (userProfile: UserProfile, planConfig: TrainingPlanConfig) => {
     setProfile(userProfile);
@@ -397,6 +333,9 @@ const Index = () => {
   };
 
   const handleResetOnboarding = () => {
+    // Signal to render logic to jump straight to HeroLanding before the async
+    // Supabase signOut clears the JWT (avoids flashing OnboardingFlow).
+    setIsLoggingOut(true);
     clearLocalTrainingCache();
 
     setProfile(null);
@@ -408,11 +347,22 @@ const Index = () => {
 
   const activePlan = savedPlans.find(p => p.id === activePlanId) || null;
 
-  if (authLoading) {
+  // Only show loading when auth is still resolving AND there's no local data
+  // (new users). Returning users always skip this — their profile loaded synchronously.
+  if (authLoading && !profile) {
     return <LoadingPage />;
   }
 
-  if (!supabaseJwt) {
+  // Post-login pull in progress — show splash so returning users on a fresh install
+  // don't see OnboardingFlow before their profile arrives from the server.
+  if (syncing) {
+    return <LoadingPage />;
+  }
+
+  // Logout triggered — jump to hero immediately even before JWT clears (signOut is async).
+  // Also covers: no session AND no local data → user needs to log in.
+  // Note: userId may be set for demo mode even when supabaseJwt is null — allow it through.
+  if (isLoggingOut || (!supabaseJwt && !userId && !profile)) {
     if (loggedOutScreen === 'hero') {
       return <HeroLanding onStart={() => setLoggedOutScreen('auth')} />;
     }
@@ -422,13 +372,6 @@ const Index = () => {
         <AuthView />
       </Suspense>
     );
-  }
-
-  // After an explicit login, we run a one-time cloud->local sync that may flip
-  // isOnboarding from true->false. Avoid flashing the onboarding UI before the
-  // sync finishes by showing nothing during the sync.
-  if (loginSeq !== 0 && syncedLoginSeq !== loginSeq) {
-    return <LoadingPage />;
   }
 
   if (isOnboarding) {

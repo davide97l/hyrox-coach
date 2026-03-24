@@ -63,6 +63,16 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// ---------- demo bypass ----------
+// Digits-only versions loaded at module init so they never change at runtime.
+const DEMO_PHONE_DIGITS = ((import.meta.env.VITE_DEMO_PHONE as string | undefined) ?? '').replace(/\D+/g, '');
+const DEMO_OTP = ((import.meta.env.VITE_DEMO_OTP as string | undefined) ?? '').trim();
+
+function isDemoPhone(e164OrDigits: string): boolean {
+  if (!DEMO_PHONE_DIGITS) return false;
+  return e164OrDigits.replace(/\D+/g, '') === DEMO_PHONE_DIGITS;
+}
+
 // ---------- helpers ----------
 
 function toE164(nationalDigits: string, dialCode?: string): string {
@@ -84,37 +94,45 @@ function mapSupabaseUser(user: User): AuthUser {
 // ---------- Provider ----------
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [isLoading, setIsLoading] = useState(true);
+  // If the user has cached local data they were previously logged in.
+  // Skip the loading gate so the app renders instantly; session resolves in background.
+  const [isLoading, setIsLoading] = useState(() => !localStorage.getItem('hyrox-profile'));
   const [session, setSession] = useState<Session | null>(null);
   const [loginSeq, setLoginSeq] = useState(0);
+  // Synthetic user set when demo credentials are used (no real Supabase session).
+  const [demoUser, setDemoUser] = useState<AuthUser | null>(null);
 
-  // Derived state
-  const user: AuthUser | null = session?.user ? mapSupabaseUser(session.user) : null;
-  const supabaseJwt = session?.access_token ?? null;
-  const userId = session?.user?.id ?? null;
-  const phone = session?.user?.phone ?? null;
-  const email = session?.user?.email ?? null;
+  // Set to true immediately before the user calls verifyPhoneOTP / verifyEmailOTP.
+  // Lets us distinguish a real user sign-in from a background TOKEN_REFRESHED
+  // that also fires SIGNED_IN — which would otherwise trigger a spurious DB pull
+  // and show a loading screen on every cold start after the first hour.
+  const pendingLoginRef = React.useRef(false);
 
-  // Bootstrap: restore persisted session & listen for auth changes
+  // Derived state — demo user takes precedence over a real Supabase session.
+  const user: AuthUser | null = demoUser ?? (session?.user ? mapSupabaseUser(session.user) : null);
+  const supabaseJwt = demoUser ? null : (session?.access_token ?? null);
+  const userId = demoUser?.id ?? session?.user?.id ?? null;
+  const phone = demoUser?.phone ?? session?.user?.phone ?? null;
+  const email = demoUser?.email ?? session?.user?.email ?? null;
+
+  // Bootstrap: restore persisted session & listen for auth changes.
+  // Uses onAuthStateChange exclusively (Supabase recommended pattern):
+  //   INITIAL_SESSION → session restored from storage on app launch (no loginSeq bump)
+  //   SIGNED_IN       → user explicitly authenticated (bump loginSeq to trigger cloud pull)
   useEffect(() => {
     let mounted = true;
 
-    // 1. Get existing session from storage
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      if (mounted) {
-        setSession(s);
-        setIsLoading(false);
-      }
-    });
-
-    // 2. Listen for future auth events
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, s) => {
-        if (mounted) {
-          setSession(s);
-          if (_event === 'SIGNED_IN') {
-            setLoginSeq((n) => n + 1);
-          }
+        if (!mounted) return;
+        setSession(s);
+        // Always clear the loading gate on any auth event.
+        setIsLoading(false);
+        // Only bump loginSeq when the user explicitly completed OTP verification,
+        // NOT on token refresh (which also fires SIGNED_IN after TOKEN_REFRESHED).
+        if (_event === 'SIGNED_IN' && pendingLoginRef.current) {
+          pendingLoginRef.current = false;
+          setLoginSeq((n) => n + 1);
         }
       },
     );
@@ -135,6 +153,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phoneCountryCode?: string;
   }): Promise<{ success: boolean; message: string }> => {
     const e164 = toE164(rawPhone, phoneCountryCode);
+    // Demo bypass: skip Supabase OTP dispatch for the review account.
+    if (DEMO_PHONE_DIGITS && isDemoPhone(e164)) {
+      return { success: true, message: 'OTP sent successfully' };
+    }
     const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
     if (error) throw error;
     return { success: true, message: 'OTP sent successfully' };
@@ -164,12 +186,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!otp || otp.trim().length === 0) throw new Error('OTP is required.');
 
     const e164 = toE164(rawPhone, phoneCountryCode);
+
+    // Demo bypass: accept the magic OTP without hitting Supabase.
+    if (DEMO_PHONE_DIGITS && DEMO_OTP && isDemoPhone(e164) && otp.trim() === DEMO_OTP) {
+      const demoPhone = `+${DEMO_PHONE_DIGITS}`;
+      setDemoUser({ id: 'demo-user', phone: demoPhone });
+      setIsLoading(false);
+      setLoginSeq((n) => n + 1);
+      return;
+    }
+
+    pendingLoginRef.current = true;
     const { error } = await supabase.auth.verifyOtp({
       phone: e164,
       token: otp.trim(),
       type: 'sms',
     });
-    if (error) throw error;
+    if (error) {
+      pendingLoginRef.current = false;
+      throw error;
+    }
     // Session is set automatically via onAuthStateChange → SIGNED_IN
   };
 
@@ -184,12 +220,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
     if (!otp || otp.trim().length === 0) throw new Error('OTP is required.');
 
+    pendingLoginRef.current = true;
     const { error } = await supabase.auth.verifyOtp({
       email: trimmed,
       token: otp.trim(),
       type: 'email',
     });
-    if (error) throw error;
+    if (error) {
+      pendingLoginRef.current = false;
+      throw error;
+    }
   };
 
   // Legacy wrappers
@@ -201,6 +241,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    setDemoUser(null);
     await supabase.auth.signOut();
     // Session cleared automatically via onAuthStateChange → SIGNED_OUT
   };
@@ -223,7 +264,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isLoading, session, loginSeq],
+    [isLoading, session, loginSeq, demoUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

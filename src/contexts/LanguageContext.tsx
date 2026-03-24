@@ -45,6 +45,10 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmConfirm': 'Reset Everything',
     'options.logout': 'Log out',
     'options.workoutTimer': 'Workout Timer',
+    'options.uploadData': 'Upload Data to Cloud',
+    'options.uploadSuccess': 'Data uploaded successfully',
+    'options.uploadFail': 'Upload failed, please try again',
+    'options.uploading': 'Uploading...',
 
     // Workout timer settings
     'timerSettings.title': 'Workout Timer',
@@ -916,6 +920,10 @@ const translations: Record<Language, Record<string, string>> = {
     'options.resetConfirmConfirm': '确认重置',
     'options.logout': '登出',
     'options.workoutTimer': '训练倒计时',
+    'options.uploadData': '上传数据到云端',
+    'options.uploadSuccess': '数据上传成功',
+    'options.uploadFail': '上传失败，请重试',
+    'options.uploading': '上传中...',
 
     // Workout timer settings
     'timerSettings.title': '训练倒计时',

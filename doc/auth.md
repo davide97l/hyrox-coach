@@ -28,13 +28,13 @@ AuthView.verifyPhoneOTP()
 Supabase Auth validates → issues session (access_token + refresh_token)
       │
       ▼
-onAuthStateChange fires SIGNED_IN → loginSeq increments
+onAuthStateChange fires (INITIAL_SESSION on app restore, SIGNED_IN on explicit sign-in)
       │
       ▼
-Index.tsx: clears local cache → fetches user data from Edge Function: user-state
+App boots synchronously from local storage (no blocking network fetch). The app does not perform automatic pulls from the server on launch or on sign-in.
       │
       ▼
-app_user row upserted in Supabase DB (created on first save)
+User data is persisted to Supabase only when the user explicitly clicks "Upload Data to Cloud" in Profile → Options. The server-side `app_user` row is created on first save.
 ```
 
 ---
@@ -62,11 +62,11 @@ Wraps Supabase Auth and exposes:
 | Value | Description |
 |---|---|
 | `user` | `{ id, phone, email }` derived from Supabase session |
-| `supabaseJwt` | The raw `access_token` — passed as Bearer token to Edge Functions |
+| `supabaseJwt` | The raw `access_token` — passed as Bearer token to Edge Functions. Note: the app reads localStorage first and does not rely on this value for automatic sync; server calls obtain a fresh token internally before requests. |
 | `userId` | UUID from Supabase Auth (`auth.users.id`) |
 | `phone` | Phone number from the session |
 | `email` | Email from the session |
-| `loginSeq` | Increments on every `SIGNED_IN` event — triggers cloud sync in `Index.tsx` |
+| `loginSeq` | Increments on every `SIGNED_IN` event. Historically used to trigger a login pull; the app no longer performs automatic pulls — server data is only read when explicitly requested or via server-side tooling. |
 
 Session is bootstrapped from Supabase's persisted storage on app launch (`getSession()`). Auth state changes (sign-in, sign-out, token refresh) are handled via `onAuthStateChange`.
 
@@ -91,7 +91,8 @@ Required secrets (set in Supabase Dashboard → Edge Functions → Secrets):
 
 Saves and loads per-user app data (profile, training plans, generated workouts).
 
-- Uses `supabase.auth.getUser(token)` to verify the Bearer token. **No manual JWT secret needed** — Supabase verifies server-side.
+- Verifies the Bearer token server-side via `admin.auth.getUser(token)` — if the token is expired the function returns `401`.
+      - Client-side helpers obtain a fresh token before calling the Edge Function: `supabase.auth.getSession()` is used and, if the token is expired or near-expiry, `supabase.auth.refreshSession()` is called to refresh it. This avoids 401s caused by stale tokens (common when the OS background-kills auto-refresh timers).
 - Uses service role key (`SUPABASE_SERVICE_ROLE_KEY` — auto-injected) for DB writes.
 - Always **upserts** on `user_id` — creates the `app_user` row on the user's very first save.
 
@@ -101,19 +102,14 @@ Auto-injected env vars used (zero Dashboard config needed):
 
 ### 5. `src/pages/Index.tsx` — Cloud Sync Logic
 
-Two effects control sync:
+Sync behavior (local-first, manual push):
 
-**Login sync** (triggered by `loginSeq` increment):
-1. Clear all local storage (prevents cross-account data leakage).
-2. Fetch remote state from `user-state` Edge Function.
-3. If remote data exists → hydrate local React state and localStorage.
-4. If no remote data → user starts with onboarding (clean slate).
-5. Set `syncedLoginSeq = loginSeq` to mark sync complete.
+- The app boots synchronously from localStorage so returning users have an instant UI and can work fully offline.
+- There is no automatic pull from the server on app launch or on `SIGNED_IN` events. The app only performs a cross-account safety check: when a different Supabase `userId` is detected, local training data is cleared to prevent leakage.
+- Manual Upload: the Profile → Options → "Upload Data to Cloud" button gathers the local `profile`, `hyrox-plans`, `hyrox-active-plan`, and `generated_workouts` and POSTs them to the `user-state` Edge Function. The client obtains a fresh access token before the request to avoid 401s from expired tokens.
+- Server reads (pulls) are intentionally manual and not performed automatically by the client.
 
-**Save effect** (runs after sync completes, debounced 400ms):
-- Collects current profile, plans, activePlanId, generatedWorkouts.
-- POSTs to `user-state` to persist to Supabase DB.
-- Fires again whenever any of these values change.
+This design keeps the app fully functional offline and puts the user in control of when data is pushed to the server.
 
 ---
 

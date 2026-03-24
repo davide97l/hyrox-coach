@@ -10,14 +10,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { FullScreenSheet } from '@/components/ui/fullscreen-sheet';
-// removed toast notifications: keep import commented out to avoid unused-import churn
-// import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
 import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
-import { Crown, Trash2 } from 'lucide-react';
+import { Crown, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -27,13 +27,15 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileViewProps) {
   const { t } = useLanguage();
+  const { toast } = useToast();
   const navigate = useNavigate();
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
-  const { logout } = useAuth();
+  const { logout, supabaseJwt, phone } = useAuth();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
   const [optionsOpen, setOptionsOpen] = React.useState(false);
   const [faqOpen, setFaqOpen] = React.useState(false);
+  const [uploading, setUploading] = React.useState(false);
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
@@ -132,6 +134,62 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
         title={tr('options.title', 'Options')}
       >
         <div className="space-y-4">
+          <Button
+            variant="hero"
+            size="lg"
+            className="h-12 w-full font-heading"
+            disabled={uploading || !supabaseJwt}
+            onClick={async () => {
+              if (!supabaseJwt) return;
+              setUploading(true);
+              try {
+                const savedPlansRaw = localStorage.getItem('hyrox-plans');
+                const generatedRaw = localStorage.getItem('generated_workouts');
+                const activePlan = localStorage.getItem('hyrox-active-plan');
+                const blob: UserStateBlob = {
+                  profile,
+                  savedPlans: savedPlansRaw ? JSON.parse(savedPlansRaw) : [],
+                  activePlanId: activePlan,
+                  generatedWorkouts: generatedRaw ? JSON.parse(generatedRaw) : null,
+                };
+                await saveUserState(phone || '', blob);
+                toast({ title: tr('options.uploadSuccess', 'Data uploaded successfully') });
+              } catch {
+                toast({ title: tr('options.uploadFail', 'Upload failed, please try again'), variant: 'destructive' });
+              } finally {
+                setUploading(false);
+              }
+            }}
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            {uploading ? tr('options.uploading', 'Uploading...') : tr('options.uploadData', 'Upload Data to Cloud')}
+          </Button>
+
+          <Button
+            variant="hero"
+            size="lg"
+            className="h-12 w-full font-heading"
+            onClick={() => {
+              setOptionsOpen(false);
+              navigate('/settings/workout-timer');
+            }}
+          >
+            {tr('options.workoutTimer', 'Workout Timer')}
+          </Button>
+
+          <Button
+            variant="hero"
+            size="lg"
+            className="h-12 w-full font-heading"
+            onClick={() => {
+              setOptionsOpen(false);
+              onResetOnboarding?.(); // clear local React + localStorage state
+              logout();              // sign out of Supabase
+            }}
+          >
+            {tr('options.logout', 'Log out')}
+          </Button>
+
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" size="lg" className="h-12 w-full font-heading">
@@ -162,30 +220,6 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-
-          <Button
-            variant="secondary"
-            size="lg"
-            className="h-12 w-full font-heading"
-            onClick={() => {
-              setOptionsOpen(false);
-              logout();
-            }}
-          >
-            {tr('options.logout', 'Log out')}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-12 w-full font-heading"
-            onClick={() => {
-              setOptionsOpen(false);
-              navigate('/settings/workout-timer');
-            }}
-          >
-            {tr('options.workoutTimer', 'Workout Timer')}
-          </Button>
         </div>
       </FullScreenSheet>
 

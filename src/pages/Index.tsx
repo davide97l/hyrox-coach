@@ -134,6 +134,14 @@ const Index = () => {
     }
   }, [supabaseJwt]);
 
+  // When the user becomes authenticated, always clear the logging-out flag so
+  // the guard never blocks a freshly-logged-in user.
+  useEffect(() => {
+    if (supabaseJwt || userId) {
+      setIsLoggingOut(false);
+    }
+  }, [supabaseJwt, userId]);
+
   // Different user logged in → clear local data to avoid cross-account leakage.
   useEffect(() => {
     if (!userId) return;
@@ -364,7 +372,7 @@ const Index = () => {
   // Note: userId may be set for demo mode even when supabaseJwt is null — allow it through.
   if (isLoggingOut || (!supabaseJwt && !userId && !profile)) {
     if (loggedOutScreen === 'hero') {
-      return <HeroLanding onStart={() => setLoggedOutScreen('auth')} />;
+      return <HeroLanding onStart={() => { setIsLoggingOut(false); setLoggedOutScreen('auth'); }} />;
     }
 
     return (

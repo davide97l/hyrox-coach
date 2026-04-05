@@ -23,7 +23,7 @@
     "android:emulator:start": "emulator -avd",
     "android:emulator:stop": "adb emu kill",
     "android:devices": "adb devices",
-    "supabase:functions:deploy": "npx supabase functions deploy user-state && npx supabase functions deploy send-sms-hook && npx supabase functions deploy app-api"
+    "supabase:functions:deploy": "npx supabase functions deploy user-state && npx supabase functions deploy send-sms-hook && npx supabase functions deploy app-api && npx supabase functions deploy delete-account --no-verify-jwt"
   },
   "dependencies": {
     "@capacitor-community/media": "^8.0.0",

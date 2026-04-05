@@ -59,6 +59,12 @@ type AuthContextValue = {
   loginWithEmail: (args: { email: string }) => Promise<void>;
 
   logout: () => void;
+
+  /**
+   * Permanently delete the current user's account from Supabase.
+   * Works for both normal and demo accounts.
+   */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -246,6 +252,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Session cleared automatically via onAuthStateChange → SIGNED_OUT
   };
 
+  const deleteAccount = async () => {
+    if (!session?.access_token && !demoUser?.phone) throw new Error('Not authenticated');
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+    const fnUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/delete-account`;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'apikey': supabaseAnonKey,
+      'Authorization': `Bearer ${session?.access_token ?? supabaseAnonKey}`,
+    };
+
+    const payload = demoUser?.phone ? { demoPhone: demoUser.phone } : {};
+
+    const res = await fetch(fnUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+    }
+
+    // Clear all local auth state immediately — server-side user is already gone.
+    setDemoUser(null);
+    setSession(null);
+    await supabase.auth.signOut({ scope: 'local' });
+  };
+
   const value = useMemo<AuthContextValue>(
     () => ({
       isLoading,
@@ -262,6 +300,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithPhone,
       loginWithEmail,
       logout,
+      deleteAccount,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isLoading, session, loginSeq, demoUser],

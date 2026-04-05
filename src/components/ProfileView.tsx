@@ -7,7 +7,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { FullScreenSheet } from '@/components/ui/fullscreen-sheet';
 import { useToast } from '@/hooks/use-toast';
@@ -31,11 +31,13 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
   const navigate = useNavigate();
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
-  const { logout, supabaseJwt, phone } = useAuth();
+  const { logout, supabaseJwt, phone, deleteAccount } = useAuth();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
   const [optionsOpen, setOptionsOpen] = React.useState(false);
   const [faqOpen, setFaqOpen] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
@@ -190,32 +192,49 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
             {tr('options.logout', 'Log out')}
           </Button>
 
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="lg" className="h-12 w-full font-heading">
-                <Trash2 className="mr-2 h-4 w-4" />
-                {tr('options.resetData', 'Reset Data')}
-              </Button>
-            </AlertDialogTrigger>
+          {/* Delete Account */}
+          <Button
+            variant="destructive"
+            size="lg"
+            className="h-12 w-full font-heading"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            {tr('options.deleteAccount', 'Delete Account')}
+          </Button>
+
+          <AlertDialog open={deleteOpen} onOpenChange={(open) => { if (!open && !deleting) setDeleteOpen(false); }}>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle className="font-heading uppercase tracking-tight">
-                  {tr('options.resetConfirmTitle', 'Reset All Data?')}
+                  {tr('options.deleteConfirmTitle', 'Delete Your Account?')}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {tr('options.resetConfirmDescription', 'This will permanently delete your profile, all training plans, and settings. This operation cannot be undone.')}
+                  {tr('options.deleteConfirmDescription', 'This will permanently delete your account, profile, all training plans, and settings from our servers. This action cannot be undone.')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>{tr('options.resetConfirmCancel', 'Cancel')}</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => {
-                      setOptionsOpen(false);
+                <AlertDialogCancel disabled={deleting} onClick={() => setDeleteOpen(false)}>
+                  {tr('options.deleteConfirmCancel', 'Cancel')}
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={deleting}
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    setDeleting(true);
+                    try {
+                      await deleteAccount();
                       onResetOnboarding?.();
-                    }}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                  {tr('options.resetConfirmConfirm', 'Reset Everything')}
+                      toast({ title: tr('options.deleteSuccess', 'Account deleted successfully') });
+                    } catch {
+                      setDeleting(false);
+                      setDeleteOpen(false);
+                      toast({ title: tr('options.deleteFail', 'Failed to delete account, please try again'), variant: 'destructive' });
+                    }
+                  }}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {deleting ? tr('options.deleting', 'Deleting...') : tr('options.deleteConfirmFinal', 'Delete permanently')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

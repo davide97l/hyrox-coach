@@ -9,7 +9,7 @@ import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
 import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { loadUserState } from '@/lib/cloud/userState';
+import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
 import { WorkoutsView } from '@/components/WorkoutsView';
 
@@ -95,7 +95,7 @@ function clearLocalTrainingCache() {
 }
 
 const Index = () => {
-  const { isLoading: authLoading, supabaseJwt, userId, loginSeq } = useAuth();
+  const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
   const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
   // Load from localStorage synchronously for instant first paint (no loading screen).
   const [profile, setProfile] = useState<UserProfile | null>(() => {
@@ -252,6 +252,17 @@ const Index = () => {
     setSavedPlans([newPlan]);
     setActivePlanId(newPlan.id);
     setActiveTab('workouts');
+
+    // Upload initial user data to cloud on first sign-up
+    if (supabaseJwt) {
+      const blob: UserStateBlob = {
+        profile: userProfile,
+        savedPlans: [newPlan],
+        activePlanId: newPlan.id,
+        generatedWorkouts: null,
+      };
+      saveUserState(phone || '', blob).catch((e) => console.error('[sync] initial upload failed:', e));
+    }
   };
 
   const handleCreatePlan = (config: TrainingPlanConfig) => {

@@ -183,8 +183,25 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
             variant="hero"
             size="lg"
             className="h-12 w-full font-heading"
-            onClick={() => {
+            onClick={async () => {
               setOptionsOpen(false);
+              // Upload data to cloud before logout so it's available on next login
+              if (supabaseJwt) {
+                try {
+                  const savedPlansRaw = localStorage.getItem('hyrox-plans');
+                  const generatedRaw = localStorage.getItem('generated_workouts');
+                  const activePlan = localStorage.getItem('hyrox-active-plan');
+                  const blob: UserStateBlob = {
+                    profile,
+                    savedPlans: savedPlansRaw ? JSON.parse(savedPlansRaw) : [],
+                    activePlanId: activePlan,
+                    generatedWorkouts: generatedRaw ? JSON.parse(generatedRaw) : null,
+                  };
+                  await saveUserState(phone || '', blob);
+                } catch (e) {
+                  console.error('[sync] pre-logout upload failed:', e);
+                }
+              }
               onResetOnboarding?.(); // clear local React + localStorage state
               logout();              // sign out of Supabase
             }}

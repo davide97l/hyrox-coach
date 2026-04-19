@@ -35,9 +35,9 @@ PODS:
     - PurchasesHybridCommonUI (= 17.25.0)
   - RevenueCatUI (5.51.1):
     - RevenueCat (= 5.51.1)
-  - SDWebImage (5.21.5):
-    - SDWebImage/Core (= 5.21.5)
-  - SDWebImage/Core (5.21.5)
+  - SDWebImage (5.21.7):
+    - SDWebImage/Core (= 5.21.7)
+  - SDWebImage/Core (5.21.7)
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
@@ -106,7 +106,7 @@ SPEC CHECKSUMS:
   RevenuecatPurchasesCapacitor: dabd704d01e9c703745936082140408c75219198
   RevenuecatPurchasesCapacitorUi: 639ea2a17279349d235f2e92e93a7e64ec9d438c
   RevenueCatUI: c6acb3648fa58ccb4f0f178556ed0278b796234f
-  SDWebImage: e9c98383c7572d713c1a0d7dd2783b10599b9838
+  SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
 
 PODFILE CHECKSUM: e97bf9287c12c7665a4270fb468ddba8e3299b21
 

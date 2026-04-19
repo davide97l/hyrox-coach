@@ -1,5 +1,5 @@
 set -e
 mkdir -p ./src
-rsync -a --delete --quiet ../resources/ ./src/resources/
-rsync -a --delete --quiet ../screens/ ./src/screens/
+rsync -a --delete ../resources/ ./src/resources/
+rsync -a --delete ../screens/ ./src/screens/
 cp ../landing.html ./src/index.html

@@ -18,6 +18,7 @@ import { PAYWALL_RESULT } from '@revenuecat/purchases-capacitor-ui';
 import { REVENUECAT_ENTITLEMENT_PRO } from '@/config/appConfig';
 import { isAdminAccount } from '@/config/adminAccounts';
 import { useAuth } from '@/contexts/AuthContext';
+import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 
 type RevenueCatContextValue = {
   supported: boolean;
@@ -50,21 +51,74 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = async () => {
-    if (!supported) return;
+    if (!supported) {
+      captureRevenueCatInteraction('RevenueCat refresh skipped: unsupported platform', {
+        stage: 'refresh',
+        supported,
+      });
+      return;
+    }
+
+    captureRevenueCatInteraction('RevenueCat refresh started', {
+      stage: 'refresh',
+      supported,
+      configured,
+      loading,
+      hasOfferings: Boolean(offerings),
+      hasCustomerInfo: Boolean(customerInfo),
+      initError,
+    });
+
     setLoading(true);
     try {
       const [info, offs] = await Promise.all([getCustomerInfoSafe(), getOfferingsSafe()]);
       setCustomerInfo(info);
       setOfferings(offs);
+      captureRevenueCatInteraction('RevenueCat refresh succeeded', {
+        stage: 'refresh',
+        supported,
+        configured,
+        loading: false,
+        hasOfferings: Boolean(offs),
+        hasCustomerInfo: Boolean(info),
+        initError,
+      });
+    } catch (e: unknown) {
+      captureRevenueCatIssue('RevenueCat refresh failed', e, {
+        stage: 'refresh',
+        supported,
+        configured,
+        loading: true,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(customerInfo),
+        initError,
+      });
+      throw e;
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (!supported) return;
+    if (!supported) {
+      captureRevenueCatInteraction('RevenueCat init skipped: unsupported platform', {
+        stage: 'init',
+        supported,
+      });
+      return;
+    }
     if (initializedRef.current) return;
     initializedRef.current = true;
+
+    captureRevenueCatInteraction('RevenueCat init started', {
+      stage: 'init',
+      supported,
+      configured: false,
+      loading,
+      hasOfferings: Boolean(offerings),
+      hasCustomerInfo: Boolean(customerInfo),
+      initError,
+    });
 
     let removeListener: (() => Promise<void>) | null = null;
 
@@ -74,15 +128,56 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         setInitError(null);
         await configureRevenueCat();
         setConfigured(true);
+        captureRevenueCatInteraction('RevenueCat configured', {
+          stage: 'init',
+          supported,
+          configured: true,
+          loading: true,
+          hasOfferings: Boolean(offerings),
+          hasCustomerInfo: Boolean(customerInfo),
+        });
 
         removeListener = await addCustomerInfoListener((info) => {
           setCustomerInfo(info);
+          captureRevenueCatInteraction('RevenueCat customer info listener updated', {
+            stage: 'customer_info_listener',
+            supported,
+            configured: true,
+            loading: false,
+            hasOfferings: Boolean(offerings),
+            hasCustomerInfo: Boolean(info),
+            initError,
+          });
+        });
+        captureRevenueCatInteraction('RevenueCat customer info listener registered', {
+          stage: 'customer_info_listener',
+          supported,
+          configured: true,
+          loading: true,
+          hasOfferings: Boolean(offerings),
+          hasCustomerInfo: Boolean(customerInfo),
         });
 
         await refresh();
+        captureRevenueCatInteraction('RevenueCat init completed', {
+          stage: 'init',
+          supported,
+          configured: true,
+          loading: false,
+          hasOfferings: Boolean(offerings),
+          hasCustomerInfo: Boolean(customerInfo),
+        });
       } catch (e: unknown) {
         setConfigured(false);
         setInitError(getErrorMessage(e, 'Failed to initialize purchases'));
+        captureRevenueCatIssue('RevenueCat init failed', e, {
+          stage: 'init',
+          supported,
+          configured: false,
+          loading: true,
+          hasOfferings: Boolean(offerings),
+          hasCustomerInfo: Boolean(customerInfo),
+        });
         // Keep this visible in native logs for debugging.
         console.error('[RevenueCat] init failed', e);
       } finally {
@@ -92,6 +187,15 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
     return () => {
       if (removeListener) {
+        captureRevenueCatInteraction('RevenueCat customer info listener removed', {
+          stage: 'customer_info_listener',
+          supported,
+          configured,
+          loading,
+          hasOfferings: Boolean(offerings),
+          hasCustomerInfo: Boolean(customerInfo),
+          initError,
+        });
         removeListener();
       }
     };
@@ -99,53 +203,121 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   }, [supported]);
 
   const presentPaywall = async () => {
-    const result = await presentPaywallSafe({ offerings });
-    const resultCustomerInfo = (result as { customerInfo?: CustomerInfo | null } | null)?.customerInfo ?? null;
-    const purchasedOrRestored = isPaywallSuccess(result);
+    try {
+      captureRevenueCatInteraction('RevenueCat paywall presentation started', {
+        stage: 'paywall',
+        supported,
+        configured,
+        loading,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(customerInfo),
+        initError,
+      });
 
-    if (resultCustomerInfo) {
-      setCustomerInfo(resultCustomerInfo);
-    }
+      const result = await presentPaywallSafe({ offerings });
+      const resultCustomerInfo = (result as { customerInfo?: CustomerInfo | null } | null)?.customerInfo ?? null;
+      const purchasedOrRestored = isPaywallSuccess(result);
 
-    if (result?.result === PAYWALL_RESULT.RESTORED && !resultCustomerInfo) {
-      const restoredInfo = await restorePurchasesSafe();
-      if (restoredInfo) {
-        setCustomerInfo(restoredInfo);
+      if (resultCustomerInfo) {
+        setCustomerInfo(resultCustomerInfo);
       }
-    }
 
-    // Always refresh after paywall closes to ensure UI is in sync
-    await refresh();
-    return { purchasedOrRestored };
+      if (result?.result === PAYWALL_RESULT.RESTORED && !resultCustomerInfo) {
+        const restoredInfo = await restorePurchasesSafe();
+        if (restoredInfo) {
+          setCustomerInfo(restoredInfo);
+        }
+      }
+
+      // Always refresh after paywall closes to ensure UI is in sync
+      await refresh();
+      captureRevenueCatInteraction('RevenueCat paywall presentation completed', {
+        stage: 'paywall',
+        supported,
+        configured,
+        loading: false,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(resultCustomerInfo ?? customerInfo),
+        initError,
+        paywallResult: result?.result ?? null,
+      });
+      return { purchasedOrRestored };
+    } catch (e: unknown) {
+      captureRevenueCatIssue('RevenueCat paywall failed', e, {
+        stage: 'paywall',
+        supported,
+        configured,
+        loading,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(customerInfo),
+        initError,
+      });
+      throw e;
+    }
   };
 
   const presentPaywallIfNeeded = async () => {
-    const result = await presentPaywallIfNeededSafe({
-      requiredEntitlementIdentifier: REVENUECAT_ENTITLEMENT_PRO,
-      offerings,
-    });
+    try {
+      captureRevenueCatInteraction('RevenueCat conditional paywall started', {
+        stage: 'paywall_if_needed',
+        supported,
+        configured,
+        loading,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(customerInfo),
+        initError,
+      });
 
-    const resultCustomerInfo = (result as { customerInfo?: CustomerInfo | null } | null)?.customerInfo ?? null;
-    const purchasedOrRestored = isPaywallSuccess(result);
-    const wasPresented = Boolean(result);
+      const result = await presentPaywallIfNeededSafe({
+        requiredEntitlementIdentifier: REVENUECAT_ENTITLEMENT_PRO,
+        offerings,
+      });
 
-    if (resultCustomerInfo) {
-      setCustomerInfo(resultCustomerInfo);
-    }
+      const resultCustomerInfo = (result as { customerInfo?: CustomerInfo | null } | null)?.customerInfo ?? null;
+      const purchasedOrRestored = isPaywallSuccess(result);
+      const wasPresented = Boolean(result);
 
-    if (result?.result === PAYWALL_RESULT.RESTORED && !resultCustomerInfo) {
-      const restoredInfo = await restorePurchasesSafe();
-      if (restoredInfo) {
-        setCustomerInfo(restoredInfo);
+      if (resultCustomerInfo) {
+        setCustomerInfo(resultCustomerInfo);
       }
-    }
 
-    // Always refresh after paywall interaction to ensure UI is in sync
-    if (wasPresented) {
-      await refresh();
-    }
+      if (result?.result === PAYWALL_RESULT.RESTORED && !resultCustomerInfo) {
+        const restoredInfo = await restorePurchasesSafe();
+        if (restoredInfo) {
+          setCustomerInfo(restoredInfo);
+        }
+      }
 
-    return { purchasedOrRestored, wasPresented };
+      // Always refresh after paywall interaction to ensure UI is in sync
+      if (wasPresented) {
+        await refresh();
+      }
+
+      captureRevenueCatInteraction('RevenueCat conditional paywall completed', {
+        stage: 'paywall_if_needed',
+        supported,
+        configured,
+        loading: false,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(resultCustomerInfo ?? customerInfo),
+        initError,
+        paywallResult: result?.result ?? null,
+        wasPresented,
+      });
+
+      return { purchasedOrRestored, wasPresented };
+    } catch (e: unknown) {
+      captureRevenueCatIssue('RevenueCat conditional paywall failed', e, {
+        stage: 'paywall_if_needed',
+        supported,
+        configured,
+        loading,
+        hasOfferings: Boolean(offerings),
+        hasCustomerInfo: Boolean(customerInfo),
+        initError,
+      });
+      throw e;
+    }
   };
 
   const value: RevenueCatContextValue = {

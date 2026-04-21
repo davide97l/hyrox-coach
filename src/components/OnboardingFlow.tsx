@@ -6,6 +6,7 @@ import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { UserProfile, TrainingPlanConfig } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 import { Flame, ChevronLeft } from 'lucide-react';
 
 export type OnboardingStep = 'profile' | 'plan' | 'paywall';
@@ -24,10 +25,27 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const presentingPaywallRef = useRef(false);
   const paywallInitTimeoutRef = useRef<number | null>(null);
 
+  function handlePaywallDone() {
+    if (profile && planConfig) {
+      onComplete(profile, planConfig);
+    } else {
+      // Fallback to plan step if data is missing
+      setCurrentStep('plan');
+    }
+  }
+
   // Handle paywall presentation when reaching paywall step
   useEffect(() => {
     if (currentStep !== 'paywall') return;
     if (presentingPaywallRef.current) return;
+
+    captureRevenueCatInteraction('Onboarding entered paywall step', {
+      stage: 'paywall',
+      supported: rc.supported,
+      configured: rc.configured,
+      loading: rc.loading,
+      initError: rc.initError,
+    });
 
     if (paywallInitTimeoutRef.current !== null) {
       window.clearTimeout(paywallInitTimeoutRef.current);
@@ -36,12 +54,23 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
 
     if (!rc.supported) {
       // Web preview: skip paywall and complete
+      captureRevenueCatInteraction('Onboarding skipped paywall: unsupported platform', {
+        stage: 'paywall',
+        supported: rc.supported,
+      });
       handlePaywallDone();
       return;
     }
 
     if (rc.initError) {
       console.error('[RevenueCat] Skipping onboarding paywall after init error:', rc.initError);
+      captureRevenueCatIssue('Onboarding skipped paywall after RevenueCat init error', rc.initError, {
+        stage: 'onboarding_init_error',
+        supported: rc.supported,
+        configured: rc.configured,
+        loading: rc.loading,
+        initError: rc.initError,
+      });
       handlePaywallDone();
       return;
     }
@@ -50,6 +79,13 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
     paywallInitTimeoutRef.current = window.setTimeout(() => {
       if (presentingPaywallRef.current) return;
       console.error('[RevenueCat] Onboarding paywall init timed out; continuing without paywall');
+      captureRevenueCatIssue('Onboarding paywall init timed out', 'RevenueCat did not become ready within 5 seconds', {
+        stage: 'onboarding_timeout',
+        supported: rc.supported,
+        configured: rc.configured,
+        loading: rc.loading,
+        initError: rc.initError,
+      });
       handlePaywallDone();
     }, 5000);
 
@@ -65,7 +101,21 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
     presentingPaywallRef.current = true;
     (async () => {
       try {
+        captureRevenueCatInteraction('Onboarding requested RevenueCat paywall', {
+          stage: 'paywall',
+          supported: rc.supported,
+          configured: rc.configured,
+          loading: rc.loading,
+          initError: rc.initError,
+        });
         await rc.presentPaywall();
+        captureRevenueCatInteraction('Onboarding RevenueCat paywall finished', {
+          stage: 'paywall',
+          supported: rc.supported,
+          configured: rc.configured,
+          loading: rc.loading,
+          initError: rc.initError,
+        });
       } catch (e) {
         console.error('[RevenueCat] Failed to present paywall during onboarding', e);
       } finally {
@@ -85,15 +135,6 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       }
     };
   }, [currentStep, handlePaywallDone, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall]);
-
-  const handlePaywallDone = () => {
-    if (profile && planConfig) {
-      onComplete(profile, planConfig);
-    } else {
-      // Fallback to plan step if data is missing
-      setCurrentStep('plan');
-    }
-  };
 
   const handleProfileSubmit = (userProfile: UserProfile) => {
     setProfile(userProfile);

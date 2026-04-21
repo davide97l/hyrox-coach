@@ -50,8 +50,8 @@ Two-step form:
 
 Key UX details:
 - Email login can be hidden entirely via `VITE_DISABLE_EMAIL_LOGIN=true`.
-- Country selector only shows supported countries (`SUPPORTED_COUNTRIES = ['CN']` by default).
-- Phone is always formatted as E.164 (`+86XXXXXXXXXX`) before being sent to Supabase.
+- Country selector uses the shared SMS login country list from `src/lib/phone/countries.ts`.
+- Phone is always formatted as E.164 (`+<country-code><number>`) before being sent to Supabase.
 - OTP input auto-focuses when the step changes.
 - Enter key submits the phone/email form.
 
@@ -75,7 +75,7 @@ Session is bootstrapped from Supabase's persisted storage on app launch (`getSes
 A Supabase **Auth Hook** (Send SMS). Supabase calls this function whenever an OTP needs to be delivered.
 
 - **`index.ts`**: Receives the hook payload `{ phone, otp }`, calls `sendOtpByAliyun`.
-- **`_shared/aliyunSms.ts`**: Signs the Aliyun DY SMS API request with HMAC-SHA1 (no SDK — pure `fetch`). Strips the `+86` prefix for CN numbers.
+- **`_shared/aliyunSms.ts`**: Signs the Aliyun DY SMS API request with HMAC-SHA1 (no SDK — pure `fetch`). Converts E.164 input into the digits-only format Aliyun expects for both CN and international numbers.
 - **`_shared/verifyHook.ts`**: Verifies the Standard Webhooks HMAC-SHA256 signature from Supabase to ensure the hook is genuine.
 
 Required secrets (set in Supabase Dashboard → Edge Functions → Secrets):
@@ -157,6 +157,6 @@ See `src/config/adminAccounts.ts`.
 
 ## Adding a New Supported Country
 
-1. In `AuthView.tsx`, add the ISO2 code to `SUPPORTED_COUNTRIES`.
-2. Ensure the country exists in `src/lib/phone/countries.ts`.
-3. In `send-sms-hook/_shared/aliyunSms.ts`, update the dial-code stripping logic if the country requires it (currently only `+86` is stripped).
+1. Add the country metadata to `src/lib/phone/countries.ts`.
+2. If the country should be available for SMS login, include its ISO2 in `SMS_LOGIN_COUNTRY_ISO2`.
+3. Confirm your Aliyun SMS account, sign, and template are enabled for that destination.

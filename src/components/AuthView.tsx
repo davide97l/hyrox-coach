@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -12,10 +13,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  getDefaultPhoneCountryIso2,
   getPhoneCountryByIso2,
   normalizeNationalNumber,
   PHONE_COUNTRIES,
+  SMS_LOGIN_COUNTRY_ISO2,
   validateNationalNumber,
 } from '@/lib/phone/countries';
 import { HIDE_EMAIL_LOGIN } from '@/config/appConfig';
@@ -25,6 +26,10 @@ import { isOnline } from '@/lib/network';
 type AuthStep = 'phone' | 'email' | 'otp';
 type LoginMode = 'phone' | 'email';
 type AuthErrorStage = 'send' | 'verify' | 'exchange' | 'unknown';
+
+type AuthViewProps = {
+  onBack?: () => void;
+};
 
 const stripErrorCode = (message: string): string => {
   return message.replace(/\[\d+\]\s*/g, '').replace(/^error:\s*/i, '').trim();
@@ -37,8 +42,9 @@ const formatCountdown = (s: number): string => {
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 };
 
-/** Countries available for phone login (extend this list as needed) */
-const SUPPORTED_COUNTRIES = ['CN'];
+const LOGIN_PHONE_COUNTRIES = PHONE_COUNTRIES
+  .filter((country) => SMS_LOGIN_COUNTRY_ISO2.includes(country.iso2))
+  .sort((left, right) => left.nameEn.localeCompare(right.nameEn));
 
 const resolveAuthErrorMessage = (
   error: unknown,
@@ -106,7 +112,7 @@ const resolveAuthErrorMessage = (
   return t('auth.error.generic');
 };
 
-export function AuthView() {
+export function AuthView({ onBack }: AuthViewProps) {
   const { toast } = useToast();
   const { sendPhoneOTP, sendEmailOTP, verifyPhoneOTP, verifyEmailOTP, isLoading } = useAuth();
   const { language, t } = useLanguage();
@@ -157,7 +163,7 @@ export function AuthView() {
   }, [otp, step]);
 
   const selectedCountry = useMemo(() => {
-    return getPhoneCountryByIso2(countryIso2) ?? PHONE_COUNTRIES[0];
+    return getPhoneCountryByIso2(countryIso2) ?? LOGIN_PHONE_COUNTRIES[0];
   }, [countryIso2]);
 
   const nationalDigits = useMemo(() => normalizeNationalNumber(phone), [phone]);
@@ -327,6 +333,18 @@ export function AuthView() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full" />
       </div>
 
+      {onBack ? (
+        <div className="absolute left-4 z-20" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+          <Button type="button" variant="outline" className="h-9 px-3" onClick={onBack}>
+            {t('common.back')}
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="absolute right-4 z-20" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+        <LanguageToggle compact />
+      </div>
+
       <main className="relative z-10 container mx-auto px-4 py-6 max-w-md h-full flex items-center justify-center">
         <div className="gradient-card rounded-2xl border border-border/50 p-6 shadow-card w-full space-y-6 max-h-[calc(100dvh-6rem)] overflow-auto">
           {step === 'phone' || step === 'email' ? (
@@ -376,13 +394,13 @@ export function AuthView() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex gap-2">
-                      {/* Country selector — only supported countries shown */}
+                      {/* Country selector for SMS-enabled countries */}
                       <Select value={countryIso2} onValueChange={setCountryIso2}>
                         <SelectTrigger className="w-auto shrink-0 px-3 gap-1">
                           <span className="text-sm font-semibold">{selectedCountry?.dialCode}</span>
                         </SelectTrigger>
                         <SelectContent>
-                          {PHONE_COUNTRIES.filter(c => SUPPORTED_COUNTRIES.includes(c.iso2)).map((c) => (
+                          {LOGIN_PHONE_COUNTRIES.map((c) => (
                             <SelectItem key={c.iso2} value={c.iso2}>
                               {countryLabel(c.iso2, language)}
                             </SelectItem>
@@ -400,7 +418,6 @@ export function AuthView() {
                           setPhoneSendError(null);
                         }}
                         onKeyDown={(e) => { if (e.key === 'Enter' && canSubmitPhone) onSendPhoneOTP(); }}
-                        placeholder={t('auth.phonePlaceholder')}
                       />
                     </div>
                     {validationErrorText ? <div className="text-sm text-destructive">{validationErrorText}</div> : null}

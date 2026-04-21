@@ -30,12 +30,12 @@ async function hmacSha1Base64(key: string, data: string): Promise<string> {
 }
 
 /**
- * Strip +86 / 86 prefix — Aliyun expects bare 11-digit numbers for CN.
+ * Aliyun SendSms accepts digits-only numbers.
+ * Domestic CN numbers may be sent with or without the 86 prefix, while
+ * international/HK/TW numbers should be sent as country-code + national number.
  */
-function normalizeAliyunCnPhone(phone: string): string {
-  if (phone.startsWith('+86')) return phone.slice(3);
-  if (phone.startsWith('86') && phone.length === 13) return phone.slice(2);
-  return phone;
+function normalizeAliyunPhone(phone: string): string {
+  return phone.replace(/^00/, '').replace(/\D+/g, '');
 }
 
 export async function sendOtpByAliyun(input: {
@@ -55,7 +55,7 @@ export async function sendOtpByAliyun(input: {
     Action: 'SendSms',
     AccessKeyId: accessKeyId,
     Format: 'JSON',
-    PhoneNumbers: normalizeAliyunCnPhone(input.phone),
+    PhoneNumbers: normalizeAliyunPhone(input.phone),
     RegionId: 'cn-hangzhou',
     SignName: signName,
     SignatureMethod: 'HMAC-SHA1',

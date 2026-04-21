@@ -388,7 +388,7 @@ const Index = () => {
 
     return (
       <Suspense fallback={<LoadingPage />}>
-        <AuthView />
+        <AuthView onBack={() => setLoggedOutScreen('hero')} />
       </Suspense>
     );
   }

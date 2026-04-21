@@ -22,11 +22,17 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [planConfig, setPlanConfig] = useState<TrainingPlanConfig | null>(null);
   const presentingPaywallRef = useRef(false);
+  const paywallInitTimeoutRef = useRef<number | null>(null);
 
   // Handle paywall presentation when reaching paywall step
   useEffect(() => {
     if (currentStep !== 'paywall') return;
     if (presentingPaywallRef.current) return;
+
+    if (paywallInitTimeoutRef.current !== null) {
+      window.clearTimeout(paywallInitTimeoutRef.current);
+      paywallInitTimeoutRef.current = null;
+    }
 
     if (!rc.supported) {
       // Web preview: skip paywall and complete
@@ -34,7 +40,27 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       return;
     }
 
-    if (!rc.configured || rc.loading) return;
+    if (rc.initError) {
+      console.error('[RevenueCat] Skipping onboarding paywall after init error:', rc.initError);
+      handlePaywallDone();
+      return;
+    }
+
+    // First sign-up should never be blocked by purchases initialization.
+    paywallInitTimeoutRef.current = window.setTimeout(() => {
+      if (presentingPaywallRef.current) return;
+      console.error('[RevenueCat] Onboarding paywall init timed out; continuing without paywall');
+      handlePaywallDone();
+    }, 5000);
+
+    if (!rc.configured || rc.loading) {
+      return () => {
+        if (paywallInitTimeoutRef.current !== null) {
+          window.clearTimeout(paywallInitTimeoutRef.current);
+          paywallInitTimeoutRef.current = null;
+        }
+      };
+    }
 
     presentingPaywallRef.current = true;
     (async () => {
@@ -43,11 +69,22 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       } catch (e) {
         console.error('[RevenueCat] Failed to present paywall during onboarding', e);
       } finally {
+        if (paywallInitTimeoutRef.current !== null) {
+          window.clearTimeout(paywallInitTimeoutRef.current);
+          paywallInitTimeoutRef.current = null;
+        }
         handlePaywallDone();
         presentingPaywallRef.current = false;
       }
     })();
-  }, [currentStep, rc.supported, rc.configured, rc.loading, rc.presentPaywall]);
+
+    return () => {
+      if (paywallInitTimeoutRef.current !== null) {
+        window.clearTimeout(paywallInitTimeoutRef.current);
+        paywallInitTimeoutRef.current = null;
+      }
+    };
+  }, [currentStep, handlePaywallDone, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall]);
 
   const handlePaywallDone = () => {
     if (profile && planConfig) {

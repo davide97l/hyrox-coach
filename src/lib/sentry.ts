@@ -1,4 +1,5 @@
-import * as Sentry from '@sentry/react';
+import * as Sentry from '@sentry/capacitor';
+import * as SentryReact from '@sentry/react';
 
 type RevenueCatStage =
   | 'init'
@@ -27,19 +28,34 @@ function sentryDsn(): string | undefined {
   return (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim() || undefined;
 }
 
+function replaySessionSampleRate(): number {
+  return import.meta.env.DEV ? 1.0 : 0.1;
+}
+
 export function initSentry() {
   if (sentryInitialized) return;
 
   const dsn = sentryDsn();
   if (!dsn) return;
 
-  Sentry.init({
-    dsn,
-    environment: import.meta.env.MODE,
-    enabled: true,
-    attachStacktrace: true,
-    sendDefaultPii: false,
-  });
+  Sentry.init(
+    {
+      dsn,
+      environment: import.meta.env.MODE,
+      enabled: true,
+      attachStacktrace: true,
+      sendDefaultPii: false,
+      integrations: [
+        Sentry.replayIntegration({
+          maskAllText: true,
+          blockAllMedia: true,
+        }),
+      ],
+      replaysSessionSampleRate: replaySessionSampleRate(),
+      replaysOnErrorSampleRate: 1.0,
+    },
+    SentryReact.init,
+  );
 
   sentryInitialized = true;
 }

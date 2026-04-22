@@ -38,6 +38,12 @@ PODS:
   - SDWebImage (5.21.7):
     - SDWebImage/Core (= 5.21.7)
   - SDWebImage/Core (5.21.7)
+  - Sentry (9.8.0):
+    - Sentry/Core (= 9.8.0)
+  - Sentry/Core (9.8.0)
+  - SentryCapacitor (3.2.1):
+    - Capacitor
+    - Sentry (= 9.8.0)
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
@@ -52,6 +58,7 @@ DEPENDENCIES:
   - "CapacitorShare (from `../../node_modules/@capacitor/share`)"
   - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
   - "RevenuecatPurchasesCapacitorUi (from `../../node_modules/@revenuecat/purchases-capacitor-ui`)"
+  - "SentryCapacitor (from `../../node_modules/@sentry/capacitor`)"
 
 SPEC REPOS:
   trunk:
@@ -61,6 +68,7 @@ SPEC REPOS:
     - RevenueCat
     - RevenueCatUI
     - SDWebImage
+    - Sentry
 
 EXTERNAL SOURCES:
   Capacitor:
@@ -87,6 +95,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@revenuecat/purchases-capacitor"
   RevenuecatPurchasesCapacitorUi:
     :path: "../../node_modules/@revenuecat/purchases-capacitor-ui"
+  SentryCapacitor:
+    :path: "../../node_modules/@sentry/capacitor"
 
 SPEC CHECKSUMS:
   Capacitor: 341ff7cf652ec695d1a8ebf604db448ac7b6d635
@@ -107,7 +117,9 @@ SPEC CHECKSUMS:
   RevenuecatPurchasesCapacitorUi: 639ea2a17279349d235f2e92e93a7e64ec9d438c
   RevenueCatUI: c6acb3648fa58ccb4f0f178556ed0278b796234f
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
+  Sentry: 88746bf877eff714bc45315a39ad1d1efea2cdda
+  SentryCapacitor: 179536d84866b2ffde1ecd8ed1ded541caf3e950
 
-PODFILE CHECKSUM: e97bf9287c12c7665a4270fb468ddba8e3299b21
+PODFILE CHECKSUM: 9051df996f4aa00ab83d74775a1c1079b05dc4bc
 
 COCOAPODS: 1.16.2

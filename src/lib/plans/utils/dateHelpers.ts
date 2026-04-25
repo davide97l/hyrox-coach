@@ -4,7 +4,7 @@
  * Utilities for calculating dates in training plans.
  */
 
-import { addDays, startOfDay } from 'date-fns';
+import { addDays, differenceInCalendarDays, startOfDay } from 'date-fns';
 
 /**
  * Day names indexed by day of week (0 = Sunday)
@@ -52,6 +52,25 @@ export function calculateRaceDate(
   }
   
   return defaultRaceSaturday;
+}
+
+/**
+ * Calculate how many plan weeks are needed to reach a selected race weekend.
+ * Mirrors the generator's calendar model where week 1 runs from today to Sunday
+ * and later weeks run Monday-Sunday.
+ */
+export function getWeeksUntilRace(startDate: Date, targetRaceDate: Date): number {
+  const normalizedStartDate = startOfDay(startDate);
+  const normalizedRaceDate = startOfDay(targetRaceDate);
+  const daysInWeek1 = getDaysInWeek1(normalizedStartDate);
+  const endOfWeek1 = addDays(normalizedStartDate, daysInWeek1 - 1);
+
+  if (normalizedRaceDate <= endOfWeek1) {
+    return 1;
+  }
+
+  const remainingDays = differenceInCalendarDays(normalizedRaceDate, endOfWeek1);
+  return 1 + Math.ceil(remainingDays / 7);
 }
 
 /**

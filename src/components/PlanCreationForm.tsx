@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { format, addWeeks, addMonths, differenceInDays, startOfDay, getDay } from 'date-fns';
+import { format, addWeeks, addMonths, startOfDay, getDay } from 'date-fns';
 import { enUS, zhCN } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { TrainingPlanConfig, WeeklyAvailability, HyroxCategory } from '@/types';
 import { Trophy, Calendar as CalendarIcon, Dumbbell, MapPin, Repeat2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getWeeksUntilRace } from '@/lib/plans/utils/dateHelpers';
 import { cn } from '@/lib/utils';
 
 interface PlanCreationFormProps {
@@ -42,8 +43,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       finalRaceDate = undefined;
     } else if (inputMode === 'date' && raceDate) {
       finalRaceDate = raceDate;
-      const diffDays = differenceInDays(startOfDay(raceDate), startOfDay(new Date()));
-      finalWeeks = Math.ceil(diffDays / 7);
+      finalWeeks = getWeeksUntilRace(new Date(), raceDate);
     }
     
     if (!finalWeeks || finalWeeks < 3 || finalWeeks > 16) {
@@ -66,8 +66,7 @@ export function PlanCreationForm({ onSubmit, onCancel }: PlanCreationFormProps) 
       return !isNaN(weeks) && weeks >= 3 && weeks <= 16;
     } else {
       if (!raceDate) return false;
-      const diffDays = differenceInDays(startOfDay(raceDate), startOfDay(new Date()));
-      const weeks = Math.ceil(diffDays / 7);
+      const weeks = getWeeksUntilRace(new Date(), raceDate);
       return weeks >= 3 && weeks <= 16;
     }
   };

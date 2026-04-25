@@ -12,6 +12,7 @@ type RevenueCatStage =
 
 type RevenueCatIssueContext = {
   stage: RevenueCatStage;
+  userId?: string | null;
   supported?: boolean;
   configured?: boolean;
   loading?: boolean;
@@ -71,6 +72,10 @@ export function captureRevenueCatIssue(
     scope.setLevel('error');
     scope.setTag('integration', 'revenuecat');
     scope.setTag('revenuecat.stage', context.stage);
+    if (context.userId) {
+      scope.setUser({ id: context.userId });
+      scope.setTag('revenuecat.user_id', context.userId);
+    }
     scope.setContext('revenuecat', {
       ...context,
     });
@@ -87,7 +92,8 @@ export function captureRevenueCatIssue(
       scope.setExtra('error', error);
     }
 
-    Sentry.captureMessage(message);
+    scope.setFingerprint(['revenuecat', context.stage, typeof error]);
+    Sentry.captureException(error);
   });
 }
 
@@ -108,6 +114,10 @@ export function captureRevenueCatInteraction(
     scope.setLevel('info');
     scope.setTag('integration', 'revenuecat');
     scope.setTag('revenuecat.stage', context.stage);
+    if (context.userId) {
+      scope.setUser({ id: context.userId });
+      scope.setTag('revenuecat.user_id', context.userId);
+    }
     scope.setContext('revenuecat', {
       ...context,
     });

@@ -36,7 +36,7 @@ type RevenueCatContextValue = {
 const RevenueCatContext = createContext<RevenueCatContextValue | null>(null);
 
 export function RevenueCatProvider({ children }: { children: ReactNode }) {
-  const { email, phone } = useAuth();
+  const { userId, email, phone } = useAuth();
   const supported = isRevenueCatSupported();
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -54,6 +54,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     if (!supported) {
       captureRevenueCatInteraction('RevenueCat refresh skipped: unsupported platform', {
         stage: 'refresh',
+        userId,
         supported,
       });
       return;
@@ -61,6 +62,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
     captureRevenueCatInteraction('RevenueCat refresh started', {
       stage: 'refresh',
+      userId,
       supported,
       configured,
       loading,
@@ -76,6 +78,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
       setOfferings(offs);
       captureRevenueCatInteraction('RevenueCat refresh succeeded', {
         stage: 'refresh',
+        userId,
         supported,
         configured,
         loading: false,
@@ -86,6 +89,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     } catch (e: unknown) {
       captureRevenueCatIssue('RevenueCat refresh failed', e, {
         stage: 'refresh',
+        userId,
         supported,
         configured,
         loading: true,
@@ -103,6 +107,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     if (!supported) {
       captureRevenueCatInteraction('RevenueCat init skipped: unsupported platform', {
         stage: 'init',
+        userId,
         supported,
       });
       return;
@@ -112,6 +117,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
     captureRevenueCatInteraction('RevenueCat init started', {
       stage: 'init',
+      userId,
       supported,
       configured: false,
       loading,
@@ -130,6 +136,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         setConfigured(true);
         captureRevenueCatInteraction('RevenueCat configured', {
           stage: 'init',
+          userId,
           supported,
           configured: true,
           loading: true,
@@ -141,6 +148,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
           setCustomerInfo(info);
           captureRevenueCatInteraction('RevenueCat customer info listener updated', {
             stage: 'customer_info_listener',
+            userId,
             supported,
             configured: true,
             loading: false,
@@ -151,6 +159,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         });
         captureRevenueCatInteraction('RevenueCat customer info listener registered', {
           stage: 'customer_info_listener',
+          userId,
           supported,
           configured: true,
           loading: true,
@@ -161,6 +170,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         await refresh();
         captureRevenueCatInteraction('RevenueCat init completed', {
           stage: 'init',
+          userId,
           supported,
           configured: true,
           loading: false,
@@ -172,6 +182,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         setInitError(getErrorMessage(e, 'Failed to initialize purchases'));
         captureRevenueCatIssue('RevenueCat init failed', e, {
           stage: 'init',
+          userId,
           supported,
           configured: false,
           loading: true,
@@ -189,6 +200,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
       if (removeListener) {
         captureRevenueCatInteraction('RevenueCat customer info listener removed', {
           stage: 'customer_info_listener',
+          userId,
           supported,
           configured,
           loading,
@@ -200,12 +212,13 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supported]);
+  }, [supported, userId]);
 
   const presentPaywall = async () => {
     try {
       captureRevenueCatInteraction('RevenueCat paywall presentation started', {
         stage: 'paywall',
+        userId,
         supported,
         configured,
         loading,
@@ -233,6 +246,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
       await refresh();
       captureRevenueCatInteraction('RevenueCat paywall presentation completed', {
         stage: 'paywall',
+        userId,
         supported,
         configured,
         loading: false,
@@ -245,6 +259,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     } catch (e: unknown) {
       captureRevenueCatIssue('RevenueCat paywall failed', e, {
         stage: 'paywall',
+        userId,
         supported,
         configured,
         loading,
@@ -260,6 +275,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     try {
       captureRevenueCatInteraction('RevenueCat conditional paywall started', {
         stage: 'paywall_if_needed',
+        userId,
         supported,
         configured,
         loading,
@@ -295,6 +311,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
       captureRevenueCatInteraction('RevenueCat conditional paywall completed', {
         stage: 'paywall_if_needed',
+        userId,
         supported,
         configured,
         loading: false,
@@ -309,6 +326,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     } catch (e: unknown) {
       captureRevenueCatIssue('RevenueCat conditional paywall failed', e, {
         stage: 'paywall_if_needed',
+        userId,
         supported,
         configured,
         loading,

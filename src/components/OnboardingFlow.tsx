@@ -6,6 +6,7 @@ import { PlanCreationForm } from '@/components/PlanCreationForm';
 import { UserProfile, TrainingPlanConfig } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 import { Flame, ChevronLeft } from 'lucide-react';
 
@@ -18,6 +19,7 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const { t } = useLanguage();
+  const { userId } = useAuth();
   const rc = useRevenueCat();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -66,6 +68,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       console.error('[RevenueCat] Skipping onboarding paywall after init error:', rc.initError);
       captureRevenueCatIssue('Onboarding skipped paywall after RevenueCat init error', rc.initError, {
         stage: 'onboarding_init_error',
+        userId,
         supported: rc.supported,
         configured: rc.configured,
         loading: rc.loading,
@@ -81,6 +84,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       console.error('[RevenueCat] Onboarding paywall init timed out; continuing without paywall');
       captureRevenueCatIssue('Onboarding paywall init timed out', 'RevenueCat did not become ready within 5 seconds', {
         stage: 'onboarding_timeout',
+        userId,
         supported: rc.supported,
         configured: rc.configured,
         loading: rc.loading,
@@ -134,7 +138,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
         paywallInitTimeoutRef.current = null;
       }
     };
-  }, [currentStep, handlePaywallDone, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall]);
+  }, [currentStep, handlePaywallDone, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall, userId]);
 
   const handleProfileSubmit = (userProfile: UserProfile) => {
     setProfile(userProfile);

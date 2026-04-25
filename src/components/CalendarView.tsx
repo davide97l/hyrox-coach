@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SavedTrainingPlan, Workout } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
-import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';
+import { FEATURES, handleWorkoutDetailAccess, handleWorkoutPlayerAccess, hasFeatureAccess } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WeekPlan } from '@/components/WeekPlan';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
@@ -21,6 +21,18 @@ export function CalendarView({ activePlan, showTitle = true }: CalendarViewProps
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
   const [activePlayerWorkout, setActivePlayerWorkout] = useState<Workout | null>(null);
   const [offlineDialogOpen, setOfflineDialogOpen] = useState(false);
+  const canViewWorkoutDetails = hasFeatureAccess(FEATURES.PREMIUM.VIEW_WORKOUT_DETAILS, isPro);
+  const canStartWorkoutPlayer = hasFeatureAccess(FEATURES.PREMIUM.START_WORKOUT_PLAYER, isPro);
+
+  useEffect(() => {
+    if (!canViewWorkoutDetails && selectedWorkout) {
+      setSelectedWorkout(null);
+    }
+
+    if (!canStartWorkoutPlayer && activePlayerWorkout) {
+      setActivePlayerWorkout(null);
+    }
+  }, [canViewWorkoutDetails, canStartWorkoutPlayer, selectedWorkout, activePlayerWorkout]);
 
   const handleWorkoutClick = async (workout: Workout) => {
     await handleWorkoutDetailAccess(
@@ -53,7 +65,7 @@ export function CalendarView({ activePlan, showTitle = true }: CalendarViewProps
     );
   }
 
-  if (activePlayerWorkout) {
+  if (activePlayerWorkout && canStartWorkoutPlayer) {
     return (
       <WorkoutPlayer
         workout={activePlayerWorkout}
@@ -65,7 +77,7 @@ export function CalendarView({ activePlan, showTitle = true }: CalendarViewProps
     );
   }
 
-  if (selectedWorkout) {
+  if (selectedWorkout && canViewWorkoutDetails) {
     return (
       <WorkoutDetailView 
         workout={selectedWorkout} 

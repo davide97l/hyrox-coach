@@ -6,7 +6,7 @@ import { SavedTrainingPlan, Workout, UserProfile } from '@/types';
 import { GeneratedWorkout, GeneratedWorkoutParams } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
-import { handleWorkoutDetailAccess, handleWorkoutPlayerAccess } from '@/config/features';
+import { FEATURES, handleWorkoutDetailAccess, handleWorkoutPlayerAccess, hasFeatureAccess } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { WorkoutDetailView } from '@/components/WorkoutDetailView';
 import { WorkoutCard } from '@/components/WorkoutCard';
@@ -41,6 +41,8 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
   const [allGeneratedWorkouts, setAllGeneratedWorkouts] = useState<GeneratedWorkout[]>([]);
   
   const [completedWorkouts, setCompletedWorkouts] = useState<Record<string, string>>({});
+  const canViewWorkoutDetails = hasFeatureAccess(FEATURES.PREMIUM.VIEW_WORKOUT_DETAILS, isPro);
+  const canStartWorkoutPlayer = hasFeatureAccess(FEATURES.PREMIUM.START_WORKOUT_PLAYER, isPro);
 
   // Reload data when activePlan changes
   useEffect(() => {
@@ -66,6 +68,16 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
     window.addEventListener('hyrox-workout-completions-changed', handleCompletionChange);
     return () => window.removeEventListener('hyrox-workout-completions-changed', handleCompletionChange);
   }, [activePlan]);
+
+  useEffect(() => {
+    if (!canViewWorkoutDetails && selectedWorkout) {
+      setSelectedWorkout(null);
+    }
+
+    if (!canStartWorkoutPlayer && activePlayerWorkout) {
+      setActivePlayerWorkout(null);
+    }
+  }, [canViewWorkoutDetails, canStartWorkoutPlayer, selectedWorkout, activePlayerWorkout]);
 
   // Get all dates from the plan
   const getAllDates = (): Date[] => {
@@ -252,7 +264,7 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
     );
   }
 
-  if (activePlayerWorkout) {
+  if (activePlayerWorkout && canStartWorkoutPlayer) {
     return (
       <WorkoutPlayer
         workout={activePlayerWorkout}
@@ -261,7 +273,7 @@ export function WorkoutsView({ activePlan, userProfile, onCreatePlan }: Workouts
     );
   }
 
-  if (selectedWorkout) {
+  if (selectedWorkout && canViewWorkoutDetails) {
     const isGenerated = (selectedWorkout as { isGenerated?: boolean }).isGenerated === true;
     const workoutDate = selectedWorkout.date ? startOfDay(selectedWorkout.date) : startOfDay(selectedDate);
     const canComplete = !isAfter(workoutDate, startOfDay(new Date()));

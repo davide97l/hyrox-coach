@@ -12,6 +12,7 @@ import { TimePicker } from './TimePicker';
 import { NumberPicker } from './NumberPicker';
 import { BirthDatePicker } from './BirthDatePicker';
 import { formatTime } from '@/lib/formatters';
+import { getPrioritizedHyresultStationTimes } from '@/lib/hyresultStationImport';
 
 interface OnboardingFormProps {
   onSubmit: (profile: UserProfile) => void;
@@ -33,8 +34,9 @@ function parseTimeInput(value: string): number | undefined {
 
 function formatTimeValue(seconds?: number): string {
   if (!seconds) return '';
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
+  const roundedSeconds = Math.round(seconds);
+  const mins = Math.floor(roundedSeconds / 60);
+  const secs = roundedSeconds % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
@@ -169,15 +171,15 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       setHyroxProPB(formatTimeValue(profile.bestProPbSeconds));
     }
 
-    const splits = profile.averageSoloStationSplits;
-    if (splits?.t_w1) setSkiErg(formatTimeValue(splits.t_w1));
-    if (splits?.t_w2) setSledPush(formatTimeValue(splits.t_w2));
-    if (splits?.t_w3) setSledPull(formatTimeValue(splits.t_w3));
-    if (splits?.t_w4) setBurpeeBroadJump(formatTimeValue(splits.t_w4));
-    if (splits?.t_w5) setRowing(formatTimeValue(splits.t_w5));
-    if (splits?.t_w6) setFarmersCarry(formatTimeValue(splits.t_w6));
-    if (splits?.t_w7) setLunges(formatTimeValue(splits.t_w7));
-    if (splits?.t_w8) setWallBalls(formatTimeValue(splits.t_w8));
+    const splits = getPrioritizedHyresultStationTimes(profile);
+    setSkiErg(formatTimeValue(splits?.skiErg));
+    setSledPush(formatTimeValue(splits?.sledPush));
+    setSledPull(formatTimeValue(splits?.sledPull));
+    setBurpeeBroadJump(formatTimeValue(splits?.burpeeBroadJump));
+    setRowing(formatTimeValue(splits?.rowing));
+    setFarmersCarry(formatTimeValue(splits?.farmersCarry));
+    setLunges(formatTimeValue(splits?.lunges));
+    setWallBalls(formatTimeValue(splits?.wallBalls));
 
     setShowStationTimes(true);
   };

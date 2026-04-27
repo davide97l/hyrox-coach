@@ -11,6 +11,7 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import WorkoutTimerSettings from "./pages/WorkoutTimerSettings";
 import HyresultAthletePage from "./pages/HyresultAthletePage";
+import HyresultRankingsPage from "./pages/HyresultRankingsPage";
 
 const queryClient = new QueryClient();
 
@@ -84,6 +85,22 @@ const App = () => (
                   element={(
                     <HyresultRouteErrorBoundary>
                       <HyresultAthletePage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/rankings"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultRankingsPage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/rankings/:rankingSlug"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultRankingsPage />
                     </HyresultRouteErrorBoundary>
                   )}
                 />

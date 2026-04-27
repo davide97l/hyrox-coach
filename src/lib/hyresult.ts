@@ -1,13 +1,37 @@
-import { HyresultAthleteCandidate, HyresultAthleteProfile } from '@/types';
+import {
+  HyresultAthleteCandidate,
+  HyresultAthleteProfile,
+  HyresultRankingDivisionOption,
+  HyresultRankingTable,
+} from '@/types';
 import { supabase } from '@/lib/supabaseClient';
 
-async function request<T>(body: { name?: string; url?: string; idp?: string }): Promise<T> {
+type HyresultRequestBody = {
+  name?: string;
+  url?: string;
+  idp?: string;
+  rankingMode?: 'overview' | 'detail';
+  rankingSlug?: string;
+};
+
+function parseFunctionErrorText(text: string): string {
+  if (!text) return '';
+
+  try {
+    const parsed = JSON.parse(text) as { error?: string };
+    return parsed.error || text;
+  } catch {
+    return text;
+  }
+}
+
+async function request<T>(body: HyresultRequestBody): Promise<T> {
   const { data, error } = await supabase.functions.invoke('hyresult-athlete', { body });
 
   if (error) {
     const maybeContext = (error as { context?: Response }).context;
     const text = maybeContext ? await maybeContext.text().catch(() => '') : '';
-    throw new Error(text || error.message || 'Hyresult lookup failed');
+    throw new Error(parseFunctionErrorText(text) || error.message || 'Hyresult lookup failed');
   }
 
   return data as T;
@@ -58,4 +82,19 @@ export type HyresultRaceResultStats = {
 export async function fetchHyresultRaceResultStats(idp: string): Promise<HyresultRaceResultStats> {
   const payload = await request<{ resultStats?: HyresultRaceResultStats }>({ idp });
   return payload.resultStats ?? { metricStats: {}, stationStats: {} };
+}
+
+export async function fetchHyresultRankingOptions(): Promise<HyresultRankingDivisionOption[]> {
+  const payload = await request<{ rankingOptions?: HyresultRankingDivisionOption[] }>({ rankingMode: 'overview' });
+  return payload.rankingOptions ?? [];
+}
+
+export async function fetchHyresultRankingTable(rankingSlug: string): Promise<HyresultRankingTable> {
+  const payload = await request<{ ranking?: HyresultRankingTable }>({ rankingMode: 'detail', rankingSlug });
+
+  if (!payload.ranking) {
+    throw new Error('Ranking data missing from response');
+  }
+
+  return payload.ranking;
 }

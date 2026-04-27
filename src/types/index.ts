@@ -98,6 +98,39 @@ export interface HyresultAthleteProfile extends HyresultAthleteCandidate {
   bestProPbSeconds?: number;
 }
 
+export type HyresultRankingGender = 'men' | 'women' | 'mixed';
+
+export interface HyresultRankingDivisionOption {
+  slug: string;
+  division: string;
+  gender: HyresultRankingGender;
+  label: string;
+  url: string;
+}
+
+export interface HyresultRankingEntry {
+  rank: number;
+  athleteName: string;
+  athleteUrl: string;
+  eventName?: string;
+  eventUrl?: string;
+  resultUrl?: string;
+  countryCode?: string;
+  countryName?: string;
+  formattedTime?: string;
+  timeSeconds?: number;
+}
+
+export interface HyresultRankingTable {
+  slug: string;
+  division: string;
+  gender: HyresultRankingGender;
+  label: string;
+  url: string;
+  entries: HyresultRankingEntry[];
+  updatedAt: string;
+}
+
 // User profile data (collected during onboarding)
 export interface UserProfile {
   name?: string;

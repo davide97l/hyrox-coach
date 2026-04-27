@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, startOfDay } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BottomNav, TabType } from '@/components/BottomNav';
 import { HeroLanding } from '@/components/HeroLanding';
 import { LoadingPage } from '@/components/LoadingPage';
@@ -98,6 +98,7 @@ function clearLocalTrainingCache() {
 
 const Index = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
   const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
   // Load from localStorage synchronously for instant first paint (no loading screen).
@@ -212,6 +213,12 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem('hyrox-plans', JSON.stringify(savedPlans));
   }, [savedPlans]);
+
+  useEffect(() => {
+    const nextTab = location.state?.tab as TabType | undefined;
+    if (!nextTab || nextTab === 'results') return;
+    setActiveTab(nextTab);
+  }, [location.state]);
 
   useEffect(() => {
     if (activePlanId) {

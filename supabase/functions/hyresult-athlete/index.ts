@@ -1,3 +1,5 @@
+import { pinyin } from 'npm:pinyin';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -130,6 +132,39 @@ type AthleteProfile = {
   bestProPbSeconds?: number;
 };
 
+type RankingGender = 'men' | 'women' | 'mixed';
+
+type RankingDivisionOption = {
+  slug: string;
+  division: string;
+  gender: RankingGender;
+  label: string;
+  url: string;
+};
+
+type RankingEntry = {
+  rank: number;
+  athleteName: string;
+  athleteUrl: string;
+  eventName?: string;
+  eventUrl?: string;
+  resultUrl?: string;
+  countryCode?: string;
+  countryName?: string;
+  formattedTime?: string;
+  timeSeconds?: number;
+};
+
+type RankingTable = {
+  slug: string;
+  division: string;
+  gender: RankingGender;
+  label: string;
+  url: string;
+  entries: RankingEntry[];
+  updatedAt: string;
+};
+
 const HYRESULT_BASE_URL = 'https://www.hyresult.com';
 const DDG_HTML_URL = 'https://html.duckduckgo.com/html/';
 
@@ -169,7 +204,11 @@ function decodeHtmlEntities(value: string): string {
 }
 
 function slugifyName(name: string): string {
-  return name
+  const transliterated = pinyin(name, { style: 'normal' })
+    .flat()
+    .join(' ');
+
+  return transliterated
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -188,6 +227,24 @@ function formatSeconds(totalSeconds: number): string {
   }
 
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function parseDurationToSeconds(value?: string | null): number | undefined {
+  const normalized = `${value ?? ''}`.trim();
+  if (!normalized) return undefined;
+
+  const parts = normalized.split(':').map((part) => Number.parseInt(part, 10));
+  if (parts.some((part) => !Number.isFinite(part))) return undefined;
+
+  if (parts.length === 2) {
+    return (parts[0] * 60) + parts[1];
+  }
+
+  if (parts.length === 3) {
+    return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+  }
+
+  return undefined;
 }
 
 function getYear(date?: string | null): number | undefined {
@@ -210,6 +267,222 @@ function extractLdJson(html: string): Record<string, unknown> | null {
 function extractSummary(html: string): string | undefined {
   const match = html.match(/<div class="text-xs md:text-sm lg:text-base text-muted-foreground">([^<]+)<\/div>/);
   return match ? decodeHtmlEntities(match[1]).replace(/\s+/g, ' ').trim() : undefined;
+}
+
+function stripHtml(value: string): string {
+  return decodeHtmlEntities(value.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+function parseRankingGender(value: string): RankingGender {
+  if (value === 'women' || value === 'mixed') return value;
+  return 'men';
+}
+
+function formatRankingDivisionLabel(value: string): string {
+  const normalized = value
+    .split('-')
+    .filter(Boolean)
+    .map((segment) => segment.toUpperCase() === 'HYROX'
+      ? 'HYROX'
+      : `${segment.slice(0, 1).toUpperCase()}${segment.slice(1)}`)
+    .join(' ')
+    .replace(/\bPro\b/g, 'PRO')
+    .replace(/\bElite\b/g, 'ELITE')
+    .replace(/\bAdaptive\b/g, 'ADAPTIVE');
+
+  return normalized || 'HYROX';
+}
+
+function buildRankingDivisionOption(slug: string): RankingDivisionOption | null {
+  const normalizedSlug = `${slug}`.trim().toLowerCase();
+  const match = normalizedSlug.match(/^(.*)-(men|women|mixed)$/);
+  if (!match) return null;
+
+  const divisionSlug = match[1];
+  const gender = parseRankingGender(match[2]);
+  const division = formatRankingDivisionLabel(divisionSlug);
+  const genderLabel = gender === 'mixed'
+    ? 'Mixed'
+    : gender === 'women'
+      ? 'Women'
+      : 'Men';
+
+  return {
+    slug: normalizedSlug,
+    division,
+    gender,
+    label: `${division} ${genderLabel}`,
+    url: `${HYRESULT_BASE_URL}/rankings/alltime/${normalizedSlug}`,
+  };
+}
+
+function extractRankingOptions(html: string): RankingDivisionOption[] {
+  const slugs = Array.from(
+    html.matchAll(/href="\/rankings\/alltime\/([a-z0-9-]+)"/g),
+    (match) => match[1],
+  );
+
+  const options = new Map<string, RankingDivisionOption>();
+
+  for (const slug of slugs) {
+    const option = buildRankingDivisionOption(slug);
+    if (!option || options.has(option.slug)) continue;
+    if (option.slug.includes('pro')) continue;
+    options.set(option.slug, option);
+  }
+
+  return Array.from(options.values());
+}
+
+function parseRankFromCells(cells: string[], athleteCellIndex: number): number | undefined {
+  for (let index = athleteCellIndex - 1; index >= 0; index -= 1) {
+    const text = stripHtml(cells[index]);
+    if (/^\d+$/.test(text)) {
+      return Number.parseInt(text, 10);
+    }
+  }
+
+  return undefined;
+}
+
+function extractFlagInfo(html: string): { countryCode?: string; countryName?: string } {
+  const codeMatch = html.match(/https:\/\/cdn\.hyresult\.com\/flags\/([^\/?"']+)\.svg(?:\?[^"']*)?/i)
+    ?? html.match(/\/flags\/([^\/?"']+)\.svg(?:\?[^"']*)?/i)
+    ?? html.match(/data-src="https:\/\/cdn\.hyresult\.com\/flags\/([^\/?"']+)\.svg(?:\?[^"']*)?/i);
+
+  const countryName = html.match(/\balt="([^"]+)"/i)?.[1]
+    ?? html.match(/\btitle="([^"]+)"/i)?.[1];
+
+  return {
+    countryCode: codeMatch?.[1]?.toLowerCase(),
+    countryName,
+  };
+}
+
+function extractSerializedResultTimes(html: string): Map<string, string> {
+  const resultTimes = new Map<string, string>();
+  const resultMatches = Array.from(html.matchAll(/\/result\/([A-Za-z0-9]+)/g));
+
+  for (const match of resultMatches) {
+    const resultId = match[1];
+    if (!resultId || resultTimes.has(resultId) || match.index === undefined) continue;
+
+    const snippetStart = Math.max(0, match.index - 1200);
+    const snippet = html.slice(snippetStart, match.index + 200);
+    const timeMatches = Array.from(
+      snippet.matchAll(/children\\?":\\?"(\d{1,2}:\d{2}(?::\d{2})?)\\?"/g),
+      (timeMatch) => timeMatch[1],
+    );
+    const timeText = timeMatches.at(-1);
+    if (timeText) {
+      resultTimes.set(resultId, timeText);
+    }
+  }
+
+  return resultTimes;
+}
+
+function extractSerializedTimeForAthletes(html: string, athleteNames: string[], rank: number): string | undefined {
+  if (athleteNames.length === 0) return undefined;
+
+  const escapedAthleteNames = athleteNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const rankPattern = new RegExp(`children\\?":${rank}(?!\\d)`);
+  const timePattern = /children\\?":\\?"(\d{1,2}:\d{2}(?::\d{2})?)\\?"/g;
+
+  for (const namePattern of escapedAthleteNames) {
+    const nameMatcher = new RegExp(namePattern, 'g');
+
+    for (const match of html.matchAll(nameMatcher)) {
+      if (match.index === undefined) continue;
+
+      const snippetStart = Math.max(0, match.index - 1400);
+      const snippet = html.slice(snippetStart, match.index + 1400);
+      const containsAllNames = escapedAthleteNames.every((candidate) => new RegExp(candidate).test(snippet));
+      if (!containsAllNames || !rankPattern.test(snippet)) continue;
+
+      const timeMatches = Array.from(snippet.matchAll(timePattern), (timeMatch) => timeMatch[1]);
+      const timeText = timeMatches.at(-1);
+      if (timeText) {
+        return timeText;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function parseRankingEntries(html: string): RankingEntry[] {
+  const rows = Array.from(html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi), (match) => match[1]);
+  const entries: RankingEntry[] = [];
+  const serializedResultTimes = extractSerializedResultTimes(html);
+
+  for (const row of rows) {
+    if (!row.includes('/athlete/')) continue;
+
+    const cells = Array.from(row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi), (match) => match[1]);
+    const athleteCellIndex = cells.findIndex((cell) => cell.includes('/athlete/'));
+    if (athleteCellIndex === -1) continue;
+
+    const athleteCell = cells[athleteCellIndex];
+    const athleteMatches = Array.from(
+      athleteCell.matchAll(/href="(\/athlete\/[^"#?]+)"[^>]*>([^<]+)<\/a>/gi),
+      (match) => ({
+        path: match[1],
+        name: stripHtml(match[2]),
+      }),
+    ).filter((match) => match.name.length > 0);
+    if (athleteMatches.length === 0) continue;
+
+    const rank = parseRankFromCells(cells, athleteCellIndex);
+    if (!rank) continue;
+
+    const athleteName = athleteMatches.map((match) => match.name).join(', ');
+    const athleteUrl = `${HYRESULT_BASE_URL}${athleteMatches[0].path}`;
+    const flagInfo = extractFlagInfo(athleteCell);
+
+    const eventCell = cells[athleteCellIndex + 1];
+    const eventMatch = eventCell?.match(/href="(\/event\/[^"#?]+)"[^>]*>([^<]+)<\/a>/i);
+    const timeCell = cells.slice(athleteCellIndex + 1).find((cell) => /\b\d{1,2}:\d{2}(?::\d{2})?\b/.test(stripHtml(cell)));
+    const resultMatch = row.match(/href="(\/result\/[^"#?]+)"/i);
+    const resultId = resultMatch?.[1]?.split('/').pop();
+    const timeCellText = timeCell ? stripHtml(timeCell).match(/\b\d{1,2}:\d{2}(?::\d{2})?\b/)?.[0] : undefined;
+    const serializedTime = resultId ? serializedResultTimes.get(resultId) : undefined;
+    const timeText = timeCellText ?? serializedTime ?? extractSerializedTimeForAthletes(html, athleteMatches.map((match) => match.name), rank);
+
+    entries.push({
+      rank,
+      athleteName,
+      athleteUrl,
+      eventName: eventMatch ? stripHtml(eventMatch[2]) : undefined,
+      eventUrl: eventMatch ? `${HYRESULT_BASE_URL}${eventMatch[1]}` : undefined,
+      resultUrl: resultMatch ? `${HYRESULT_BASE_URL}${resultMatch[1]}` : undefined,
+      countryCode: flagInfo.countryCode,
+      countryName: flagInfo.countryName,
+      formattedTime: timeText,
+      timeSeconds: parseDurationToSeconds(timeText),
+    });
+  }
+
+  return entries.sort((left, right) => left.rank - right.rank);
+}
+
+async function fetchRankingOverview(): Promise<RankingDivisionOption[]> {
+  const html = await fetchHtml(`${HYRESULT_BASE_URL}/rankings/alltime`);
+  return extractRankingOptions(html);
+}
+
+async function fetchRankingTable(slug: string): Promise<RankingTable> {
+  const option = buildRankingDivisionOption(slug);
+  if (!option) {
+    throw new Error('Invalid ranking slug');
+  }
+
+  const html = await fetchHtml(option.url);
+  return {
+    ...option,
+    entries: parseRankingEntries(html),
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 function extractEscapedJsonArray(html: string, marker: string): string | null {
@@ -409,8 +682,9 @@ function buildCandidateFromProfile(profile: AthleteProfile): SearchCandidate {
 async function fetchHtml(url: string): Promise<string> {
   const response = await fetch(url, {
     headers: {
-      'user-agent': 'Mozilla/5.0 (compatible; HyXpertBot/1.0; +https://hyxpert.app)',
-      accept: 'text/html,application/xhtml+xml',
+      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'accept-language': 'en-US,en;q=0.9',
     },
   });
 
@@ -602,11 +876,37 @@ function extractCandidateUrls(html: string): string[] {
   return Array.from(new Set(filtered));
 }
 
+async function searchCandidateUrls(name: string): Promise<string[]> {
+  const queries = [
+    `site:${HYRESULT_BASE_URL}/athlete "${name}"`,
+    `site:${HYRESULT_BASE_URL}/athlete ${name}`,
+    `site:${HYRESULT_BASE_URL} ${name}`,
+  ];
+
+  const urls = new Set<string>();
+
+  for (const query of queries) {
+    const searchUrl = `${DDG_HTML_URL}?q=${encodeURIComponent(query)}`;
+
+    try {
+      const searchHtml = await fetchHtml(searchUrl);
+      for (const url of extractCandidateUrls(searchHtml)) {
+        urls.add(url);
+      }
+    } catch {
+      // Fall through to the next search variant.
+    }
+
+    if (urls.size >= 6) {
+      break;
+    }
+  }
+
+  return Array.from(urls).slice(0, 6);
+}
+
 async function searchCandidates(name: string): Promise<SearchCandidate[]> {
-  const query = `site:${HYRESULT_BASE_URL}/athlete "${name}"`;
-  const searchUrl = `${DDG_HTML_URL}?q=${encodeURIComponent(query)}`;
-  const searchHtml = await fetchHtml(searchUrl);
-  const urls = extractCandidateUrls(searchHtml).slice(0, 6);
+  const urls = await searchCandidateUrls(name);
 
   const guessedSlug = slugifyName(name);
   if (guessedSlug) {
@@ -645,16 +945,40 @@ Deno.serve(async (req) => {
     let name = url.searchParams.get('name')?.trim();
     let athleteUrl = url.searchParams.get('url')?.trim();
     let idp = url.searchParams.get('idp')?.trim();
+    let rankingMode = url.searchParams.get('rankingMode')?.trim();
+    let rankingSlug = url.searchParams.get('rankingSlug')?.trim();
 
     if (req.method === 'POST') {
       const body = await req.json().catch(() => ({})) as {
         name?: string;
         url?: string;
         idp?: string;
+        rankingMode?: string;
+        rankingSlug?: string;
       };
       name = body.name?.trim() ?? name;
       athleteUrl = body.url?.trim() ?? athleteUrl;
       idp = body.idp?.trim() ?? idp;
+      rankingMode = body.rankingMode?.trim() ?? rankingMode;
+      rankingSlug = body.rankingSlug?.trim() ?? rankingSlug;
+    }
+
+    if (rankingMode) {
+      if (rankingMode === 'overview') {
+        const rankingOptions = await fetchRankingOverview();
+        return json({ rankingOptions });
+      }
+
+      if (rankingMode === 'detail') {
+        if (!rankingSlug || !/^[a-z0-9-]+$/.test(rankingSlug)) {
+          return json({ error: 'Invalid ranking slug' }, 400);
+        }
+
+        const ranking = await fetchRankingTable(rankingSlug);
+        return json({ ranking });
+      }
+
+      return json({ error: 'Invalid ranking mode' }, 400);
     }
 
     if (idp) {

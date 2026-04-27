@@ -3,12 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
-  BarChart3,
-  ChevronLeft,
   CloudOff,
-  Clock3,
-  ExternalLink,
-  Link2,
   Loader2,
   Search,
   Sparkles,
@@ -28,34 +23,53 @@ import {
   YAxis,
 } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { BottomNav, TabType } from '@/components/BottomNav';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { HyresultAthleteCandidate, HyresultAthleteProfile, HyresultRaceResult, UserProfile } from '@/types';
 import { fetchHyresultAthleteProfile, fetchHyresultRaceResultStats, HyresultMetricStat, HyresultRaceResultStats, searchHyresultAthletes } from '@/lib/hyresult';
+import { getPrioritizedHyresultStationTimes } from '@/lib/hyresultStationImport';
 import { loadStoredProfile, saveStoredProfile } from '@/lib/profileStorage';
 
 type StatsSubpage = 'races' | 'personal-bests' | 'timings';
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
-const splitOrder: Array<{ key: keyof HyresultRaceResult; label: string }> = [
-  { key: 't_r1', label: 'Run 1' },
-  { key: 't_w1', label: 'Ski Erg' },
-  { key: 't_r2', label: 'Run 2' },
-  { key: 't_w2', label: 'Sled Push' },
-  { key: 't_r3', label: 'Run 3' },
-  { key: 't_w3', label: 'Sled Pull' },
-  { key: 't_r4', label: 'Run 4' },
-  { key: 't_w4', label: 'Burpee Broad Jump' },
-  { key: 't_r5', label: 'Run 5' },
-  { key: 't_w5', label: 'Row' },
-  { key: 't_r6', label: 'Run 6' },
-  { key: 't_w6', label: 'Farmers Carry' },
-  { key: 't_r7', label: 'Run 7' },
-  { key: 't_w7', label: 'Sandbag Lunges' },
-  { key: 't_r8', label: 'Run 8' },
-  { key: 't_w8', label: 'Wall Balls' },
+type SuccessMessage = {
+  kind: 'results' | 'import';
+  title: string;
+  description: string;
+};
+
+type DivisionFilterOption = {
+  value: string;
+  label: string;
+  count: number;
+};
+
+const REQUEST_FAILED_MARKER = '__results_request_failed__';
+
+const splitOrder: Array<{ key: keyof HyresultRaceResult; labelKey: string }> = [
+  { key: 't_r1', labelKey: 'results.split.run1' },
+  { key: 't_w1', labelKey: 'form.station.skiErg' },
+  { key: 't_r2', labelKey: 'results.split.run2' },
+  { key: 't_w2', labelKey: 'form.station.sledPush' },
+  { key: 't_r3', labelKey: 'results.split.run3' },
+  { key: 't_w3', labelKey: 'form.station.sledPull' },
+  { key: 't_r4', labelKey: 'results.split.run4' },
+  { key: 't_w4', labelKey: 'form.station.burpeeBroadJump' },
+  { key: 't_r5', labelKey: 'results.split.run5' },
+  { key: 't_w5', labelKey: 'form.station.rowing' },
+  { key: 't_r6', labelKey: 'results.split.run6' },
+  { key: 't_w6', labelKey: 'form.station.farmersCarry' },
+  { key: 't_r7', labelKey: 'results.split.run7' },
+  { key: 't_w7', labelKey: 'results.station.sandbagLunges' },
+  { key: 't_r8', labelKey: 'results.split.run8' },
+  { key: 't_w8', labelKey: 'form.station.wallBalls' },
 ];
 
 function formatSeconds(value?: number): string {
@@ -83,32 +97,61 @@ function formatSecondsDecimal(value?: number): string {
   return `${minutes}:${secStr}`;
 }
 
-function buildRaceSubtitle(profile: HyresultAthleteCandidate): string {
+function buildRaceSubtitle(profile: HyresultAthleteCandidate, t: TranslateFn): string {
   const parts = [
-    `${profile.races} race${profile.races === 1 ? '' : 's'}`,
-    `${profile.divisions} division${profile.divisions === 1 ? '' : 's'}`,
-    `${profile.seasons} season${profile.seasons === 1 ? '' : 's'}`,
+    t('results.subtitle.races', { n: profile.races }),
+    t('results.subtitle.divisions', { n: profile.divisions }),
+    t('results.subtitle.seasons', { n: profile.seasons }),
   ];
 
   if (profile.partners > 0) {
-    parts.push(`${profile.partners} partner${profile.partners === 1 ? '' : 's'}`);
+    parts.push(t('results.subtitle.partners', { n: profile.partners }));
   }
 
   return parts.join(' • ');
 }
 
-function formatDate(value?: string | null): string {
-  if (!value) return 'Unknown date';
+function formatDate(value: string | null | undefined, language: 'en' | 'zh', t: TranslateFn): string {
+  if (!value) return t('results.unknownDate');
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(language === 'zh' ? 'zh-CN' : undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
-function categoryLabel(race: HyresultRaceResult): string {
-  return race.gender || 'Unknown category';
+function translateResultsSourceText(value: string | null | undefined, language: 'en' | 'zh', t: TranslateFn): string {
+  const text = `${value ?? ''}`.trim();
+  if (!text || language !== 'zh') return text;
+
+  return [
+    [/\bHYROX ELITE\b/gi, t('results.source.hyroxElite')],
+    [/\bHYROX TEAM RELAY\b/gi, t('results.source.hyroxTeamRelay')],
+    [/\bHYROX ADAPTIVE\b/gi, t('results.source.hyroxAdaptive')],
+    [/\bTEAM RELAY\b/gi, t('results.source.teamRelay')],
+    [/\bHYROX DOUBLES\b/gi, t('results.source.hyroxDoubles')],
+    [/\bDOUBLES\b/gi, t('results.source.doubles')],
+    [/\bWOMEN\b/gi, t('results.source.women')],
+    [/\bFEMALE\b/gi, t('results.source.women')],
+    [/\bMEN\b/gi, t('results.source.men')],
+    [/\bMALE\b/gi, t('results.source.men')],
+    [/\bMIXED\b/gi, t('results.source.mixed')],
+    [/\bELITE\b/gi, t('results.source.elite')],
+    [/\bADAPTIVE\b/gi, t('results.source.adaptive')],
+    [/\bPRO\b/gi, t('results.source.pro')],
+    [/\bOPEN\b/gi, t('results.source.open')],
+  ].reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), text)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
-function buildRaceCategoryLine(race: HyresultRaceResult): string {
+function categoryLabel(race: HyresultRaceResult, language: 'en' | 'zh', t: TranslateFn): string {
+  return translateResultsSourceText(race.gender, language, t) || t('results.unknownCategory');
+}
+
+function buildRaceCategoryLine(race: HyresultRaceResult, language: 'en' | 'zh', t: TranslateFn): string {
   const division = `${race.division ?? ''}`.trim();
   const gender = `${race.gender ?? ''}`.trim();
   const agegroup = `${race.agegroup ?? ''}`.trim();
@@ -116,30 +159,84 @@ function buildRaceCategoryLine(race: HyresultRaceResult): string {
   const segments: string[] = [];
 
   if (division && division.toUpperCase() !== 'HYROX') {
-    segments.push(division.replace(/^HYROX\s+/i, '').trim());
+    segments.push(translateResultsSourceText(division.replace(/^HYROX\s+/i, '').trim(), language, t));
   }
 
   if (gender) {
-    segments.push(gender);
+    segments.push(translateResultsSourceText(gender, language, t));
   }
 
   if (agegroup) {
     segments.push(agegroup);
   }
 
-  return segments.join(' ') || 'Category unavailable';
+  return segments.join(' ') || t('results.categoryUnavailable');
 }
 
-function buildRacePartnerLine(race: HyresultRaceResult, knownPartners?: string[]): string | null {
+function normalizePersonName(value?: string | null): string {
+  return `${value ?? ''}`.trim().toLowerCase();
+}
+
+function buildRacePartnerLine(race: HyresultRaceResult, athleteName?: string | null): string | null {
   if (`${race.division ?? ''}`.toUpperCase() === 'HYROX') {
     return null;
   }
 
-  if (!knownPartners?.length) {
+  const athleteNames = new Set([
+    normalizePersonName(athleteName),
+    normalizePersonName(race.athlete_name),
+  ].filter(Boolean));
+
+  const partnerNames = `${race.name ?? ''}`
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0)
+    .filter((name) => !athleteNames.has(normalizePersonName(name)));
+
+  if (partnerNames.length === 0) {
     return null;
   }
 
-  return `+ ${knownPartners.join(', ')}`;
+  return `+ ${partnerNames.join(', ')}`;
+}
+
+function normalizeDivisionFilterValue(division?: string | null, gender?: string | null): string {
+  const rawDivision = `${division ?? ''}`.trim().toUpperCase();
+  const rawGender = `${gender ?? ''}`.trim().toUpperCase();
+
+  const normalizedDivision = rawDivision
+    .replace(/^HYROX\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalizedDivision || normalizedDivision === 'HYROX') {
+    return rawGender || 'UNKNOWN';
+  }
+
+  return [normalizedDivision, rawGender].filter(Boolean).join(' ');
+}
+
+function buildDivisionFilterOptions(races: HyresultRaceResult[], language: 'en' | 'zh', t: TranslateFn): DivisionFilterOption[] {
+  const options = new Map<string, DivisionFilterOption>();
+
+  for (const race of races) {
+    const value = normalizeDivisionFilterValue(race.division, race.gender);
+    if (!value) continue;
+
+    const existing = options.get(value);
+    if (existing) {
+      existing.count += 1;
+      continue;
+    }
+
+    options.set(value, {
+      value,
+      label: translateResultsSourceText(value, language, t) || value,
+      count: 1,
+    });
+  }
+
+  return Array.from(options.values());
 }
 
 type RaceCategoryKey =
@@ -154,7 +251,7 @@ type RaceCategoryKey =
 
 type RankCard = {
   key: RaceCategoryKey;
-  label: string;
+  labelKey: string;
   value: number;
   count: number;
 };
@@ -184,14 +281,14 @@ type RaceStationTile = {
 };
 
 const categoryLabels: Record<RaceCategoryKey, string> = {
-  singleOpen: 'Single Open',
-  singlePro: 'Single Pro',
-  doubleOpen: 'Double Open',
-  doublePro: 'Double Pro',
-  doubleMixed: 'Double Mixed',
-  relayMen: 'Relay Men',
-  relayWomen: 'Relay Women',
-  relayMixed: 'Relay Mixed',
+  singleOpen: 'results.category.singleOpen',
+  singlePro: 'results.category.singlePro',
+  doubleOpen: 'results.category.doubleOpen',
+  doublePro: 'results.category.doublePro',
+  doubleMixed: 'results.category.doubleMixed',
+  relayMen: 'results.category.relayMen',
+  relayWomen: 'results.category.relayWomen',
+  relayMixed: 'results.category.relayMixed',
 };
 
 const categoryChartColors: Record<RaceCategoryKey, string> = {
@@ -245,12 +342,27 @@ function buildRankCards(races: HyresultRaceResult[], rankKey: 'rank' | 'rank_ag'
       const best = Math.min(...values);
       return {
         key,
-        label: categoryLabels[key],
+        labelKey: categoryLabels[key],
         value: best,
         count: values.filter((value) => value === best).length,
       };
     })
-    .sort((left, right) => left.value - right.value || left.label.localeCompare(right.label));
+    .sort((left, right) => left.value - right.value || left.labelKey.localeCompare(right.labelKey));
+}
+
+function buildSplitStatsFromRaces(races: HyresultRaceResult[], t: TranslateFn): Array<{ key: string; fastest?: number; average?: number }> {
+  return splitOrder.map(({ key, labelKey }) => {
+    const values = races
+      .map((race) => readRaceMetric(race, key))
+      .filter((value): value is number => typeof value === 'number' && value > 0);
+
+    return {
+      key: String(key),
+      label: t(labelKey),
+      fastest: values.length > 0 ? Math.min(...values) : undefined,
+      average: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined,
+    };
+  });
 }
 
 function formatRankValue(value: number): string {
@@ -313,15 +425,15 @@ function readRaceMetric(race: HyresultRaceResult, key: keyof HyresultRaceResult)
   return typeof value === 'number' && value > 0 ? value : undefined;
 }
 
-const stationDefs: Array<{ key: keyof HyresultRaceResult; label: string }> = [
-  { key: 't_w1', label: 'SkiErg' },
-  { key: 't_w2', label: 'Sled Push' },
-  { key: 't_w3', label: 'Sled Pull' },
-  { key: 't_w4', label: 'Burpee BJ' },
-  { key: 't_w5', label: 'Row' },
-  { key: 't_w6', label: 'Farmers C.' },
-  { key: 't_w7', label: 'S. Lunges' },
-  { key: 't_w8', label: 'Wall Balls' },
+const stationDefs: Array<{ key: keyof HyresultRaceResult; labelKey: string }> = [
+  { key: 't_w1', labelKey: 'results.station.skiErgCompact' },
+  { key: 't_w2', labelKey: 'form.station.sledPush' },
+  { key: 't_w3', labelKey: 'form.station.sledPull' },
+  { key: 't_w4', labelKey: 'results.station.burpeeBroadJumpCompact' },
+  { key: 't_w5', labelKey: 'form.station.rowing' },
+  { key: 't_w6', labelKey: 'results.station.farmersCarryCompact' },
+  { key: 't_w7', labelKey: 'results.station.sandbagLungesCompact' },
+  { key: 't_w8', labelKey: 'form.station.wallBalls' },
 ];
 
 function scoreVsPB(raceTime: number, pbTime: number): number {
@@ -334,6 +446,7 @@ function scoreVsPB(raceTime: number, pbTime: number): number {
 function buildRaceRadar(
   race: HyresultRaceResult,
   splitStats: Array<{ key: string; fastest?: number; average?: number }>,
+  t: TranslateFn,
 ): RadarMetricPoint[] {
   const points: RadarMetricPoint[] = [];
 
@@ -346,14 +459,17 @@ function buildRaceRadar(
     return sum + (stat?.fastest ?? 0);
   }, 0);
   if (raceRunTotal > 0 && pbRunTotal > 0) {
-    points.push({ label: 'Running', score: scoreVsPB(raceRunTotal, pbRunTotal) });
+    points.push({ label: t('results.running'), score: scoreVsPB(raceRunTotal, pbRunTotal) });
   }
 
   for (const def of stationDefs) {
     const raceTime = readRaceMetric(race, def.key);
     const stat = splitStats.find((s) => s.key === String(def.key));
     if (raceTime && stat?.fastest) {
-      points.push({ label: def.key === 't_w7' ? 'F.Lunges' : def.label, score: scoreVsPB(raceTime, stat.fastest) });
+      points.push({
+        label: def.key === 't_w7' ? t('results.station.sandbagLungesCompact') : t(def.labelKey),
+        score: scoreVsPB(raceTime, stat.fastest),
+      });
     }
   }
 
@@ -361,23 +477,15 @@ function buildRaceRadar(
 }
 
 function importProfileStats(baseProfile: UserProfile, hyresultProfile: HyresultAthleteProfile, name: string): UserProfile {
+  const prioritizedStationTimes = getPrioritizedHyresultStationTimes(hyresultProfile);
+
   const nextProfile: UserProfile = {
     ...baseProfile,
     name: name.trim() || baseProfile.name,
     hyresultProfile,
     hyroxOpenPB: hyresultProfile.bestOpenPbSeconds ?? baseProfile.hyroxOpenPB,
     hyroxProPB: hyresultProfile.bestProPbSeconds ?? baseProfile.hyroxProPB,
-    stationTimes: {
-      ...baseProfile.stationTimes,
-      skiErg: hyresultProfile.averageSoloStationSplits?.t_w1 ?? baseProfile.stationTimes?.skiErg,
-      sledPush: hyresultProfile.averageSoloStationSplits?.t_w2 ?? baseProfile.stationTimes?.sledPush,
-      sledPull: hyresultProfile.averageSoloStationSplits?.t_w3 ?? baseProfile.stationTimes?.sledPull,
-      burpeeBroadJump: hyresultProfile.averageSoloStationSplits?.t_w4 ?? baseProfile.stationTimes?.burpeeBroadJump,
-      rowing: hyresultProfile.averageSoloStationSplits?.t_w5 ?? baseProfile.stationTimes?.rowing,
-      farmersCarry: hyresultProfile.averageSoloStationSplits?.t_w6 ?? baseProfile.stationTimes?.farmersCarry,
-      lunges: hyresultProfile.averageSoloStationSplits?.t_w7 ?? baseProfile.stationTimes?.lunges,
-      wallBalls: hyresultProfile.averageSoloStationSplits?.t_w8 ?? baseProfile.stationTimes?.wallBalls,
-    },
+    stationTimes: prioritizedStationTimes,
   };
 
   return nextProfile;
@@ -413,17 +521,54 @@ function normalizeHyresultProfile(profile?: HyresultAthleteProfile | null): Hyre
   };
 }
 
+function splitStoredName(fullName?: string): { firstName: string; lastName: string } {
+  const normalized = fullName?.trim() ?? '';
+  if (!normalized) return { firstName: '', lastName: '' };
+
+  const parts = normalized.split(/\s+/);
+  return {
+    firstName: parts[0] ?? '',
+    lastName: parts.slice(1).join(' '),
+  };
+}
+
+async function retryHyresultRequest<T>(request: () => Promise<T>, attempts = 3): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await request();
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) break;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(REQUEST_FAILED_MARKER);
+}
+
+function getResultsErrorMessage(error: unknown, fallbackKey: string, t: TranslateFn): string {
+  if (error instanceof Error && error.message && error.message !== REQUEST_FAILED_MARKER) {
+    return error.message;
+  }
+
+  return t(fallbackKey);
+}
+
 const HyresultAthletePage = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [candidates, setCandidates] = useState<HyresultAthleteCandidate[]>([]);
   const [activeTab, setActiveTab] = useState<StatsSubpage>('races');
+  const [divisionFilter, setDivisionFilter] = useState('all');
   const [selectedRace, setSelectedRace] = useState<HyresultRaceResult | null>(null);
   const [searching, setSearching] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<SuccessMessage | null>(null);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const [resultStats, setResultStats] = useState<HyresultRaceResultStats | null>(null);
   const [loadingResultStats, setLoadingResultStats] = useState(false);
@@ -433,7 +578,9 @@ const HyresultAthletePage = () => {
   useEffect(() => {
     const storedProfile = loadStoredProfile();
     setProfile(storedProfile);
-    setName(storedProfile?.name ?? '');
+    const storedName = splitStoredName(storedProfile?.name);
+    setFirstName(storedName.firstName);
+    setLastName(storedName.lastName);
   }, []);
 
   useEffect(() => {
@@ -461,26 +608,57 @@ const HyresultAthletePage = () => {
       .finally(() => setLoadingResultStats(false));
   }, [selectedRace]);
 
-  const timingRows = useMemo(() => {
-    const splitStats = selectedProfile?.splitStats ?? [];
+  const divisionFilterOptions = useMemo(
+    () => buildDivisionFilterOptions(selectedProfile?.recentRaces ?? [], language, t),
+    [selectedProfile?.recentRaces, language, t],
+  );
 
-    return splitOrder.map(({ key, label }, index) => {
-      const stat = splitStats.find((item) => item.key === key);
+  const filteredRecentRaces = useMemo(() => {
+    const races = selectedProfile?.recentRaces ?? [];
+    if (divisionFilter === 'all') return races;
+
+    return races.filter((race) => normalizeDivisionFilterValue(race.division, race.gender) === divisionFilter);
+  }, [divisionFilter, selectedProfile?.recentRaces]);
+
+  const filteredPersonalBests = useMemo(() => {
+    const pbs = selectedProfile?.personalBests ?? [];
+    if (divisionFilter === 'all') return pbs;
+
+    return pbs.filter((pb) => normalizeDivisionFilterValue(pb.division, pb.gender) === divisionFilter);
+  }, [divisionFilter, selectedProfile?.personalBests]);
+
+  useEffect(() => {
+    if (!selectedRace) return;
+    if (divisionFilter === 'all') return;
+
+    const matchesFilter = normalizeDivisionFilterValue(selectedRace.division, selectedRace.gender) === divisionFilter;
+    if (!matchesFilter) {
+      setSelectedRace(null);
+    }
+  }, [divisionFilter, selectedRace]);
+
+  const timingRows = useMemo(() => {
+    const splitSourceRaces = filteredRecentRaces;
+
+    return splitOrder.map(({ key, labelKey }, index) => {
+      const values = splitSourceRaces
+        .map((race) => readRaceMetric(race, key))
+        .filter((value): value is number => typeof value === 'number' && value > 0);
 
       return {
         key,
         index: Math.floor(index / 2) + 1,
-        label,
+        label: t(labelKey),
         kind: key.startsWith('t_r') ? 'run' : 'station',
-        fastest: stat?.fastest,
-        average: stat?.average,
-        slowest: stat?.slowest,
+        fastest: values.length > 0 ? Math.min(...values) : undefined,
+        average: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined,
+        slowest: values.length > 0 ? Math.max(...values) : undefined,
       };
     });
-  }, [selectedProfile]);
+  }, [filteredRecentRaces, t]);
 
   const raceTrendData = useMemo(() => {
-    const races = (selectedProfile?.recentRaces ?? [])
+    const races = filteredRecentRaces
       .slice()
       .filter((race) => typeof race.t_total === 'number' && race.t_total > 0)
       .sort((left, right) => String(left.date_start ?? '').localeCompare(String(right.date_start ?? '')));
@@ -499,15 +677,15 @@ const HyresultAthletePage = () => {
       const rows = races
         .filter((race) => normalizeRaceCategory(race) === key)
         .map((race, index) => ({
-          event: `${race.location} ${race.date_start?.slice(2, 4) ?? ''}`.trim() || `Race ${index + 1}`,
+          event: `${race.location} ${race.date_start?.slice(2, 4) ?? ''}`.trim() || t('results.raceLabel', { n: index + 1 }),
           total: race.t_total ?? 0,
         }));
 
       return {
         key,
-        label: categoryLabels[key],
+        label: t(categoryLabels[key]),
         chartConfig: {
-          total: { label: categoryLabels[key], color: categoryChartColors[key] },
+          total: { label: t(categoryLabels[key]), color: categoryChartColors[key] },
         },
         yDomain: buildTrendDomain(rows.map((row) => row.total)),
         rows,
@@ -517,10 +695,22 @@ const HyresultAthletePage = () => {
     return {
       categoryCharts,
     };
-  }, [selectedProfile]);
+  }, [filteredRecentRaces, t]);
 
-  const bestTotalRankCards = useMemo(() => buildRankCards(selectedProfile?.recentRaces ?? [], 'rank'), [selectedProfile]);
-  const bestAgeGroupRankCards = useMemo(() => buildRankCards(selectedProfile?.recentRaces ?? [], 'rank_ag'), [selectedProfile]);
+  const bestTotalRankCards = useMemo(() => buildRankCards(filteredRecentRaces, 'rank'), [filteredRecentRaces]);
+  const bestAgeGroupRankCards = useMemo(() => buildRankCards(filteredRecentRaces, 'rank_ag'), [filteredRecentRaces]);
+  const selectedRaceDivisionRaces = useMemo(() => {
+    if (!selectedRace) return [];
+
+    const selectedDivision = normalizeDivisionFilterValue(selectedRace.division, selectedRace.gender);
+    return (selectedProfile?.recentRaces ?? []).filter(
+      (race) => normalizeDivisionFilterValue(race.division, race.gender) === selectedDivision,
+    );
+  }, [selectedRace, selectedProfile?.recentRaces]);
+  const selectedRaceDivisionSplitStats = useMemo(
+    () => buildSplitStatsFromRaces(selectedRaceDivisionRaces, t),
+    [selectedRaceDivisionRaces, t],
+  );
   const selectedRaceRadar = useMemo((): RadarMetricPoint[] | null => {
     if (!selectedRace || !selectedProfile) return null;
 
@@ -531,13 +721,13 @@ const HyresultAthletePage = () => {
       const points: RadarMetricPoint[] = [];
 
       if (ms.runs?.topPercent !== undefined) {
-        points.push({ label: 'Running', score: Math.max(5, Math.min(99, 100 - ms.runs.topPercent)) });
+        points.push({ label: t('results.running'), score: Math.max(5, Math.min(99, 100 - ms.runs.topPercent)) });
       }
       const stationPairs: Array<[string, HyresultMetricStat | undefined]> = [
-        [stationDefs[0].label, ss.w1], [stationDefs[1].label, ss.w2],
-        [stationDefs[2].label, ss.w3], [stationDefs[3].label, ss.w4],
-        [stationDefs[4].label, ss.w5], [stationDefs[5].label, ss.w6],
-        ['F.Lunges', ss.w7], [stationDefs[7].label, ss.w8],
+        [t(stationDefs[0].labelKey), ss.w1], [t(stationDefs[1].labelKey), ss.w2],
+        [t(stationDefs[2].labelKey), ss.w3], [t(stationDefs[3].labelKey), ss.w4],
+        [t(stationDefs[4].labelKey), ss.w5], [t(stationDefs[5].labelKey), ss.w6],
+        [t('results.station.sandbagLungesCompact'), ss.w7], [t(stationDefs[7].labelKey), ss.w8],
       ];
       for (const [label, stat] of stationPairs) {
         if (stat?.topPercent !== undefined) {
@@ -548,14 +738,12 @@ const HyresultAthletePage = () => {
     }
 
     // Fall back to PB-based scoring
-    const stats = (selectedProfile.splitStats ?? []) as Array<{ key: string; fastest?: number; average?: number }>;
-    const points = buildRaceRadar(selectedRace, stats);
+    const points = buildRaceRadar(selectedRace, selectedRaceDivisionSplitStats, t);
     return points.length >= 3 ? points : null;
-  }, [selectedRace, selectedProfile, resultStats]);
+  }, [selectedRace, selectedProfile, resultStats, selectedRaceDivisionSplitStats, t]);
 
   const selectedRaceStationTiles = useMemo((): RaceStationTile[] => {
     if (!selectedRace || !selectedProfile) return [];
-    const stats = (selectedProfile.splitStats ?? []) as Array<{ key: string; fastest?: number; average?: number }>;
     const ss = resultStats?.stationStats;
     const stationStatsByKey: Record<string, HyresultMetricStat | undefined> = {
       t_w1: ss?.w1, t_w2: ss?.w2, t_w3: ss?.w3, t_w4: ss?.w4,
@@ -566,11 +754,11 @@ const HyresultAthletePage = () => {
       .map((def) => {
         const time = readRaceMetric(selectedRace, def.key);
         if (!time) return null;
-        const splitStat = stats.find((s) => s.key === String(def.key));
+        const splitStat = selectedRaceDivisionSplitStats.find((s) => s.key === String(def.key));
         const fieldStat = stationStatsByKey[String(def.key)];
         return {
           key: String(def.key),
-          label: def.label,
+          label: t(def.labelKey),
           time,
           pbTime: splitStat?.fastest,
           avgTime: splitStat?.average,
@@ -580,34 +768,47 @@ const HyresultAthletePage = () => {
         } as RaceStationTile;
       })
       .filter((tile): tile is RaceStationTile => tile !== null);
-  }, [selectedRace, selectedProfile, resultStats]);
+  }, [selectedRace, selectedProfile, resultStats, selectedRaceDivisionSplitStats, t]);
+
+  const importSuccessMessage = successMessage?.kind === 'import'
+    ? successMessage
+    : null;
+  const resultsSuccessMessage = successMessage?.kind === 'results'
+    ? successMessage
+    : null;
 
   const handleSearch = async () => {
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError('Enter your name to search HYRESULT.');
+    const trimmed = `${firstName} ${lastName}`.trim();
+    if (!firstName.trim() || !lastName.trim()) {
+      setError(t('results.error.enterName'));
       return;
     }
 
     if (isOffline) {
-      setError('No connection. Connect to the internet to search HYRESULT.');
+      setError(t('results.error.offlineCheck'));
       return;
     }
 
     setSearching(true);
-    setSavedMessage(null);
+    setSuccessMessage(null);
     setError(null);
     try {
-      const nextCandidates = await searchHyresultAthletes(trimmed);
+      const nextCandidates = await retryHyresultRequest(() => searchHyresultAthletes(trimmed));
       setCandidates(nextCandidates);
 
       if (nextCandidates.length === 0) {
-        setError('No HYRESULT athlete pages were found for that name.');
+        setError(t('results.error.notFound'));
       } else if (nextCandidates.length === 1) {
         await handleSelectCandidate(nextCandidates[0]);
+      } else {
+        setSuccessMessage({
+          kind: 'results',
+          title: t('results.success.foundTitle'),
+          description: t('results.success.foundDescription'),
+        });
       }
     } catch (searchError) {
-      setError(searchError instanceof Error ? searchError.message : 'HYRESULT search failed.');
+      setError(getResultsErrorMessage(searchError, 'results.error.checkFailed', t));
     } finally {
       setSearching(false);
     }
@@ -615,7 +816,9 @@ const HyresultAthletePage = () => {
 
   const persistHyresultProfile = (nextHyresultProfile: HyresultAthleteProfile) => {
     const normalizedProfile = normalizeHyresultProfile(nextHyresultProfile) ?? nextHyresultProfile;
-    setName(normalizedProfile.name);
+    const storedName = splitStoredName(normalizedProfile.name);
+    setFirstName(storedName.firstName);
+    setLastName(storedName.lastName);
     setProfile((current) => {
       const nextProfile: UserProfile = {
         ...(current ?? loadStoredProfile() ?? { gender: 'male' as const }),
@@ -629,19 +832,24 @@ const HyresultAthletePage = () => {
 
   const handleSelectCandidate = async (candidate: HyresultAthleteCandidate) => {
     if (isOffline) {
-      setError('No connection. Connect to the internet to load athlete stats.');
+      setError(t('results.error.offlineLoad'));
       return;
     }
 
     setLoadingProfile(true);
     setError(null);
-    setSavedMessage(null);
+    setSuccessMessage(null);
     try {
-      const nextHyresultProfile = await fetchHyresultAthleteProfile(candidate.url);
+      const nextHyresultProfile = await retryHyresultRequest(() => fetchHyresultAthleteProfile(candidate.url));
       persistHyresultProfile(nextHyresultProfile);
       setCandidates([]);
+      setSuccessMessage({
+        kind: 'results',
+        title: t('results.success.readyTitle'),
+        description: t('results.success.readyDescription'),
+      });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Could not load athlete stats.');
+      setError(getResultsErrorMessage(loadError, 'results.error.loadFailed', t));
     } finally {
       setLoadingProfile(false);
     }
@@ -649,15 +857,23 @@ const HyresultAthletePage = () => {
 
   const handleRefresh = async () => {
     if (!selectedProfile?.url) return;
+    if (isOffline) {
+      setError(t('results.error.offlineCheck'));
+      return;
+    }
     setLoadingProfile(true);
-    setSavedMessage(null);
+    setSuccessMessage(null);
     setError(null);
     try {
-      const refreshedProfile = await fetchHyresultAthleteProfile(selectedProfile.url);
+      const refreshedProfile = await retryHyresultRequest(() => fetchHyresultAthleteProfile(selectedProfile.url));
       persistHyresultProfile(refreshedProfile);
-      setSavedMessage('HYRESULT stats updated.');
+      setSuccessMessage({
+        kind: 'results',
+        title: t('results.success.readyTitle'),
+        description: t('results.success.readyDescription'),
+      });
     } catch (refreshError) {
-      setError(refreshError instanceof Error ? refreshError.message : 'Could not update athlete stats.');
+      setError(getResultsErrorMessage(refreshError, 'results.error.refreshFailed', t));
     } finally {
       setLoadingProfile(false);
     }
@@ -665,95 +881,98 @@ const HyresultAthletePage = () => {
 
   const handleImport = () => {
     if (!profile || !selectedProfile) return;
-    const nextProfile = importProfileStats(profile, selectedProfile, name);
+    setError(null);
+    const nextProfile = importProfileStats(profile, selectedProfile, `${firstName} ${lastName}`.trim());
     saveStoredProfile(nextProfile);
     setProfile(nextProfile);
-    setSavedMessage('HYRESULT stats imported into your training profile.');
+    setSuccessMessage({
+      kind: 'import',
+      title: t('results.success.importTitle'),
+      description: t('results.success.importDescription'),
+    });
+  };
+
+  const handleCheckResults = async () => {
+    if (isOffline) {
+      setError(t('results.error.offlineCheck'));
+      return;
+    }
+
+    const enteredName = `${firstName} ${lastName}`.trim().toLowerCase();
+    const selectedName = selectedProfile?.name.trim().toLowerCase();
+
+    if (selectedProfile?.url && enteredName && enteredName === selectedName) {
+      await handleRefresh();
+      return;
+    }
+
+    await handleSearch();
+  };
+
+  const handleBottomNavChange = (tab: TabType) => {
+    if (tab === 'results') return;
+    navigate('/', { state: { tab } });
   };
 
   return (
     <div className="min-h-[100dvh] px-4 pb-24 pt-6">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex items-start gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
+        <div className="flex items-center justify-between gap-3 pt-1">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-              <Sparkles className="h-3.5 w-3.5" />
-              HYRESULT sync
-            </div>
-            <h1 className="mt-3 font-heading text-3xl text-foreground">HYRESULT Athlete Stats</h1>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Search your athlete page, pick the correct result if names overlap, then review race history, personal bests, and split analytics on a dedicated screen.
-            </p>
+            <h1 className="font-heading text-3xl text-foreground">{t('nav.results')}</h1>
           </div>
+          <Button type="button" variant="outline" className="h-10 rounded-full px-4" onClick={() => navigate('/profile/hyresult/rankings')}>
+            <Trophy className="h-4 w-4" />
+            {t('results.rankings.button')}
+          </Button>
         </div>
-
-        {isOffline && (
-          <Alert variant="destructive" className="border-destructive/40 bg-destructive/5">
-            <CloudOff className="h-4 w-4" />
-            <AlertTitle>No connection</AlertTitle>
-            <AlertDescription>Connect to the internet to search HYRESULT and load athlete analytics.</AlertDescription>
-          </Alert>
-        )}
-
-        {error && (
-          <Alert variant="destructive" className="border-destructive/40 bg-destructive/5">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>HYRESULT lookup failed</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {savedMessage && (
-          <Alert className="border-primary/30 bg-primary/5 text-foreground">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <AlertTitle>Profile updated</AlertTitle>
-            <AlertDescription>{savedMessage}</AlertDescription>
-          </Alert>
-        )}
 
         <section className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="gradient-card rounded-3xl border border-border/50 p-5 shadow-card">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               <UserRoundSearch className="h-3.5 w-3.5 text-primary" />
-              Find athlete
+              {t('results.findAthlete')}
             </div>
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
               <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Davide Liu"
-                autoComplete="name"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                placeholder={t('results.name')}
+                autoComplete="given-name"
                 className="h-12 border-border/50 bg-background/60"
               />
-              <Button type="button" variant="hero" className="h-12 min-w-44" disabled={searching || loadingProfile || isOffline} onClick={handleSearch}>
+              <Input
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                placeholder={t('results.surname')}
+                autoComplete="family-name"
+                className="h-12 border-border/50 bg-background/60"
+              />
+              <Button type="button" variant="hero" className="h-12 min-w-44" disabled={searching || loadingProfile || isOffline} onClick={handleCheckResults}>
                 {searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
-                {searching ? 'Searching...' : 'Find Athlete'}
-              </Button>
-              <Button type="button" variant="outline" className="h-12 min-w-36" disabled={loadingProfile || isOffline || !selectedProfile?.url} onClick={handleRefresh}>
-                {loadingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Clock3 className="mr-2 h-4 w-4" />}
-                Update
+                {searching || loadingProfile ? t('results.checking') : t('results.checkResults')}
               </Button>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {[
-                { label: 'Saved name', value: profile?.name || 'Add your name' },
-                { label: 'Current HYRESULT athlete', value: selectedProfile?.name || 'Not linked' },
-                { label: 'Last imported open PB', value: formatSeconds(profile?.hyroxOpenPB) },
-              ].map((item) => (
-                <div key={item.label} className="rounded-2xl border border-border/50 bg-background/60 p-3">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{item.label}</div>
-                  <div className="mt-1 text-sm font-semibold text-foreground">{item.value}</div>
-                </div>
-              ))}
-            </div>
+            {resultsSuccessMessage && (
+              <Alert className="mt-4 border-primary/30 bg-primary/5 text-foreground shadow-card">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <AlertTitle>{resultsSuccessMessage.title}</AlertTitle>
+                <AlertDescription>{resultsSuccessMessage.description}</AlertDescription>
+              </Alert>
+            )}
+
+            {error && (
+              <Alert variant="destructive" className="mt-4 border-destructive/40 bg-destructive/5">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>{t('results.error.title')}</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
             {candidates.length > 1 && (
               <div className="mt-5 space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Choose the right athlete</div>
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t('results.chooseAthlete')}</div>
                 <div className="grid gap-3">
                   {candidates.map((candidate) => (
                     <button
@@ -767,10 +986,10 @@ const HyresultAthletePage = () => {
                         <div>
                           <div className="text-base font-semibold text-foreground">{candidate.name}</div>
                           <div className="mt-1 text-xs text-muted-foreground">{[candidate.nationality, candidate.summary].filter(Boolean).join(' • ')}</div>
-                          <div className="mt-2 text-xs text-muted-foreground">{buildRaceSubtitle(candidate)}</div>
+                          <div className="mt-2 text-xs text-muted-foreground">{buildRaceSubtitle(candidate, t)}</div>
                         </div>
                         <div className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                          Open
+                          {t('results.open')}
                           <ArrowRight className="h-3.5 w-3.5" />
                         </div>
                       </div>
@@ -784,27 +1003,22 @@ const HyresultAthletePage = () => {
           <div className="rounded-3xl border border-border/50 bg-[radial-gradient(circle_at_top,_rgba(249,115,22,0.16),_transparent_60%),linear-gradient(180deg,rgba(24,24,27,0.98),rgba(12,10,9,0.98))] p-5 shadow-card">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary/90">
               <Trophy className="h-3.5 w-3.5" />
-              Athlete summary
+              {t('results.athleteSummary')}
             </div>
 
             {selectedProfile ? (
               <div className="mt-4 space-y-5">
                 <div>
                   <div className="text-2xl font-heading text-white">{selectedProfile.name}</div>
-                  <div className="mt-1 text-sm text-white/70">{[selectedProfile.nationality, selectedProfile.summary].filter(Boolean).join(' • ')}</div>
-                  <a href={selectedProfile.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                    <Link2 className="h-3.5 w-3.5" />
-                    View source on HYRESULT
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="mt-2 text-sm text-white/70">{selectedProfile.nationality || t('results.nationalityUnavailable')}</div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Races', value: selectedProfile.races },
-                    { label: 'Divisions', value: selectedProfile.divisions },
-                    { label: 'Seasons', value: selectedProfile.seasons },
-                    { label: 'Partners', value: selectedProfile.partners },
+                    { label: t('results.races'), value: selectedProfile.races },
+                    { label: t('results.divisions'), value: selectedProfile.divisions },
+                    { label: t('results.seasons'), value: selectedProfile.seasons },
+                    { label: t('results.partners'), value: selectedProfile.partners },
                   ].map((item) => (
                     <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 p-3">
                       <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">{item.label}</div>
@@ -814,12 +1028,20 @@ const HyresultAthletePage = () => {
                 </div>
 
                 <Button type="button" variant="hero" className="h-12 w-full" onClick={handleImport}>
-                  Import Into Training Profile
+                  {t('results.importTrainingProfile')}
                 </Button>
+
+                {importSuccessMessage && (
+                  <Alert className="border-primary/30 bg-primary/10 text-white shadow-card">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <AlertTitle>{importSuccessMessage.title}</AlertTitle>
+                    <AlertDescription className="text-white/80">{importSuccessMessage.description}</AlertDescription>
+                  </Alert>
+                )}
               </div>
             ) : (
               <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/5 p-6 text-sm text-white/65">
-                Search an athlete to unlock race history, PB summaries, and charts here.
+                {t('results.emptySummary')}
               </div>
             )}
           </div>
@@ -829,22 +1051,35 @@ const HyresultAthletePage = () => {
           <section className="space-y-4">
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as StatsSubpage)}>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">What to show</div>
-                  <h2 className="mt-1 font-heading text-2xl text-foreground">Stats subpages</h2>
-                </div>
                 <div className="overflow-x-auto">
                   <TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-6 rounded-none border-b border-border/40 bg-transparent p-0">
-                    <TabsTrigger value="races" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">Races</TabsTrigger>
-                    <TabsTrigger value="personal-bests" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">PBs</TabsTrigger>
-                    <TabsTrigger value="timings" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">Timings</TabsTrigger>
+                    <TabsTrigger value="races" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{t('results.races')}</TabsTrigger>
+                    <TabsTrigger value="personal-bests" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{t('results.pbs')}</TabsTrigger>
+                    <TabsTrigger value="timings" className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-lg font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{t('results.timings')}</TabsTrigger>
                   </TabsList>
+                </div>
+
+                <div className="w-full sm:w-[220px]">
+                  <Select value={divisionFilter} onValueChange={setDivisionFilter}>
+                    <SelectTrigger className="h-11 border-border/50 bg-background/60">
+                      <SelectValue placeholder={t('results.allDivs')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('results.allDivs')}</SelectItem>
+                      {divisionFilterOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {`${option.label} (${option.count})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <TabsContent value="races" className="mt-6 space-y-4">
+                <div className="space-y-4">
                 <div className="grid gap-3">
-                  {selectedProfile.recentRaces.map((race) => (
+                  {filteredRecentRaces.map((race) => (
                     <button
                       key={`${race.idp}-${race.date_start ?? ''}`}
                       type="button"
@@ -853,10 +1088,10 @@ const HyresultAthletePage = () => {
                     >
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:gap-4">
                         <div className="min-w-0 flex-1">
-                          <div className="break-words text-[1.15rem] font-semibold leading-tight text-foreground sm:text-[1.35rem]">{race.name || race.location}</div>
-                          <div className="mt-1 break-words text-lg leading-tight text-muted-foreground/95">{buildRaceCategoryLine(race)}</div>
-                          {buildRacePartnerLine(race, selectedProfile.knownPartners) && (
-                            <div className="mt-2 break-words text-base leading-tight text-foreground/82">{buildRacePartnerLine(race, selectedProfile.knownPartners)}</div>
+                          <div className="break-words text-[1.15rem] font-semibold leading-tight text-foreground sm:text-[1.35rem]">{translateResultsSourceText(race.name || race.location, language, t) || race.location}</div>
+                            <div className="mt-1 break-words text-lg leading-tight text-muted-foreground/95">{buildRaceCategoryLine(race, language, t)}</div>
+                          {buildRacePartnerLine(race, selectedProfile.name) && (
+                            <div className="mt-2 break-words text-base leading-tight text-foreground/82">{buildRacePartnerLine(race, selectedProfile.name)}</div>
                           )}
                         </div>
                         <div className="max-w-[38vw] shrink-0 text-right sm:max-w-none">
@@ -866,25 +1101,30 @@ const HyresultAthletePage = () => {
                       </div>
 
                       <div className="mt-3 flex flex-col gap-2 border-t border-border/30 pt-3 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
-                        <div className="min-w-0 truncate">{race.location || 'Location unavailable'}</div>
-                        <div className="text-left sm:text-right">{formatDate(race.date_start)}</div>
+                        <div className="min-w-0 truncate">{race.location || t('results.locationUnavailable')}</div>
+                        <div className="text-left sm:text-right">{formatDate(race.date_start, language, t)}</div>
                       </div>
                     </button>
                   ))}
                 </div>
+                {filteredRecentRaces.length === 0 && (
+                  <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">{t('results.noRacesForDivision')}</div>
+                )}
+                </div>
               </TabsContent>
 
               <TabsContent value="personal-bests" className="mt-6 grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+              <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
                 <div className="space-y-6 xl:col-span-2">
                   <div className="space-y-3">
                     <div>
-                      <h3 className="font-heading text-xl text-foreground">Personal Bests</h3>
+                      <h3 className="font-heading text-xl text-foreground">{t('results.personalBests')}</h3>
                     </div>
                     <div className="gradient-card overflow-hidden rounded-[26px] border border-border/50 shadow-card">
-                      {selectedProfile.personalBests.map((pb) => (
+                      {filteredPersonalBests.map((pb) => (
                         <div key={`${pb.division}-${pb.gender}`} className="flex items-center gap-3 border-b border-border/40 px-4 py-4 last:border-b-0 sm:px-5">
                           <div className="min-w-0 flex-1">
-                            <div className="text-xl font-medium text-foreground">{`${pb.division} ${pb.gender}`}</div>
+                            <div className="text-xl font-medium text-foreground">{translateResultsSourceText(`${pb.division} ${pb.gender}`.trim(), language, t)}</div>
                             <div className="mt-1 text-sm text-muted-foreground">{[pb.location, pb.year].filter(Boolean).join(' ')}</div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -894,19 +1134,22 @@ const HyresultAthletePage = () => {
                           </div>
                         </div>
                       ))}
+                      {filteredPersonalBests.length === 0 && (
+                        <div className="px-4 py-4 text-sm text-muted-foreground sm:px-5">{t('results.noPbsForDivision')}</div>
+                      )}
                     </div>
                   </div>
 
                   <div className="grid gap-6 xl:grid-cols-2">
                     <div className="space-y-3">
                       <div>
-                        <h3 className="font-heading text-xl text-foreground">Best Ranks (Total)</h3>
+                        <h3 className="font-heading text-xl text-foreground">{t('results.bestRanksTotal')}</h3>
                       </div>
                       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                         {bestTotalRankCards.length > 0 ? bestTotalRankCards.map((card) => (
                           <div key={`total-${card.key}`} className="gradient-card relative flex min-h-[148px] w-full flex-col items-center justify-center rounded-[22px] border border-border/60 px-2 py-4 text-center shadow-card sm:min-h-36 sm:px-4 sm:py-5">
                             <div className="font-heading text-4xl leading-none text-foreground sm:text-5xl">{formatRankValue(card.value)}</div>
-                            <div className="mt-5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground sm:mt-6 sm:text-base">{card.label}</div>
+                            <div className="mt-5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground sm:mt-6 sm:text-base">{t(card.labelKey)}</div>
                             {card.count > 1 && (
                               <div className="absolute bottom-2 right-0 z-10 translate-x-1/3 rounded-full border border-border/60 bg-background px-2 py-0.5 text-[11px] font-semibold text-foreground shadow-sm sm:bottom-3 sm:px-2.5 sm:py-1 sm:text-xs">
                                 x{card.count}
@@ -914,20 +1157,20 @@ const HyresultAthletePage = () => {
                             )}
                           </div>
                         )) : (
-                          <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">No total rank history available yet.</div>
+                          <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">{t('results.noTotalRankHistory')}</div>
                         )}
                       </div>
                     </div>
 
                     <div className="space-y-3">
                       <div>
-                        <h3 className="font-heading text-xl text-foreground">Best Ranks (Age Group)</h3>
+                        <h3 className="font-heading text-xl text-foreground">{t('results.bestRanksAgeGroup')}</h3>
                       </div>
                       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                         {bestAgeGroupRankCards.length > 0 ? bestAgeGroupRankCards.map((card) => (
                           <div key={`age-${card.key}`} className="gradient-card relative flex min-h-[148px] w-full flex-col items-center justify-center rounded-[22px] border border-border/60 px-2 py-4 text-center shadow-card sm:min-h-36 sm:px-4 sm:py-5">
                             <div className="font-heading text-4xl leading-none text-foreground sm:text-5xl">{formatRankValue(card.value)}</div>
-                            <div className="mt-5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground sm:mt-6 sm:text-base">{card.label}</div>
+                            <div className="mt-5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground sm:mt-6 sm:text-base">{t(card.labelKey)}</div>
                             {card.count > 1 && (
                               <div className="absolute bottom-2 right-0 z-10 translate-x-1/3 rounded-full border border-border/60 bg-background px-2 py-0.5 text-[11px] font-semibold text-foreground shadow-sm sm:bottom-3 sm:px-2.5 sm:py-1 sm:text-xs">
                                 x{card.count}
@@ -935,7 +1178,7 @@ const HyresultAthletePage = () => {
                             )}
                           </div>
                         )) : (
-                          <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">No age-group rank history available yet.</div>
+                          <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">{t('results.noAgeGroupRankHistory')}</div>
                         )}
                       </div>
                     </div>
@@ -943,7 +1186,7 @@ const HyresultAthletePage = () => {
 
                   <div className="space-y-3">
                     <div>
-                      <h3 className="font-heading text-xl text-foreground">Category Trends</h3>
+                      <h3 className="font-heading text-xl text-foreground">{t('results.categoryTrends')}</h3>
                     </div>
                     {raceTrendData.categoryCharts.length > 0 ? (
                       <div className="grid gap-4 xl:grid-cols-2">
@@ -951,7 +1194,7 @@ const HyresultAthletePage = () => {
                           <div key={chart.key} className="gradient-card rounded-[26px] border border-border/50 p-4 shadow-card">
                             <div className="mb-3">
                               <div className="text-base font-semibold text-foreground">{chart.label}</div>
-                              <div className="text-xs text-muted-foreground">{chart.rows.length} race results</div>
+                              <div className="text-xs text-muted-foreground">{t('results.raceResultsCount', { n: chart.rows.length })}</div>
                             </div>
                             <ChartContainer config={chart.chartConfig} className="h-[260px] w-full aspect-auto">
                               <LineChart data={chart.rows}>
@@ -973,44 +1216,47 @@ const HyresultAthletePage = () => {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">Category trend appears once one category has at least two race results to compare.</div>
+                      <div className="rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">{t('results.categoryTrendEmpty')}</div>
                     )}
                   </div>
                 </div>
+              </div>
               </TabsContent>
 
-              <TabsContent value="timings" className="mt-6 -mx-4 sm:mx-0">
-                <div className="overflow-x-auto px-4 sm:px-0">
-                  <div className="min-w-full">
-                    <div className="grid grid-cols-[minmax(120px,1.5fr)_72px_72px_72px] items-center gap-2 px-2 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4">
-                      <div>Split</div>
-                      <div className="text-right">Fastest</div>
-                      <div className="text-right">Average</div>
-                      <div className="text-right">Slowest</div>
+              <TabsContent value="timings" className="mt-6">
+              <div>
+                <div>
+                  <div className="w-full">
+                    <div className="grid grid-cols-[minmax(0,1fr)_58px_58px_58px] items-center gap-1.5 px-1 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4 sm:text-[11px] sm:tracking-[0.18em]">
+                      <div>{t('results.split')}</div>
+                      <div className="text-right">{t('results.fastest')}</div>
+                      <div className="text-right">{t('results.average')}</div>
+                      <div className="text-right">{t('results.slowest')}</div>
                     </div>
 
                     {timingRows.map((row) => (
                       <div
                         key={row.key}
                         className={row.kind === 'station'
-                          ? 'grid grid-cols-[minmax(136px,1.7fr)_72px_72px_72px] items-center gap-2 bg-secondary/35 px-2 py-3 sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4 sm:py-4'
-                          : 'grid grid-cols-[minmax(136px,1.7fr)_72px_72px_72px] items-center gap-2 px-2 py-3 sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4 sm:py-4'}
+                          ? 'grid grid-cols-[minmax(0,1fr)_58px_58px_58px] items-center gap-1.5 bg-secondary/35 px-1 py-3 sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4 sm:py-4'
+                          : 'grid grid-cols-[minmax(0,1fr)_58px_58px_58px] items-center gap-1.5 px-1 py-3 sm:grid-cols-[minmax(220px,2fr)_92px_92px_92px] sm:gap-4 sm:px-4 sm:py-4'}
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className={row.kind === 'run' ? 'inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-secondary text-foreground text-sm font-semibold' : 'inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-primary/15 text-primary text-sm font-semibold'}>
+                          <div className={row.kind === 'run' ? 'inline-flex h-8 min-w-8 items-center justify-center rounded-xl bg-secondary text-foreground text-xs font-semibold sm:h-9 sm:min-w-9 sm:text-sm' : 'inline-flex h-8 min-w-8 items-center justify-center rounded-xl bg-primary/15 text-primary text-xs font-semibold sm:h-9 sm:min-w-9 sm:text-sm'}>
                             {row.index}
                           </div>
-                          <div className="min-w-0 max-w-[8.5rem] text-sm font-medium leading-tight text-foreground whitespace-normal break-words sm:max-w-none sm:text-base">
+                          <div className="min-w-0 text-[13px] font-medium leading-tight text-foreground whitespace-normal break-words sm:max-w-none sm:text-base">
                             {row.label}
                           </div>
                         </div>
-                        <div className="text-right font-mono text-sm text-foreground sm:text-base">{formatSeconds(row.fastest)}</div>
-                        <div className="text-right font-mono text-sm text-foreground sm:text-base">{formatSeconds(row.average)}</div>
-                        <div className="text-right font-mono text-sm text-foreground sm:text-base">{formatSeconds(row.slowest)}</div>
+                        <div className="text-right font-mono text-[13px] text-foreground sm:text-base">{formatSeconds(row.fastest)}</div>
+                        <div className="text-right font-mono text-[13px] text-foreground sm:text-base">{formatSeconds(row.average)}</div>
+                        <div className="text-right font-mono text-[13px] text-foreground sm:text-base">{formatSeconds(row.slowest)}</div>
                       </div>
                     ))}
                   </div>
                 </div>
+              </div>
               </TabsContent>
             </Tabs>
           </section>
@@ -1024,7 +1270,7 @@ const HyresultAthletePage = () => {
                   <div className="flex items-start justify-between gap-4 pr-1">
                     <div className="min-w-0 space-y-2 text-left">
                       <div className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                        {[selectedRace.division, categoryLabel(selectedRace), selectedRace.agegroup]
+                        {[translateResultsSourceText(selectedRace.division, language, t), categoryLabel(selectedRace, language, t), selectedRace.agegroup]
                           .filter(Boolean)
                           .join(' / ')}
                       </div>
@@ -1032,11 +1278,11 @@ const HyresultAthletePage = () => {
                         {selectedRace.location}
                       </DialogTitle>
                       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                        <span>{formatDate(selectedRace.date_start)}</span>
+                        <span>{formatDate(selectedRace.date_start, language, t)}</span>
                       </div>
-                      {buildRacePartnerLine(selectedRace, selectedProfile?.knownPartners) && (
+                      {buildRacePartnerLine(selectedRace, selectedProfile?.name) && (
                         <div className="text-sm text-muted-foreground/85">
-                          {buildRacePartnerLine(selectedRace, selectedProfile?.knownPartners)}
+                          {buildRacePartnerLine(selectedRace, selectedProfile?.name)}
                         </div>
                       )}
                     </div>
@@ -1044,7 +1290,7 @@ const HyresultAthletePage = () => {
                       <button
                         type="button"
                         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/80 text-2xl leading-none text-muted-foreground transition-colors hover:text-foreground"
-                        aria-label="Close"
+                        aria-label={t('results.close')}
                       >
                         ×
                       </button>
@@ -1055,13 +1301,13 @@ const HyresultAthletePage = () => {
                 <div className="space-y-6">
                   {/* ── Race Stats ─────────────────────────────────────── */}
                   <div className="space-y-3">
-                    <h3 className="font-heading text-xl text-foreground">Race Stats</h3>
+                    <h3 className="font-heading text-xl text-foreground">{t('results.raceStats')}</h3>
                     <div className="grid grid-cols-2 gap-3">
                       {([
-                        { label: 'Total Time', key: 't_total' as keyof HyresultRaceResult, color: '#eab308', statKey: 'total' },
-                        { label: 'Runs', key: 't_ra' as keyof HyresultRaceResult, color: '#ff3b6b', statKey: 'runs' },
-                        { label: 'Workouts', key: 't_wa' as keyof HyresultRaceResult, color: '#6366f1', statKey: 'workouts' },
-                        { label: 'Roxzone', key: 't_rx' as keyof HyresultRaceResult, color: '#06b6d4', statKey: 'roxzone' },
+                        { label: t('results.totalTime'), key: 't_total' as keyof HyresultRaceResult, color: '#eab308', statKey: 'total' },
+                        { label: t('results.running'), key: 't_ra' as keyof HyresultRaceResult, color: '#ff3b6b', statKey: 'runs' },
+                        { label: t('results.workouts'), key: 't_wa' as keyof HyresultRaceResult, color: '#6366f1', statKey: 'workouts' },
+                        { label: t('results.roxzone'), key: 't_rx' as keyof HyresultRaceResult, color: '#06b6d4', statKey: 'roxzone' },
                       ] as const).map((item) => {
                         const fieldStat = resultStats?.metricStats?.[item.statKey];
                         const val = readRaceMetric(selectedRace!, item.key) ?? fieldStat?.time;
@@ -1077,10 +1323,10 @@ const HyresultAthletePage = () => {
                             {(rank !== null || topPct !== undefined || loadingResultStats) && (
                               <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
                                 {rank !== null && (
-                                  <span>#{rank}{nTotal ? ` of ${nTotal}` : ' overall'}</span>
+                                  <span>{nTotal ? t('results.rankOf', { rank, total: nTotal }) : t('results.rankOverall', { rank })}</span>
                                 )}
                                 {topPct !== undefined && (
-                                  <span className="font-semibold" style={{ color: item.color }}>top {formatPercent(topPct)}</span>
+                                  <span className="font-semibold" style={{ color: item.color }}>{t('results.topPercent', { percent: formatPercent(topPct) })}</span>
                                 )}
                                 {loadingResultStats && !fieldStat && (
                                   <span className="opacity-50">…</span>
@@ -1098,11 +1344,11 @@ const HyresultAthletePage = () => {
                     <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
                       <div className="space-y-3">
                         <div>
-                          <h3 className="font-heading text-xl text-foreground">Performance Radar</h3>
-                          <p className="mt-1 text-sm text-muted-foreground">Percentiles based on all athletes in this race division.</p>
+                          <h3 className="font-heading text-xl text-foreground">{t('results.performanceRadar')}</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">{t('results.performanceRadarDescription')}</p>
                         </div>
                         <div className="gradient-card rounded-[26px] border border-border/50 p-4 shadow-card">
-                          <ChartContainer config={{ score: { label: 'Performance', color: '#f5df4d' } }} className="h-[300px] w-full aspect-auto">
+                          <ChartContainer config={{ score: { label: t('results.performance'), color: '#f5df4d' } }} className="h-[300px] w-full aspect-auto">
                             <RadarChart data={selectedRaceRadar} outerRadius="72%">
                               <PolarGrid gridType="polygon" stroke="hsl(var(--border))" />
                               <PolarAngleAxis dataKey="label" tick={<RadarAxisTick />} />
@@ -1115,8 +1361,8 @@ const HyresultAthletePage = () => {
 
                       <div className="space-y-3">
                         <div>
-                          <h3 className="font-heading text-xl text-foreground">Workout Summary</h3>
-                          <p className="mt-1 text-sm text-muted-foreground">Station-focused totals from this race.</p>
+                          <h3 className="font-heading text-xl text-foreground">{t('results.workoutSummary')}</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">{t('results.workoutSummaryDescription')}</p>
                         </div>
                         <div className="grid grid-cols-3 gap-3">
                           {(() => {
@@ -1126,9 +1372,9 @@ const HyresultAthletePage = () => {
                             const totalTime = readRaceMetric(selectedRace!, 't_total');
                             const workoutRatio = workoutTotal && totalTime ? (workoutTotal / totalTime) * 100 : undefined;
                             return [
-                              { label: 'Workout Total', value: formatSeconds(workoutTotal) },
-                              { label: 'Workout Average', value: formatSeconds(workoutAverage) },
-                              { label: 'Workout Ratio', value: workoutRatio ? `${workoutRatio.toFixed(1)}%` : '—' },
+                              { label: t('results.workoutTotal'), value: formatSeconds(workoutTotal) },
+                              { label: t('results.workoutAverage'), value: formatSeconds(workoutAverage) },
+                              { label: t('results.workoutRatio'), value: workoutRatio ? `${workoutRatio.toFixed(1)}%` : '—' },
                             ].map((item) => (
                               <div key={item.label} className="gradient-card rounded-[22px] border border-border/50 px-3 py-4 text-center shadow-card">
                                 <div className="font-mono text-xl font-semibold text-indigo-400 leading-tight">{item.value}</div>
@@ -1144,7 +1390,7 @@ const HyresultAthletePage = () => {
                   {/* ── Station Breakdown ──────────────────────────────── */}
                   {selectedRaceStationTiles.length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="font-heading text-xl text-foreground">Station Breakdown</h3>
+                      <h3 className="font-heading text-xl text-foreground">{t('results.stationBreakdown')}</h3>
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {selectedRaceStationTiles.map((tile) => {
                           const pbDelta = tile.pbTime !== undefined ? tile.time - tile.pbTime : undefined;
@@ -1156,20 +1402,20 @@ const HyresultAthletePage = () => {
                               {(tile.topPercent !== undefined || tile.rank !== undefined) && (
                                 <div className="mt-1 text-[11px] font-semibold text-indigo-300">
                                   {tile.rank !== undefined && (
-                                    <span>#{tile.rank}{tile.sampleSize ? ` of ${tile.sampleSize}` : ''}</span>
+                                    <span>{tile.sampleSize ? t('results.rankOf', { rank: tile.rank, total: tile.sampleSize }) : `#${tile.rank}`}</span>
                                   )}
                                   {tile.rank !== undefined && tile.topPercent !== undefined && <span> &middot; </span>}
-                                  {tile.topPercent !== undefined && <span>top {formatPercent(tile.topPercent)}</span>}
+                                  {tile.topPercent !== undefined && <span>{t('results.topPercent', { percent: formatPercent(tile.topPercent) })}</span>}
                                 </div>
                               )}
                               {pbDelta !== undefined && (
                                 <div className={`mt-0.5 text-[11px] font-medium ${pbDelta > 0 ? 'text-red-400' : pbDelta < 0 ? 'text-green-400' : 'text-yellow-400'}`}>
-                                  {pbDelta === 0 ? '★ PB' : `${pbDelta > 0 ? '+' : '-'}${formatSeconds(Math.abs(pbDelta))} vs PB`}
+                                  {pbDelta === 0 ? t('results.pbBadge') : t('results.vsPb', { delta: `${pbDelta > 0 ? '+' : '-'}${formatSeconds(Math.abs(pbDelta))}` })}
                                 </div>
                               )}
                               {avgDelta !== undefined && (
                                 <div className={`mt-0.5 text-[11px] font-medium ${avgDelta > 0 ? 'text-red-400/90' : avgDelta < 0 ? 'text-green-400/90' : 'text-muted-foreground'}`}>
-                                  {avgDelta === 0 ? 'avg' : `${avgDelta > 0 ? '+' : '-'}${formatSeconds(Math.abs(avgDelta))} vs avg`}
+                                  {avgDelta === 0 ? t('results.avg') : t('results.vsAvg', { delta: `${avgDelta > 0 ? '+' : '-'}${formatSeconds(Math.abs(avgDelta))}` })}
                                 </div>
                               )}
                             </div>
@@ -1184,6 +1430,8 @@ const HyresultAthletePage = () => {
           </DialogContent>
         </Dialog>
       </div>
+
+      <BottomNav activeTab="results" onTabChange={handleBottomNavChange} />
     </div>
   );
 };

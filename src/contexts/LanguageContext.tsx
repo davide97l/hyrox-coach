@@ -28,6 +28,7 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.profile': 'Profile',
     'nav.plans': 'Plans',
     'nav.workouts': 'Workouts',
+    'nav.results': 'Results',
     'nav.calendar': 'Calendar',
     
     // Profile
@@ -914,6 +915,7 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.profile': '个人资料',
     'nav.plans': '计划',
     'nav.workouts': '训练',
+    'nav.results': '成绩',
     'nav.calendar': '日历',
     
     // Profile

@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, startOfDay } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 import { BottomNav, TabType } from '@/components/BottomNav';
 import { HeroLanding } from '@/components/HeroLanding';
 import { LoadingPage } from '@/components/LoadingPage';
@@ -12,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
 import { WorkoutsView } from '@/components/WorkoutsView';
+import { loadStoredProfile, PROFILE_UPDATED_EVENT } from '@/lib/profileStorage';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
@@ -95,6 +97,7 @@ function clearLocalTrainingCache() {
 }
 
 const Index = () => {
+  const navigate = useNavigate();
   const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
   const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
   // Load from localStorage synchronously for instant first paint (no loading screen).
@@ -193,6 +196,18 @@ const Index = () => {
       localStorage.setItem('hyrox-profile', JSON.stringify(profile));
     }
   }, [profile]);
+
+  useEffect(() => {
+    const handleProfileUpdated = () => {
+      const nextProfile = loadStoredProfile();
+      if (nextProfile) {
+        setProfile(nextProfile);
+      }
+    };
+
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('hyrox-plans', JSON.stringify(savedPlans));
@@ -440,6 +455,10 @@ const Index = () => {
       <BottomNav
         activeTab={activeTab}
         onTabChange={(tab) => {
+          if (tab === 'results') {
+            navigate('/profile/hyresult');
+            return;
+          }
           if (tab === 'plans' && savedPlans.length === 0) {
             setActiveTab('plans');
             return;

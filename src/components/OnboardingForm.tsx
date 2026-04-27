@@ -1,10 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { UserProfile, Gender, RunningPBs, HyroxStationTimes } from '@/types';
+import { UserProfile, Gender, RunningPBs, HyroxStationTimes, HyresultAthleteProfile } from '@/types';
 import { User, Timer, ChevronDown, Calendar as CalendarIcon, Ruler, Weight } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { TimePicker } from './TimePicker';
@@ -69,12 +70,14 @@ function getHyroxAgeGroup(birthDate: Date): string {
 export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps) {
   const { t } = useLanguage();
   
+  const [name, setName] = useState(initialProfile?.name || '');
   const [gender, setGender] = useState<Gender>(initialProfile?.gender || 'male');
   const [height, setHeight] = useState<number | undefined>(initialProfile?.height);
   const [weight, setWeight] = useState<number | undefined>(initialProfile?.weight);
   const [birthDate, setBirthDate] = useState<Date | undefined>(
     initialProfile?.birthDate ? new Date(initialProfile.birthDate) : undefined
   );
+  const [hyresultProfile, setHyresultProfile] = useState<HyresultAthleteProfile | undefined>(initialProfile?.hyresultProfile);
   
   // Hyrox PBs
   const [hyroxOpenPB, setHyroxOpenPB] = useState(formatTimeValue(initialProfile?.hyroxOpenPB));
@@ -144,6 +147,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     if (wallBalls) stationTimes.wallBalls = parseTimeInput(wallBalls);
     
     return {
+      name: name.trim() || undefined,
       gender,
       height,
       weight,
@@ -152,8 +156,31 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       hyroxProPB: parseTimeInput(hyroxProPB),
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
       stationTimes: Object.keys(stationTimes).length > 0 ? stationTimes : undefined,
+      hyresultProfile,
     };
-  }, [gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls]);
+  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, hyresultProfile]);
+
+  const handleImportHyresultProfile = (profile: HyresultAthleteProfile) => {
+    if (profile.bestOpenPbSeconds) {
+      setHyroxOpenPB(formatTimeValue(profile.bestOpenPbSeconds));
+    }
+
+    if (profile.bestProPbSeconds) {
+      setHyroxProPB(formatTimeValue(profile.bestProPbSeconds));
+    }
+
+    const splits = profile.averageSoloStationSplits;
+    if (splits?.t_w1) setSkiErg(formatTimeValue(splits.t_w1));
+    if (splits?.t_w2) setSledPush(formatTimeValue(splits.t_w2));
+    if (splits?.t_w3) setSledPull(formatTimeValue(splits.t_w3));
+    if (splits?.t_w4) setBurpeeBroadJump(formatTimeValue(splits.t_w4));
+    if (splits?.t_w5) setRowing(formatTimeValue(splits.t_w5));
+    if (splits?.t_w6) setFarmersCarry(formatTimeValue(splits.t_w6));
+    if (splits?.t_w7) setLunges(formatTimeValue(splits.t_w7));
+    if (splits?.t_w8) setWallBalls(formatTimeValue(splits.t_w8));
+
+    setShowStationTimes(true);
+  };
 
   // Validation ranges (seconds)
   const RANGES = {
@@ -204,7 +231,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
+  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,6 +259,23 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       animate="visible"
       className="space-y-6"
     >
+      <motion.div variants={itemVariants}>
+        <div className="space-y-2">
+          <Label htmlFor="name" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <User className="w-3.5 h-3.5 text-primary" />
+            Name
+          </Label>
+          <Input
+            id="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="name"
+            placeholder="Your full name"
+            className="h-12 border-border/50 bg-secondary/50"
+          />
+        </div>
+      </motion.div>
+
       {/* Gender */}
       <motion.div variants={itemVariants} className="space-y-2">
         <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">

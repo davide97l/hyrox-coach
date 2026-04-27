@@ -19,8 +19,88 @@ export interface HyroxStationTimes {
   wallBalls?: number;
 }
 
+export interface HyresultPersonalBest {
+  division: string;
+  gender: string;
+  timeSeconds: number;
+  formattedTime: string;
+  location: string;
+  year?: number;
+  rank?: number | null;
+  ageGroup?: string | null;
+  resultUrl: string;
+}
+
+export interface HyresultSplitStat {
+  key: string;
+  label: string;
+  kind: 'run' | 'station';
+  fastest?: number;
+  average?: number;
+  slowest?: number;
+}
+
+export interface HyresultRaceResult {
+  idp: string;
+  athlete_name: string;
+  name: string;
+  division: string;
+  gender: string;
+  championship?: string | null;
+  location: string;
+  agegroup?: string | null;
+  season?: number | null;
+  date_start?: string | null;
+  date_end?: string | null;
+  t_total?: number | null;
+  rank?: number | null;
+  rank_ag?: number | null;
+  t_r1?: number | null;
+  t_r2?: number | null;
+  t_r3?: number | null;
+  t_r4?: number | null;
+  t_r5?: number | null;
+  t_r6?: number | null;
+  t_r7?: number | null;
+  t_r8?: number | null;
+  t_w1?: number | null;
+  t_w2?: number | null;
+  t_w3?: number | null;
+  t_w4?: number | null;
+  t_w5?: number | null;
+  t_w6?: number | null;
+  t_w7?: number | null;
+  t_w8?: number | null;
+  t_ra?: number | null;
+  t_wa?: number | null;
+  t_rx?: number | null;
+}
+
+export interface HyresultAthleteCandidate {
+  name: string;
+  slug: string;
+  url: string;
+  nationality?: string;
+  summary?: string;
+  races: number;
+  divisions: number;
+  seasons: number;
+  partners: number;
+}
+
+export interface HyresultAthleteProfile extends HyresultAthleteCandidate {
+  personalBests: HyresultPersonalBest[];
+  splitStats: HyresultSplitStat[];
+  recentRaces: HyresultRaceResult[];
+  knownPartners?: string[];
+  averageSoloStationSplits?: Record<string, number>;
+  bestOpenPbSeconds?: number;
+  bestProPbSeconds?: number;
+}
+
 // User profile data (collected during onboarding)
 export interface UserProfile {
+  name?: string;
   gender: Gender;
   height?: number; // in cm
   weight?: number; // in kg
@@ -29,6 +109,7 @@ export interface UserProfile {
   hyroxProPB?: number; // in seconds (total race time for Pro)
   runningPBs?: RunningPBs;
   stationTimes?: HyroxStationTimes;
+  hyresultProfile?: HyresultAthleteProfile;
 }
 
 // Training plan configuration (collected when creating a plan)

@@ -16,7 +16,6 @@ import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
 import { Crown, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 
 interface ProfileViewProps {
@@ -28,7 +27,6 @@ interface ProfileViewProps {
 export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileViewProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
-  const navigate = useNavigate();
   // toast removed: notifications suppressed per user request
   const rc = useRevenueCat();
   const { logout, supabaseJwt, phone, deleteAccount } = useAuth();

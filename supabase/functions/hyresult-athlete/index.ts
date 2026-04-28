@@ -217,6 +217,59 @@ function slugifyName(name: string): string {
     .replace(/-{2,}/g, '-');
 }
 
+function tokenizeName(name: string): string[] {
+  const slug = slugifyName(name);
+  return slug ? slug.split('-').filter(Boolean) : [];
+}
+
+function buildNameVariants(name: string): string[] {
+  const tokens = tokenizeName(name);
+  if (tokens.length === 0) return [];
+
+  const variants = new Set<string>([tokens.join(' ')]);
+  if (tokens.length > 1) {
+    variants.add(tokens.slice().reverse().join(' '));
+  }
+
+  return Array.from(variants);
+}
+
+function calculateCandidateScore(queryName: string, candidate: SearchCandidate): number {
+  const queryTokens = tokenizeName(queryName);
+  const candidateTokens = tokenizeName(candidate.name);
+
+  if (queryTokens.length === 0 || candidateTokens.length === 0) {
+    return candidate.races;
+  }
+
+  const queryVariantSet = new Set(buildNameVariants(queryName));
+  const candidateName = candidateTokens.join(' ');
+
+  if (queryVariantSet.has(candidateName)) {
+    const isInvertedMatch = candidateName !== queryTokens.join(' ');
+    return (isInvertedMatch ? 95_000 : 100_000) + candidate.races;
+  }
+
+  const queryTokenSet = new Set(queryTokens);
+  const candidateTokenSet = new Set(candidateTokens);
+  const matchingTokens = queryTokens.filter((token) => candidateTokenSet.has(token)).length;
+  const containsAllQueryTokens = queryTokens.every((token) => candidateTokenSet.has(token));
+  const startsWithQuery = candidateTokens[0] === queryTokens[0];
+  const queryAppearsContiguously = candidateName.includes(queryTokens.join(' '));
+  const lengthPenalty = Math.abs(candidateTokens.length - queryTokens.length) * 40;
+  const extraPenalty = Math.max(0, candidateTokenSet.size - queryTokenSet.size) * 10;
+
+  return (
+    (containsAllQueryTokens ? 50_000 : 0)
+    + (queryAppearsContiguously ? 4_000 : 0)
+    + (startsWithQuery ? 500 : 0)
+    + (matchingTokens * 1_200)
+    + candidate.races
+    - lengthPenalty
+    - extraPenalty
+  );
+}
+
 function formatSeconds(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -877,11 +930,11 @@ function extractCandidateUrls(html: string): string[] {
 }
 
 async function searchCandidateUrls(name: string): Promise<string[]> {
-  const queries = [
-    `site:${HYRESULT_BASE_URL}/athlete "${name}"`,
-    `site:${HYRESULT_BASE_URL}/athlete ${name}`,
-    `site:${HYRESULT_BASE_URL} ${name}`,
-  ];
+  const queries = buildNameVariants(name).flatMap((variant) => [
+    `site:${HYRESULT_BASE_URL}/athlete "${variant}"`,
+    `site:${HYRESULT_BASE_URL}/athlete ${variant}`,
+    `site:${HYRESULT_BASE_URL} ${variant}`,
+  ]);
 
   const urls = new Set<string>();
 
@@ -908,9 +961,11 @@ async function searchCandidateUrls(name: string): Promise<string[]> {
 async function searchCandidates(name: string): Promise<SearchCandidate[]> {
   const urls = await searchCandidateUrls(name);
 
-  const guessedSlug = slugifyName(name);
-  if (guessedSlug) {
-    urls.push(`${HYRESULT_BASE_URL}/athlete/${guessedSlug}`);
+  for (const variant of buildNameVariants(name)) {
+    const guessedSlug = slugifyName(variant);
+    if (guessedSlug) {
+      urls.push(`${HYRESULT_BASE_URL}/athlete/${guessedSlug}`);
+    }
   }
 
   const uniqueUrls = Array.from(new Set(urls));
@@ -927,7 +982,11 @@ async function searchCandidates(name: string): Promise<SearchCandidate[]> {
 
   return candidates
     .filter((candidate): candidate is SearchCandidate => candidate !== null)
-    .sort((left, right) => right.races - left.races)
+    .sort((left, right) => {
+      const scoreDelta = calculateCandidateScore(name, right) - calculateCandidateScore(name, left);
+      if (scoreDelta !== 0) return scoreDelta;
+      return right.races - left.races;
+    })
     .slice(0, 6);
 }
 

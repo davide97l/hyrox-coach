@@ -44,6 +44,31 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   const [offerings, setOfferings] = useState<unknown | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const initializedRef = useRef(false);
+  const configuredRef = useRef(configured);
+  const loadingRef = useRef(loading);
+  const offeringsRef = useRef<unknown | null>(offerings);
+  const customerInfoRef = useRef<CustomerInfo | null>(customerInfo);
+  const initErrorRef = useRef<string | null>(initError);
+
+  useEffect(() => {
+    configuredRef.current = configured;
+  }, [configured]);
+
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+
+  useEffect(() => {
+    offeringsRef.current = offerings;
+  }, [offerings]);
+
+  useEffect(() => {
+    customerInfoRef.current = customerInfo;
+  }, [customerInfo]);
+
+  useEffect(() => {
+    initErrorRef.current = initError;
+  }, [initError]);
 
   const isPro = useMemo(
     () => isProFromCustomerInfo(customerInfo, REVENUECAT_ENTITLEMENT_PRO) || isAdminAccount({ email, phone }),
@@ -98,6 +123,95 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         initError,
       });
       throw e;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const waitForLoadingToFinish = async (timeoutMs = 5000) => {
+    const startedAt = Date.now();
+
+    while (loadingRef.current && Date.now() - startedAt < timeoutMs) {
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+
+    return !loadingRef.current;
+  };
+
+  const ensurePaywallReady = async () => {
+    if (!supported) {
+      captureRevenueCatInteraction('RevenueCat paywall skipped: unsupported platform', {
+        stage: 'paywall_ready_check',
+        userId,
+        supported,
+      });
+      return false;
+    }
+
+    if (loadingRef.current) {
+      await waitForLoadingToFinish();
+    }
+
+    if (initErrorRef.current) {
+      captureRevenueCatInteraction('RevenueCat paywall skipped: init error present', {
+        stage: 'paywall_ready_check',
+        userId,
+        supported,
+        configured: configuredRef.current,
+        loading: loadingRef.current,
+        hasOfferings: Boolean(offeringsRef.current),
+        hasCustomerInfo: Boolean(customerInfoRef.current),
+        initError: initErrorRef.current,
+      });
+      return false;
+    }
+
+    if (configuredRef.current) {
+      return true;
+    }
+
+    setLoading(true);
+    try {
+      await configureRevenueCat();
+      setConfigured(true);
+      configuredRef.current = true;
+      setInitError(null);
+      initErrorRef.current = null;
+
+      const [info, offs] = await Promise.all([getCustomerInfoSafe(), getOfferingsSafe()]);
+      setCustomerInfo(info);
+      customerInfoRef.current = info;
+      setOfferings(offs);
+      offeringsRef.current = offs;
+
+      captureRevenueCatInteraction('RevenueCat paywall readiness recovered configuration', {
+        stage: 'paywall_ready_check',
+        userId,
+        supported,
+        configured: true,
+        loading: false,
+        hasOfferings: Boolean(offs),
+        hasCustomerInfo: Boolean(info),
+        initError: null,
+      });
+      return true;
+    } catch (e: unknown) {
+      const message = getErrorMessage(e, 'Failed to initialize purchases');
+      setConfigured(false);
+      configuredRef.current = false;
+      setInitError(message);
+      initErrorRef.current = message;
+      captureRevenueCatIssue('RevenueCat paywall readiness failed', e, {
+        stage: 'paywall_ready_check',
+        userId,
+        supported,
+        configured: false,
+        loading: true,
+        hasOfferings: Boolean(offeringsRef.current),
+        hasCustomerInfo: Boolean(customerInfoRef.current),
+        initError: message,
+      });
+      return false;
     } finally {
       setLoading(false);
     }
@@ -216,18 +330,23 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
   const presentPaywall = async () => {
     try {
+      const ready = await ensurePaywallReady();
+      if (!ready) {
+        return { purchasedOrRestored: false };
+      }
+
       captureRevenueCatInteraction('RevenueCat paywall presentation started', {
         stage: 'paywall',
         userId,
         supported,
-        configured,
-        loading,
-        hasOfferings: Boolean(offerings),
-        hasCustomerInfo: Boolean(customerInfo),
-        initError,
+        configured: configuredRef.current,
+        loading: loadingRef.current,
+        hasOfferings: Boolean(offeringsRef.current),
+        hasCustomerInfo: Boolean(customerInfoRef.current),
+        initError: initErrorRef.current,
       });
 
-      const result = await presentPaywallSafe({ offerings });
+      const result = await presentPaywallSafe({ offerings: offeringsRef.current });
       const resultCustomerInfo = (result as { customerInfo?: CustomerInfo | null } | null)?.customerInfo ?? null;
       const purchasedOrRestored = isPaywallSuccess(result);
 
@@ -248,11 +367,11 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         stage: 'paywall',
         userId,
         supported,
-        configured,
+        configured: configuredRef.current,
         loading: false,
-        hasOfferings: Boolean(offerings),
-        hasCustomerInfo: Boolean(resultCustomerInfo ?? customerInfo),
-        initError,
+        hasOfferings: Boolean(offeringsRef.current),
+        hasCustomerInfo: Boolean(resultCustomerInfo ?? customerInfoRef.current),
+        initError: initErrorRef.current,
         paywallResult: result?.result ?? null,
       });
       return { purchasedOrRestored };
@@ -261,11 +380,11 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         stage: 'paywall',
         userId,
         supported,
-        configured,
-        loading,
-        hasOfferings: Boolean(offerings),
-        hasCustomerInfo: Boolean(customerInfo),
-        initError,
+        configured: configuredRef.current,
+        loading: loadingRef.current,
+        hasOfferings: Boolean(offeringsRef.current),
+        hasCustomerInfo: Boolean(customerInfoRef.current),
+        initError: initErrorRef.current,
       });
       throw e;
     }

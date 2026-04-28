@@ -34,7 +34,12 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { HyresultAthleteCandidate, HyresultAthleteProfile, HyresultRaceResult, UserProfile } from '@/types';
 import { fetchHyresultAthleteProfile, fetchHyresultRaceResultStats, HyresultMetricStat, HyresultRaceResultStats, searchHyresultAthletes } from '@/lib/hyresult';
 import { getPrioritizedHyresultStationTimes } from '@/lib/hyresultStationImport';
-import { loadStoredProfile, saveStoredProfile } from '@/lib/profileStorage';
+import {
+  loadStoredHyresultLookupProfile,
+  loadStoredProfile,
+  saveStoredHyresultLookupProfile,
+  saveStoredProfile,
+} from '@/lib/profileStorage';
 
 type StatsSubpage = 'races' | 'personal-bests' | 'timings';
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
@@ -532,6 +537,201 @@ function splitStoredName(fullName?: string): { firstName: string; lastName: stri
   };
 }
 
+function normalizeAthleteName(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function buildAthleteNameVariants(value: string): string[] {
+  const normalized = normalizeAthleteName(value);
+  if (!normalized) return [];
+
+  const tokens = normalized.split(' ').filter(Boolean);
+  const variants = new Set<string>([tokens.join(' ')]);
+  if (tokens.length > 1) {
+    variants.add(tokens.slice().reverse().join(' '));
+  }
+
+  return Array.from(variants);
+}
+
+function findUniqueExactCandidate(
+  inputName: string,
+  candidates: HyresultAthleteCandidate[],
+): HyresultAthleteCandidate | undefined {
+  const inputVariants = new Set(buildAthleteNameVariants(inputName));
+  if (inputVariants.size === 0) return undefined;
+
+  const matches = candidates.filter((candidate) => inputVariants.has(normalizeAthleteName(candidate.name)));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function namesMatchByVariant(left: string, right: string): boolean {
+  const leftVariants = new Set(buildAthleteNameVariants(left));
+  if (leftVariants.size === 0) return false;
+
+  return buildAthleteNameVariants(right).some((variant) => leftVariants.has(variant));
+}
+
+function getCandidateCanonicalNameKey(name: string): string {
+  return normalizeAthleteName(name)
+    .split(' ')
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+}
+
+function dedupeSwappedCandidates(candidates: HyresultAthleteCandidate[]): HyresultAthleteCandidate[] {
+  const deduped = new Map<string, HyresultAthleteCandidate>();
+
+  for (const candidate of candidates) {
+    const key = getCandidateCanonicalNameKey(candidate.name) || normalizeAthleteName(candidate.url);
+    const existing = deduped.get(key);
+    if (!existing) {
+      deduped.set(key, {
+        ...candidate,
+        sourceUrls: Array.from(new Set([...(candidate.sourceUrls ?? []), candidate.url])),
+      });
+      continue;
+    }
+
+    const existingScore = existing.races + existing.divisions + existing.seasons + existing.partners;
+    const nextScore = candidate.races + candidate.divisions + candidate.seasons + candidate.partners;
+    const mergedSourceUrls = Array.from(new Set([...(existing.sourceUrls ?? [existing.url]), ...(candidate.sourceUrls ?? []), candidate.url]));
+    if (nextScore > existingScore) {
+      deduped.set(key, {
+        ...candidate,
+        sourceUrls: mergedSourceUrls,
+      });
+    } else {
+      deduped.set(key, {
+        ...existing,
+        sourceUrls: mergedSourceUrls,
+      });
+    }
+  }
+
+  return Array.from(deduped.values());
+}
+
+function mergeRecentRaces(profiles: HyresultAthleteProfile[]): HyresultRaceResult[] {
+  const races = new Map<string, HyresultRaceResult>();
+
+  for (const profile of profiles) {
+    for (const race of profile.recentRaces) {
+      if (!races.has(race.idp)) {
+        races.set(race.idp, race);
+      }
+    }
+  }
+
+  return Array.from(races.values())
+    .sort((left, right) => String(right.date_start ?? '').localeCompare(String(left.date_start ?? '')));
+}
+
+function mergePersonalBests(profiles: HyresultAthleteProfile[]): HyresultAthleteProfile['personalBests'] {
+  const byDivision = new Map<string, HyresultAthleteProfile['personalBests'][number]>();
+
+  for (const profile of profiles) {
+    for (const pb of profile.personalBests) {
+      const key = `${pb.division}__${pb.gender}`;
+      const current = byDivision.get(key);
+      if (!current || current.timeSeconds > pb.timeSeconds) {
+        byDivision.set(key, pb);
+      }
+    }
+  }
+
+  return Array.from(byDivision.values()).sort((left, right) => left.timeSeconds - right.timeSeconds);
+}
+
+function mergeSplitStats(profiles: HyresultAthleteProfile[]): HyresultAthleteProfile['splitStats'] {
+  const byKey = new Map<string, HyresultAthleteProfile['splitStats'][number]>();
+
+  for (const profile of profiles) {
+    for (const split of profile.splitStats) {
+      const current = byKey.get(split.key);
+      if (!current) {
+        byKey.set(split.key, split);
+        continue;
+      }
+
+      byKey.set(split.key, {
+        key: split.key,
+        label: current.label || split.label,
+        kind: current.kind,
+        fastest: [current.fastest, split.fastest].filter((value): value is number => typeof value === 'number').sort((left, right) => left - right)[0],
+        average: [current.average, split.average].filter((value): value is number => typeof value === 'number').sort((left, right) => left - right)[0],
+        slowest: [current.slowest, split.slowest].filter((value): value is number => typeof value === 'number').sort((left, right) => right - left)[0],
+      });
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
+function mergeKnownPartners(profiles: HyresultAthleteProfile[]): string[] | undefined {
+  const partners = Array.from(new Set(profiles.flatMap((profile) => profile.knownPartners ?? []).filter(Boolean)));
+  return partners.length > 0 ? partners : undefined;
+}
+
+function mergeAverageSoloStationSplits(profiles: HyresultAthleteProfile[]): Record<string, number> | undefined {
+  const buckets = new Map<string, number[]>();
+
+  for (const profile of profiles) {
+    for (const [key, value] of Object.entries(profile.averageSoloStationSplits ?? {})) {
+      const existing = buckets.get(key) ?? [];
+      existing.push(value);
+      buckets.set(key, existing);
+    }
+  }
+
+  const merged = Object.fromEntries(
+    Array.from(buckets.entries()).map(([key, values]) => [key, Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)]),
+  );
+
+  return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
+function mergeAthleteProfiles(profiles: HyresultAthleteProfile[], preferredCandidate?: HyresultAthleteCandidate): HyresultAthleteProfile {
+  const mergedRecentRaces = mergeRecentRaces(profiles);
+  const sourceUrls = Array.from(new Set(profiles.flatMap((profile) => profile.sourceUrls ?? [profile.url])));
+  const names = Array.from(new Set(profiles.map((profile) => profile.name).filter(Boolean)));
+  const primaryProfile = preferredCandidate
+    ? profiles.find((profile) => profile.url === preferredCandidate.url) ?? profiles[0]
+    : profiles[0];
+
+  return {
+    ...primaryProfile,
+    name: preferredCandidate?.name ?? primaryProfile.name,
+    url: preferredCandidate?.url ?? primaryProfile.url,
+    slug: preferredCandidate?.slug ?? primaryProfile.slug,
+    sourceUrls,
+    summary: [
+      `${mergedRecentRaces.length} races`,
+      `${new Set(mergedRecentRaces.map((race) => `${race.division}:${race.gender}`)).size} divisions`,
+      `${new Set(mergedRecentRaces.map((race) => race.season).filter(Boolean)).size} seasons`,
+      `${mergeKnownPartners(profiles)?.length ?? 0} partners`,
+    ].join(' • '),
+    races: mergedRecentRaces.length,
+    divisions: new Set(mergedRecentRaces.map((race) => `${race.division}:${race.gender}`)).size,
+    seasons: new Set(mergedRecentRaces.map((race) => race.season).filter(Boolean)).size,
+    partners: mergeKnownPartners(profiles)?.length ?? 0,
+    personalBests: mergePersonalBests(profiles),
+    splitStats: mergeSplitStats(profiles),
+    recentRaces: mergedRecentRaces,
+    knownPartners: mergeKnownPartners(profiles),
+    averageSoloStationSplits: mergeAverageSoloStationSplits(profiles),
+    bestOpenPbSeconds: profiles.map((profile) => profile.bestOpenPbSeconds).filter((value): value is number => typeof value === 'number').sort((left, right) => left - right)[0],
+    bestProPbSeconds: profiles.map((profile) => profile.bestProPbSeconds).filter((value): value is number => typeof value === 'number').sort((left, right) => left - right)[0],
+  };
+}
+
 async function retryHyresultRequest<T>(request: () => Promise<T>, attempts = 3): Promise<T> {
   let lastError: unknown;
 
@@ -559,6 +759,7 @@ const HyresultAthletePage = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [checkedProfile, setCheckedProfile] = useState<HyresultAthleteProfile | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [candidates, setCandidates] = useState<HyresultAthleteCandidate[]>([]);
@@ -573,12 +774,17 @@ const HyresultAthletePage = () => {
   const [resultStats, setResultStats] = useState<HyresultRaceResultStats | null>(null);
   const [loadingResultStats, setLoadingResultStats] = useState(false);
 
-  const selectedProfile = useMemo(() => normalizeHyresultProfile(profile?.hyresultProfile), [profile?.hyresultProfile]);
+  const selectedProfile = useMemo(
+    () => normalizeHyresultProfile(checkedProfile) ?? normalizeHyresultProfile(profile?.hyresultProfile),
+    [checkedProfile, profile?.hyresultProfile],
+  );
 
   useEffect(() => {
     const storedProfile = loadStoredProfile();
+    const storedLookupProfile = loadStoredHyresultLookupProfile();
     setProfile(storedProfile);
-    const storedName = splitStoredName(storedProfile?.name);
+    setCheckedProfile(storedLookupProfile);
+    const storedName = splitStoredName(storedLookupProfile?.name ?? storedProfile?.hyresultProfile?.name ?? storedProfile?.name);
     setFirstName(storedName.firstName);
     setLastName(storedName.lastName);
   }, []);
@@ -792,15 +998,20 @@ const HyresultAthletePage = () => {
     setSearching(true);
     setSuccessMessage(null);
     setError(null);
+    setCandidates([]);
     try {
-      const nextCandidates = await retryHyresultRequest(() => searchHyresultAthletes(trimmed));
-      setCandidates(nextCandidates);
+      const rawCandidates = await retryHyresultRequest(() => searchHyresultAthletes(trimmed));
+      const nextCandidates = dedupeSwappedCandidates(rawCandidates);
+      const exactCandidate = findUniqueExactCandidate(trimmed, nextCandidates);
 
       if (nextCandidates.length === 0) {
         setError(t('results.error.notFound'));
+      } else if (exactCandidate) {
+        await handleSelectCandidate(exactCandidate);
       } else if (nextCandidates.length === 1) {
         await handleSelectCandidate(nextCandidates[0]);
       } else {
+        setCandidates(nextCandidates);
         setSuccessMessage({
           kind: 'results',
           title: t('results.success.foundTitle'),
@@ -819,15 +1030,8 @@ const HyresultAthletePage = () => {
     const storedName = splitStoredName(normalizedProfile.name);
     setFirstName(storedName.firstName);
     setLastName(storedName.lastName);
-    setProfile((current) => {
-      const nextProfile: UserProfile = {
-        ...(current ?? loadStoredProfile() ?? { gender: 'male' as const }),
-        name: normalizedProfile.name,
-        hyresultProfile: normalizedProfile,
-      };
-      saveStoredProfile(nextProfile);
-      return nextProfile;
-    });
+    setCheckedProfile(normalizedProfile);
+    saveStoredHyresultLookupProfile(normalizedProfile);
   };
 
   const handleSelectCandidate = async (candidate: HyresultAthleteCandidate) => {
@@ -840,7 +1044,9 @@ const HyresultAthletePage = () => {
     setError(null);
     setSuccessMessage(null);
     try {
-      const nextHyresultProfile = await retryHyresultRequest(() => fetchHyresultAthleteProfile(candidate.url));
+      const sourceUrls = Array.from(new Set(candidate.sourceUrls ?? [candidate.url]));
+      const mergedProfiles = await retryHyresultRequest(() => Promise.all(sourceUrls.map((url) => fetchHyresultAthleteProfile(url))));
+      const nextHyresultProfile = mergeAthleteProfiles(mergedProfiles, candidate);
       persistHyresultProfile(nextHyresultProfile);
       setCandidates([]);
       setSuccessMessage({
@@ -865,7 +1071,9 @@ const HyresultAthletePage = () => {
     setSuccessMessage(null);
     setError(null);
     try {
-      const refreshedProfile = await retryHyresultRequest(() => fetchHyresultAthleteProfile(selectedProfile.url));
+      const sourceUrls = Array.from(new Set(selectedProfile.sourceUrls ?? [selectedProfile.url]));
+      const refreshedProfiles = await retryHyresultRequest(() => Promise.all(sourceUrls.map((url) => fetchHyresultAthleteProfile(url))));
+      const refreshedProfile = mergeAthleteProfiles(refreshedProfiles, selectedProfile);
       persistHyresultProfile(refreshedProfile);
       setSuccessMessage({
         kind: 'results',
@@ -885,6 +1093,8 @@ const HyresultAthletePage = () => {
     const nextProfile = importProfileStats(profile, selectedProfile, `${firstName} ${lastName}`.trim());
     saveStoredProfile(nextProfile);
     setProfile(nextProfile);
+    setCheckedProfile(selectedProfile);
+    saveStoredHyresultLookupProfile(selectedProfile);
     setSuccessMessage({
       kind: 'import',
       title: t('results.success.importTitle'),
@@ -898,10 +1108,10 @@ const HyresultAthletePage = () => {
       return;
     }
 
-    const enteredName = `${firstName} ${lastName}`.trim().toLowerCase();
-    const selectedName = selectedProfile?.name.trim().toLowerCase();
+    const enteredName = `${firstName} ${lastName}`.trim();
+    const selectedName = selectedProfile?.name?.trim();
 
-    if (selectedProfile?.url && enteredName && enteredName === selectedName) {
+    if (selectedProfile?.url && enteredName && selectedName && namesMatchByVariant(enteredName, selectedName)) {
       await handleRefresh();
       return;
     }

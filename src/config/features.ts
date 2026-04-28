@@ -108,7 +108,8 @@ export const handlePremiumFeatureAccess = async (
   isPro: boolean,
   onOffline: () => void,
   onPaywall: () => Promise<{ purchasedOrRestored: boolean }>,
-  onSuccess: () => void
+  onSuccess: () => void,
+  onError?: (error: unknown) => void,
 ) => {
   if (isDebugMode()) {
     onSuccess();
@@ -125,9 +126,13 @@ export const handlePremiumFeatureAccess = async (
     }
     
     // Show RevenueCat paywall directly
-    const { purchasedOrRestored } = await onPaywall();
-    if (purchasedOrRestored) {
-      onSuccess();
+    try {
+      const { purchasedOrRestored } = await onPaywall();
+      if (purchasedOrRestored) {
+        onSuccess();
+      }
+    } catch (error: unknown) {
+      onError?.(error);
     }
     return;
   }

@@ -84,6 +84,7 @@ function clearLocalTrainingCache() {
   localStorage.removeItem('hyrox-plans');
   localStorage.removeItem('hyrox-active-plan');
   localStorage.removeItem('hyrox-language');
+  localStorage.removeItem('hyrox-last-hyresult-lookup');
   localStorage.removeItem('generated_workouts');
   localStorage.removeItem(WORKOUT_TIMER_SETTINGS_KEY);
 

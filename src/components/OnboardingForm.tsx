@@ -265,14 +265,14 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
         <div className="space-y-2">
           <Label htmlFor="name" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
             <User className="w-3.5 h-3.5 text-primary" />
-            Name
+            {t('form.name')}
           </Label>
           <Input
             id="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoComplete="name"
-            placeholder="Your full name"
+            placeholder={t('form.namePlaceholder')}
             className="h-12 border-border/50 bg-secondary/50"
           />
         </div>

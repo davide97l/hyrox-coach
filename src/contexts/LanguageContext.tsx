@@ -328,6 +328,8 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Form
     'form.title': 'Tell Us About You',
+    'form.name': 'Name',
+    'form.namePlaceholder': 'Your full name',
     'form.gender': 'Gender',
     'form.gender.male': 'Male',
     'form.gender.female': 'Female',
@@ -1349,6 +1351,8 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Form
     'form.title': '告诉我们您的情况',
+    'form.name': '姓名',
+    'form.namePlaceholder': '你的姓名',
     'form.year': '年',
     'form.month': '月',
     'form.day': '日',

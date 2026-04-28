@@ -80,6 +80,7 @@ export interface HyresultAthleteCandidate {
   name: string;
   slug: string;
   url: string;
+  sourceUrls?: string[];
   nationality?: string;
   summary?: string;
   races: number;

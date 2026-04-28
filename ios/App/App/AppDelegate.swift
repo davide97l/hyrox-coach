@@ -95,6 +95,41 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
 
+    private func findWebView(in view: UIView) -> WKWebView? {
+        if let web = view as? WKWebView {
+            return web
+        }
+        for sub in view.subviews {
+            if let found = findWebView(in: sub) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func activeWindows() -> [UIWindow] {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+    }
+
+    private func styleStartupSurfaces(window: UIWindow?) {
+        window?.backgroundColor = .black
+
+        guard let rootView = window?.rootViewController?.view else {
+            return
+        }
+
+        rootView.backgroundColor = .black
+
+        if let web = findWebView(in: rootView) {
+            web.scrollView.contentInsetAdjustmentBehavior = .never
+            web.isOpaque = false
+            web.backgroundColor = .clear
+            web.scrollView.backgroundColor = .clear
+        }
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Register custom Capacitor plugins
         let bridge = (window?.rootViewController as? CAPBridgeViewController)?.bridge
@@ -104,33 +139,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // Ensure WKWebView scroll view doesn't automatically adjust content inset
         // This prevents double-padding when using CSS safe-area insets (viewport-fit=cover)
+        styleStartupSurfaces(window: window ?? activeWindows().first)
+
         DispatchQueue.main.async {
-            func findWebView(in view: UIView) -> WKWebView? {
-                if let web = view as? WKWebView {
-                    return web
-                }
-                for sub in view.subviews {
-                    if let found = findWebView(in: sub) {
-                        return found
-                    }
-                }
-                return nil
-            }
-
-            if let window = UIApplication.shared.windows.first {
-                if let root = window.rootViewController?.view, let web = findWebView(in: root) {
-                    web.scrollView.contentInsetAdjustmentBehavior = .never
-                } else {
-                    // Traverse all windows as fallback
-                    for win in UIApplication.shared.windows {
-                        if let web = findWebView(in: win) {
-                            web.scrollView.contentInsetAdjustmentBehavior = .never
-                            break
-                        }
-                    }
+            if let firstWindow = self.window ?? self.activeWindows().first {
+                self.styleStartupSurfaces(window: firstWindow)
+            } else {
+                for win in self.activeWindows() {
+                    self.styleStartupSurfaces(window: win)
                 }
             }
-
         }
 
         return true

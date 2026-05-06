@@ -13,12 +13,21 @@ import { useAuth } from '@/contexts/AuthContext';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
 import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
 import { WorkoutsView } from '@/components/WorkoutsView';
+import { ProfileView } from '@/components/ProfileView';
+import { PlansView } from '@/components/PlansView';
 import { loadStoredProfile, PROFILE_UPDATED_EVENT } from '@/lib/profileStorage';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
-const ProfileView = lazy(() => import('@/components/ProfileView').then((m) => ({ default: m.ProfileView })));
-const PlansView = lazy(() => import('@/components/PlansView').then((m) => ({ default: m.PlansView })));
+
+function getRequestedTab(state: unknown): TabType | null {
+  if (!isRecord(state)) return null;
+  const tab = state.tab;
+  if (tab === 'profile' || tab === 'plans' || tab === 'workouts') {
+    return tab;
+  }
+  return null;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -97,6 +106,11 @@ function clearLocalTrainingCache() {
   }
 }
 
+// Index unmounts when navigating to standalone routes like HYRESULT.
+// Keep track of the last consumed explicit-login sequence at module scope so
+// returning to Index does not replay the post-login sync loading state.
+let consumedLoginSeq = 0;
+
 const Index = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,7 +129,7 @@ const Index = () => {
     try { return localStorage.getItem('hyrox-active-plan'); }
     catch { return null; }
   });
-  const [activeTab, setActiveTab] = useState<TabType>('workouts');
+  const [activeTab, setActiveTab] = useState<TabType>(() => getRequestedTab(location.state) ?? 'workouts');
   const [isOnboarding, setIsOnboarding] = useState(() => {
     try { return !localStorage.getItem('hyrox-profile'); }
     catch { return true; }
@@ -161,11 +175,13 @@ const Index = () => {
     localStorage.setItem('hyrox-last-user-id', userId);
   }, [userId]);
 
-  // After an explicit login (loginSeq > 0), pull from DB.
+  // After an explicit login, pull from DB once for that login sequence.
   // If the server has data → hydrate and skip onboarding.
   // If the server has no data → user is new, proceed with onboarding.
   useEffect(() => {
-    if (loginSeq === 0 || !supabaseJwt || !userId) return;
+    if (loginSeq === 0 || loginSeq <= consumedLoginSeq || !supabaseJwt || !userId) return;
+
+    consumedLoginSeq = loginSeq;
 
     setSyncing(true);
     loadUserState()
@@ -216,8 +232,8 @@ const Index = () => {
   }, [savedPlans]);
 
   useEffect(() => {
-    const nextTab = location.state?.tab as TabType | undefined;
-    if (!nextTab || nextTab === 'results') return;
+    const nextTab = getRequestedTab(location.state);
+    if (!nextTab) return;
     setActiveTab(nextTab);
   }, [location.state]);
 
@@ -431,33 +447,31 @@ const Index = () => {
       </div>
 
       <main className="relative z-10 container mx-auto px-4 py-6 pb-8 max-w-4xl">
-        <Suspense fallback={<LoadingPage />}>
-          <AnimatePresence mode="wait">
-            {activeTab === 'profile' && profile && (
-              <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <ProfileView profile={profile} onUpdate={setProfile} onResetOnboarding={handleResetOnboarding} />
-              </motion.div>
-            )}
-            {activeTab === 'plans' && profile && (
-              <motion.div key="plans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <PlansView
-                  profile={profile}
-                  savedPlans={savedPlans}
-                  activePlanId={activePlanId}
-                  onCreatePlan={handleCreatePlan}
-                  onSelectPlan={setActivePlanId}
-                  onDeletePlan={handleDeletePlan}
-                  maxActivePlans={MAX_ACTIVE_PLANS}
-                />
-              </motion.div>
-            )}
-            {activeTab === 'workouts' && (
-              <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <WorkoutsView activePlan={activePlan} userProfile={profile} onCreatePlan={() => setActiveTab('plans')} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </Suspense>
+        <AnimatePresence mode="wait">
+          {activeTab === 'profile' && profile && (
+            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <ProfileView profile={profile} onUpdate={setProfile} onResetOnboarding={handleResetOnboarding} />
+            </motion.div>
+          )}
+          {activeTab === 'plans' && profile && (
+            <motion.div key="plans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <PlansView
+                profile={profile}
+                savedPlans={savedPlans}
+                activePlanId={activePlanId}
+                onCreatePlan={handleCreatePlan}
+                onSelectPlan={setActivePlanId}
+                onDeletePlan={handleDeletePlan}
+                maxActivePlans={MAX_ACTIVE_PLANS}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'workouts' && (
+            <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <WorkoutsView activePlan={activePlan} userProfile={profile} onCreatePlan={() => setActiveTab('plans')} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       <BottomNav

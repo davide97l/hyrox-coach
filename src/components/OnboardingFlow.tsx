@@ -7,6 +7,7 @@ import { UserProfile, TrainingPlanConfig } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { isAdminAccount } from '@/config/adminAccounts';
 import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 import { Flame, ChevronLeft } from 'lucide-react';
 
@@ -19,7 +20,8 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const { t } = useLanguage();
-  const { userId } = useAuth();
+  const auth = useAuth();
+  const { userId } = auth;
   const rc = useRevenueCat();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -52,6 +54,16 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
     if (paywallInitTimeoutRef.current !== null) {
       window.clearTimeout(paywallInitTimeoutRef.current);
       paywallInitTimeoutRef.current = null;
+    }
+
+    if (isAdminAccount({ email: auth.email, phone: auth.phone }) || rc.isPro) {
+      // Admin/test account or already subscribed: skip paywall
+      captureRevenueCatInteraction('Onboarding skipped paywall: user is already pro', {
+        stage: 'paywall',
+        supported: rc.supported,
+      });
+      handlePaywallDone();
+      return;
     }
 
     if (!rc.supported) {
@@ -138,7 +150,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
         paywallInitTimeoutRef.current = null;
       }
     };
-  }, [currentStep, handlePaywallDone, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall, userId]);
+  }, [currentStep, handlePaywallDone, rc.isPro, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall, userId]);
 
   const handleProfileSubmit = (userProfile: UserProfile) => {
     setProfile(userProfile);

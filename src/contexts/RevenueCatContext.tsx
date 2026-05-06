@@ -329,6 +329,16 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   }, [supported, userId]);
 
   const presentPaywall = async () => {
+    // Admin/test accounts are treated as pro — skip paywall and grant access.
+    if (isAdminAccount({ email, phone })) {
+      captureRevenueCatInteraction('RevenueCat paywall skipped: admin/test account', {
+        stage: 'paywall',
+        userId,
+        supported,
+      });
+      return { purchasedOrRestored: true };
+    }
+
     try {
       const ready = await ensurePaywallReady();
       if (!ready) {
@@ -391,6 +401,25 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   };
 
   const presentPaywallIfNeeded = async () => {
+    // Admin/test accounts are already pro — never auto-show paywall for them.
+    if (isAdminAccount({ email, phone })) {
+      captureRevenueCatInteraction('RevenueCat conditional paywall skipped: admin/test account', {
+        stage: 'paywall_if_needed',
+        userId,
+        supported,
+      });
+      return { purchasedOrRestored: true, wasPresented: false };
+    }
+
+    if (isPro) {
+      captureRevenueCatInteraction('RevenueCat conditional paywall skipped: user is already pro', {
+        stage: 'paywall_if_needed',
+        userId,
+        supported,
+      });
+      return { purchasedOrRestored: false, wasPresented: false };
+    }
+
     try {
       captureRevenueCatInteraction('RevenueCat conditional paywall started', {
         stage: 'paywall_if_needed',

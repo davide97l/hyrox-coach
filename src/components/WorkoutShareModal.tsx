@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, type ChangeEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, type ChangeEvent, type TouchEvent } from 'react';
 import { Workout } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Share2, Download, ImageUp, Loader2, Check } from 'lucide-react';
+import { Share2, Download, ImageUp, Loader2, Check, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { generateWorkoutShareImage, saveImageToDevice } from '@/lib/shareImage';
@@ -28,6 +28,7 @@ export function WorkoutShareModal({
   translateDay
 }: WorkoutShareModalProps) {
   const { t, language } = useLanguage();
+  const lastPreviewTouchEndRef = useRef(0);
   
   // Share state
   const [shareImage, setShareImage] = useState<string | null>(null);
@@ -91,6 +92,28 @@ export function WorkoutShareModal({
     setShowEditDialog(true);
   };
 
+  const handleStepChange = (index: number, value: string) => {
+    setTempSteps((currentSteps) => {
+      const nextSteps = [...currentSteps];
+      nextSteps[index] = value;
+      return nextSteps;
+    });
+  };
+
+  const handleAddStep = () => {
+    setTempSteps((currentSteps) => [...currentSteps, '']);
+  };
+
+  const handleRemoveStep = (index: number) => {
+    setTempSteps((currentSteps) => {
+      if (currentSteps.length <= 1) {
+        return [''];
+      }
+
+      return currentSteps.filter((_, currentIndex) => currentIndex !== index);
+    });
+  };
+
   // Apply changes from temp values and regenerate image
   const handleApplyChanges = () => {
     setEditableTitle(tempTitle);
@@ -116,6 +139,17 @@ export function WorkoutShareModal({
       setEditableSteps([]);
       setShowEditDialog(false);
     }
+  };
+
+  const handlePreviewTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const now = Date.now();
+    const timeSinceLastTouch = now - lastPreviewTouchEndRef.current;
+
+    if (timeSinceLastTouch > 0 && timeSinceLastTouch < 300) {
+      event.preventDefault();
+    }
+
+    lastPreviewTouchEndRef.current = now;
   };
 
   // Auto-generate image when modal opens or visual settings change
@@ -186,7 +220,7 @@ export function WorkoutShareModal({
       {/* Share Modal */}
       <Dialog open={open} onOpenChange={handleModalChange}>
         <DialogContent
-          className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[100dvh] h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col safe-area"
+          className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[100dvh] h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col safe-area touch-manipulation"
         >
           {/* Header */}
           <DialogHeader className="px-5 pt-4 pb-3">
@@ -194,7 +228,10 @@ export function WorkoutShareModal({
           </DialogHeader>
 
           {/* Main Image Display - Garmin Style */}
-          <div className="relative bg-black flex-1 overflow-y-auto flex items-center justify-center">
+          <div
+            className="relative bg-black flex-1 overflow-y-auto flex items-center justify-center"
+            onTouchEnd={handlePreviewTouchEnd}
+          >
             {isGenerating ? (
               <div className="w-full flex items-center justify-center">
                 <div className="text-center space-y-3">
@@ -225,7 +262,7 @@ export function WorkoutShareModal({
                           <Input
                             value={tempTitle}
                             onChange={(e) => setTempTitle(e.target.value)}
-                            className="mt-1"
+                            className="mt-1 text-base"
                             placeholder={t('share.titlePlaceholder')}
                           />
                         </div>
@@ -234,25 +271,38 @@ export function WorkoutShareModal({
                           <Input
                             value={tempDate}
                             onChange={(e) => setTempDate(e.target.value)}
-                            className="mt-1"
+                            className="mt-1 text-base"
                             placeholder={t('share.datePlaceholder')}
                           />
                         </div>
                         <div>
-                          <Label className="text-xs text-muted-foreground mb-2 block">{t('share.workoutSteps')}</Label>
+                          <div className="mb-2 flex items-center justify-between gap-3">
+                            <Label className="text-xs text-muted-foreground block">{t('share.workoutSteps')}</Label>
+                            <Button type="button" variant="outline" size="sm" className="h-8 gap-1 px-2" onClick={handleAddStep}>
+                              <Plus className="h-3.5 w-3.5" />
+                              {t('share.addStep')}
+                            </Button>
+                          </div>
                           <div className="space-y-2 max-h-48 overflow-y-auto">
                             {tempSteps.map((step, index) => (
-                              <Input
-                                key={index}
-                                value={step}
-                                onChange={(e) => {
-                                  const newSteps = [...tempSteps];
-                                  newSteps[index] = e.target.value;
-                                  setTempSteps(newSteps);
-                                }}
-                                className="text-sm"
-                                placeholder={t('share.stepPlaceholder', { n: index + 1 })}
-                              />
+                              <div key={index} className="flex items-center gap-2">
+                                <Input
+                                  value={step}
+                                  onChange={(e) => handleStepChange(index, e.target.value)}
+                                  className="text-base"
+                                  placeholder={t('share.stepPlaceholder', { n: index + 1 })}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-10 w-10 shrink-0"
+                                  onClick={() => handleRemoveStep(index)}
+                                  aria-label={t('share.removeStep')}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             ))}
                           </div>
                         </div>

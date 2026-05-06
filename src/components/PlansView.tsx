@@ -111,9 +111,9 @@ export function PlansView({
             onClick={handleNewPlanAttempt}
             variant="outline"
             size="sm"
-            className="h-8 text-xs"
+            className="h-10 rounded-full border-primary/70 bg-primary/5 px-4 text-xs font-semibold tracking-[0.18em] text-primary shadow-[0_0_0_1px_rgba(249,115,22,0.15)] transition-all hover:bg-primary/10 hover:border-primary"
           >
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <Plus className="w-3.5 h-3.5 mr-2" />
             {t('plans.new')}
           </Button>
         )}
@@ -158,39 +158,42 @@ export function PlansView({
                       key={plan.id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className={`gradient-card rounded-xl border p-4 shadow-card cursor-pointer transition-all ${
+                      className={`group relative overflow-hidden rounded-2xl border p-4 shadow-sm cursor-pointer transition-all duration-300 ${
                         activePlanId === plan.id 
-                          ? 'border-primary ring-2 ring-primary/20' 
-                          : 'border-border/50 hover:border-primary/50'
+                          ? 'border-primary/50 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background ring-1 ring-primary/20' 
+                          : 'border-border/40 bg-card hover:border-primary/30 hover:bg-muted/30'
                       }`}
                       onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-heading text-base text-foreground truncate">{plan.name}</h3>
+                          <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <h3 className="font-heading text-lg tracking-tight text-foreground truncate">{plan.name}</h3>
                             {activePlanId === plan.id && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
                                 <Check className="w-3 h-3" />
                                 {t('plans.active')}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
-                            <span className="flex items-center gap-1">
+                          
+                          <div className="flex items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground flex-wrap">
+                            <span className="flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5" />
                               {format(new Date(plan.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(plan.raceDate), 'MMM d, yyyy', { locale: dateLocale })}
                             </span>
-                            <span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-1 h-1 rounded-full bg-border" />
                               {plan.weeks.length} {t('plans.weeksLabel')}
                             </span>
-                            <span className="capitalize">
-                              {t(`form.category.${plan.config.category}`)}
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-1 h-1 rounded-full bg-border" />
+                              <span className="capitalize">{t(`form.category.${plan.config.category}`)}</span>
                             </span>
                           </div>
                           
                           {/* Progress Section */}
-                          <div className="mt-3 space-y-1.5">
+                          <div className="mt-4 pt-4 border-t border-border/40 space-y-2">
                             <div className="flex items-center justify-between text-xs">
                               <span className="text-muted-foreground">{t('plans.progress')}</span>
                               {isRaceDay ? (
@@ -201,14 +204,14 @@ export function PlansView({
                               ) : isCompleted ? (
                                 <span className="text-green-500 font-medium">{t('plans.completed')}</span>
                               ) : (
-                                <span className="text-muted-foreground">
+                                <span className="text-foreground font-medium">
                                   {t('plans.daysLeft', { n: daysLeft })}
                                 </span>
                               )}
                             </div>
-                            <Progress 
+                             <Progress 
                               value={progress} 
-                              className="h-2"
+                              className="h-1.5 bg-muted"
                             />
                           </div>
                         </div>
@@ -217,20 +220,20 @@ export function PlansView({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="text-muted-foreground hover:text-primary h-8 w-8 flex-shrink-0"
+                              className="h-8 w-8 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors flex-shrink-0"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onSelectPlan(plan.id);
                               }}
                               title={t('plans.selectActive')}
                             >
-                              <Play className="w-4 h-4" />
+                              <Play className="w-4 h-4 ml-0.5" />
                             </Button>
                           )}
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
+                            className="h-8 w-8 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors flex-shrink-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               setDeleteCandidate(plan.id);
@@ -251,7 +254,7 @@ export function PlansView({
                             className="overflow-hidden"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <div className="pt-6 border-t border-border/50 mt-4">
+                            <div className="mt-4 pt-4 border-t border-border/40">
                               <CalendarView activePlan={plan} showTitle={false} />
                             </div>
                           </motion.div>
@@ -284,14 +287,14 @@ export function PlansView({
                             key={plan.id}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="gradient-card rounded-xl border border-border/50 p-4 shadow-card opacity-75 cursor-pointer"
+                            className="overflow-hidden rounded-[24px] border border-border/50 bg-[linear-gradient(180deg,rgba(24,24,27,0.96),rgba(18,18,20,0.96))] p-4 shadow-card opacity-80 cursor-pointer transition-colors hover:border-primary/30"
                             onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h3 className="font-heading text-base text-foreground truncate">{plan.name}</h3>
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-500 text-xs">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2 py-1 text-[11px] text-green-400">
                                     <Check className="w-3 h-3" />
                                     {t('plans.completed')}
                                   </span>

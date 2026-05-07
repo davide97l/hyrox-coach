@@ -11,7 +11,7 @@
  *   - generators/strength/ (upper, lower)
  */
 
-import { UserProfile, Workout, WorkoutBlock, HyroxCategory, GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams } from '@/types';
+import { UserProfile, Workout, WorkoutBlock, HyroxCategory, GeneratedWorkoutType, WorkoutIntensity, GeneratedWorkout, GeneratedWorkoutParams, HyroxEquipment } from '@/types';
 import { calculateErgPaces, calculateTrainingPaces, getRunningFitnessMultiplier, TrainingPaces } from './workoutCommon';
 import { getFitnessLevel, getHyroxPB } from '@/lib/plans/config/fitnessLevels';
 
@@ -69,6 +69,7 @@ interface GeneratorContext {
   runDurationMultiplier: number;
   height?: number;
   weight?: number;
+  availableEquipment?: HyroxEquipment[];
 }
 
 /**
@@ -118,22 +119,22 @@ const WORKOUT_GENERATORS: Record<GeneratedWorkoutType, WorkoutConfig> = {
   'hyrox-functional': {
     title: 'Hyrox Functional Strength',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxFunctional(ctx.intensity, ctx.gender, ctx.category),
+    generator: (ctx) => generateHyroxFunctional(ctx.intensity, ctx.gender, ctx.category, ctx.availableEquipment),
   },
   'hyrox-stations': {
     title: 'Station Technique & Pacing',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxStations(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces),
+    generator: (ctx) => generateHyroxStations(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces, ctx.availableEquipment),
   },
   'hyrox-endurance': {
     title: 'Hyrox Endurance Mix',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category, ctx.paces, ctx.ergPaces),
+    generator: (ctx) => generateHyroxEnduranceMix(ctx.intensity, ctx.gender, ctx.category, ctx.paces, ctx.ergPaces, ctx.availableEquipment),
   },
   'hyrox-circuit': {
     title: 'Hyrox Circuit Training',
     workoutType: 'hyrox-specific',
-    generator: (ctx) => generateHyroxCircuit(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces),
+    generator: (ctx) => generateHyroxCircuit(ctx.intensity, ctx.gender, ctx.category, ctx.ergPaces, ctx.availableEquipment),
   },
   'upper-strength': {
     title: 'Upper Body Strength',
@@ -200,6 +201,7 @@ export function generateCustomWorkout(
     runDurationMultiplier: getRunningFitnessMultiplier(profile.runningPBs),
     height: profile.height,
     weight: profile.weight,
+    availableEquipment: profile.availableEquipment,
   };
   
   // Get workout config

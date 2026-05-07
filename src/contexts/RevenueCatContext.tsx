@@ -16,7 +16,8 @@ import {
 } from '@/lib/revenuecat';
 import { PAYWALL_RESULT } from '@revenuecat/purchases-capacitor-ui';
 import { REVENUECAT_ENTITLEMENT_PRO } from '@/config/appConfig';
-import { isAdminAccount } from '@/config/adminAccounts';
+import { hasAdminAccountsConfigured } from '@/config/adminAccounts';
+import { isDebugMode } from '@/config/features';
 import { useAuth } from '@/contexts/AuthContext';
 import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 
@@ -28,6 +29,7 @@ type RevenueCatContextValue = {
   customerInfo: CustomerInfo | null;
   offerings: unknown | null;
   isPro: boolean;
+  hasFullAccessOverride: boolean;
   refresh: () => Promise<void>;
   presentPaywall: () => Promise<{ purchasedOrRestored: boolean }>;
   presentPaywallIfNeeded: () => Promise<{ purchasedOrRestored: boolean; wasPresented: boolean }>;
@@ -36,7 +38,7 @@ type RevenueCatContextValue = {
 const RevenueCatContext = createContext<RevenueCatContextValue | null>(null);
 
 export function RevenueCatProvider({ children }: { children: ReactNode }) {
-  const { userId, email, phone } = useAuth();
+  const { userId, authReady, isAdmin } = useAuth();
   const supported = isRevenueCatSupported();
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -49,6 +51,9 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   const offeringsRef = useRef<unknown | null>(offerings);
   const customerInfoRef = useRef<CustomerInfo | null>(customerInfo);
   const initErrorRef = useRef<string | null>(initError);
+  const authReadyRef = useRef(authReady);
+  const hasFullAccessOverride = isDebugMode() || isAdmin;
+  const hasFullAccessOverrideRef = useRef(hasFullAccessOverride);
 
   useEffect(() => {
     configuredRef.current = configured;
@@ -70,9 +75,17 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     initErrorRef.current = initError;
   }, [initError]);
 
+  useEffect(() => {
+    authReadyRef.current = authReady;
+  }, [authReady]);
+
+  useEffect(() => {
+    hasFullAccessOverrideRef.current = hasFullAccessOverride;
+  }, [hasFullAccessOverride]);
+
   const isPro = useMemo(
-    () => isProFromCustomerInfo(customerInfo, REVENUECAT_ENTITLEMENT_PRO) || isAdminAccount({ email, phone }),
-    [customerInfo, email, phone],
+    () => isProFromCustomerInfo(customerInfo, REVENUECAT_ENTITLEMENT_PRO) || hasFullAccessOverride,
+    [customerInfo, hasFullAccessOverride],
   );
 
   const refresh = async () => {
@@ -136,6 +149,42 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     }
 
     return !loadingRef.current;
+  };
+
+  const waitForAuthReady = async (timeoutMs = 2500) => {
+    if (authReadyRef.current || !hasAdminAccountsConfigured()) {
+      return;
+    }
+
+    const startedAt = Date.now();
+
+    while (!authReadyRef.current && Date.now() - startedAt < timeoutMs) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+  };
+
+  const shouldSkipPaywallForFullAccess = async (
+    stage: 'paywall' | 'paywall_if_needed',
+  ): Promise<boolean> => {
+    if (!hasFullAccessOverrideRef.current) {
+      await waitForAuthReady();
+    }
+
+    if (!hasFullAccessOverrideRef.current) {
+      return false;
+    }
+
+    captureRevenueCatInteraction('RevenueCat paywall skipped: full-access account', {
+      stage,
+      userId,
+      supported,
+      configured: configuredRef.current,
+      loading: loadingRef.current,
+      hasOfferings: Boolean(offeringsRef.current),
+      hasCustomerInfo: Boolean(customerInfoRef.current),
+      initError: initErrorRef.current,
+    });
+    return true;
   };
 
   const ensurePaywallReady = async () => {
@@ -329,13 +378,8 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   }, [supported, userId]);
 
   const presentPaywall = async () => {
-    // Admin/test accounts are treated as pro — skip paywall and grant access.
-    if (isAdminAccount({ email, phone })) {
-      captureRevenueCatInteraction('RevenueCat paywall skipped: admin/test account', {
-        stage: 'paywall',
-        userId,
-        supported,
-      });
+    // Admin/test accounts and debug builds are treated as Pro and never see purchases UI.
+    if (await shouldSkipPaywallForFullAccess('paywall')) {
       return { purchasedOrRestored: true };
     }
 
@@ -401,13 +445,8 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   };
 
   const presentPaywallIfNeeded = async () => {
-    // Admin/test accounts are already pro — never auto-show paywall for them.
-    if (isAdminAccount({ email, phone })) {
-      captureRevenueCatInteraction('RevenueCat conditional paywall skipped: admin/test account', {
-        stage: 'paywall_if_needed',
-        userId,
-        supported,
-      });
+    // Admin/test accounts and debug builds are already Pro — never auto-show paywall for them.
+    if (await shouldSkipPaywallForFullAccess('paywall_if_needed')) {
       return { purchasedOrRestored: true, wasPresented: false };
     }
 
@@ -494,6 +533,7 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     customerInfo,
     offerings,
     isPro,
+    hasFullAccessOverride,
     refresh,
     presentPaywall,
     presentPaywallIfNeeded,

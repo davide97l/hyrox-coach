@@ -708,7 +708,8 @@ function buildScheduledWorkout(
       weekPhase, 
       profile.gender, 
       config.category, 
-      fitnessLevel
+      fitnessLevel,
+      profile.availableEquipment
     );
     
     return {

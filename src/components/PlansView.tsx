@@ -36,7 +36,7 @@ export function PlansView({
   maxActivePlans,
 }: PlansViewProps) {
   const { t, language } = useLanguage();
-  const { isPro, presentPaywall } = useRevenueCat();
+  const { isPro, presentPaywall, hasFullAccessOverride } = useRevenueCat();
   const dateLocale = language === 'zh' ? zhCN : enUS;
   const [showCreateForm, setShowCreateForm] = useState(savedPlans.length === 0);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -48,7 +48,7 @@ export function PlansView({
   const isFirstPlan = savedPlans.length === 0;
 
   const { activePlans, archivedPlans } = useMemo(() => classifyTrainingPlans(savedPlans), [savedPlans]);
-  const limitReached = activePlans.length >= maxActivePlans;
+  const limitReached = !hasFullAccessOverride && activePlans.length >= maxActivePlans;
 
   useEffect(() => {
     if (limitReached) {

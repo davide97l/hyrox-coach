@@ -7,7 +7,7 @@
 
 import { WorkoutBlock } from '@/types';
 import { WorkoutIntensity } from '@/types';
-import { HyroxCategory } from '@/types';
+import { HyroxCategory, HyroxEquipment } from '@/types';
 import { TrainingPaces, ErgPaces } from './workoutCommon';
 
 // Import all run generators
@@ -250,7 +250,8 @@ export function buildHyroxWorkout(
   weekPhase: 'base' | 'build' | 'peak',
   gender: 'male' | 'female',
   category: HyroxCategory,
-  fitnessLevel: string
+  fitnessLevel: string,
+  availableEquipment?: HyroxEquipment[]
 ): WorkoutResult {
   const intensity = durationToHyroxIntensity(duration, type);
   
@@ -258,22 +259,22 @@ export function buildHyroxWorkout(
   
   switch (type) {
     case 'circuit':
-      result = generateHyroxCircuit(intensity, gender, category, ergPaces);
+      result = generateHyroxCircuit(intensity, gender, category, ergPaces, availableEquipment);
       break;
     case 'stations':
-      result = generateHyroxStations(intensity, gender, category, ergPaces);
+      result = generateHyroxStations(intensity, gender, category, ergPaces, availableEquipment);
       break;
     case 'race-prep':
-      result = generateHyroxFunctional('high', gender, category);
+      result = generateHyroxFunctional('high', gender, category, availableEquipment);
       break;
     case 'endurance-mix':
-      result = generateHyroxEnduranceMix(intensity, gender, category, trainingPaces, ergPaces);
+      result = generateHyroxEnduranceMix(intensity, gender, category, trainingPaces, ergPaces, availableEquipment);
       break;
     case 'simulation':
-      result = generateHyroxCircuit('max', gender, category, ergPaces);
+      result = generateHyroxCircuit('max', gender, category, ergPaces, availableEquipment);
       break;
     default:
-      result = generateHyroxFunctional(intensity, gender, category);
+      result = generateHyroxFunctional(intensity, gender, category, availableEquipment);
   }
   
   return {

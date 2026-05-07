@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { OnboardingForm } from '@/components/OnboardingForm';
@@ -7,7 +7,6 @@ import { UserProfile, TrainingPlanConfig } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { isAdminAccount } from '@/config/adminAccounts';
 import { captureRevenueCatInteraction, captureRevenueCatIssue } from '../lib/sentry';
 import { Flame, ChevronLeft } from 'lucide-react';
 
@@ -23,20 +22,28 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const auth = useAuth();
   const { userId } = auth;
   const rc = useRevenueCat();
+  const {
+    supported: rcSupported,
+    configured: rcConfigured,
+    loading: rcLoading,
+    initError: rcInitError,
+    isPro: rcIsPro,
+    presentPaywall,
+  } = rc;
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [planConfig, setPlanConfig] = useState<TrainingPlanConfig | null>(null);
   const presentingPaywallRef = useRef(false);
   const paywallInitTimeoutRef = useRef<number | null>(null);
 
-  function handlePaywallDone() {
+  const handlePaywallDone = useCallback(() => {
     if (profile && planConfig) {
       onComplete(profile, planConfig);
     } else {
       // Fallback to plan step if data is missing
       setCurrentStep('plan');
     }
-  }
+  }, [onComplete, profile, planConfig]);
 
   // Handle paywall presentation when reaching paywall step
   useEffect(() => {
@@ -45,10 +52,10 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
 
     captureRevenueCatInteraction('Onboarding entered paywall step', {
       stage: 'paywall',
-      supported: rc.supported,
-      configured: rc.configured,
-      loading: rc.loading,
-      initError: rc.initError,
+      supported: rcSupported,
+      configured: rcConfigured,
+      loading: rcLoading,
+      initError: rcInitError,
     });
 
     if (paywallInitTimeoutRef.current !== null) {
@@ -56,35 +63,35 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       paywallInitTimeoutRef.current = null;
     }
 
-    if (isAdminAccount({ email: auth.email, phone: auth.phone }) || rc.isPro) {
+    if (rcIsPro) {
       // Admin/test account or already subscribed: skip paywall
       captureRevenueCatInteraction('Onboarding skipped paywall: user is already pro', {
         stage: 'paywall',
-        supported: rc.supported,
+        supported: rcSupported,
       });
       handlePaywallDone();
       return;
     }
 
-    if (!rc.supported) {
+    if (!rcSupported) {
       // Web preview: skip paywall and complete
       captureRevenueCatInteraction('Onboarding skipped paywall: unsupported platform', {
         stage: 'paywall',
-        supported: rc.supported,
+        supported: rcSupported,
       });
       handlePaywallDone();
       return;
     }
 
-    if (rc.initError) {
-      console.error('[RevenueCat] Skipping onboarding paywall after init error:', rc.initError);
-      captureRevenueCatIssue('Onboarding skipped paywall after RevenueCat init error', rc.initError, {
+    if (rcInitError) {
+      console.error('[RevenueCat] Skipping onboarding paywall after init error:', rcInitError);
+      captureRevenueCatIssue('Onboarding skipped paywall after RevenueCat init error', rcInitError, {
         stage: 'onboarding_init_error',
         userId,
-        supported: rc.supported,
-        configured: rc.configured,
-        loading: rc.loading,
-        initError: rc.initError,
+        supported: rcSupported,
+        configured: rcConfigured,
+        loading: rcLoading,
+        initError: rcInitError,
       });
       handlePaywallDone();
       return;
@@ -97,15 +104,15 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       captureRevenueCatIssue('Onboarding paywall init timed out', 'RevenueCat did not become ready within 5 seconds', {
         stage: 'onboarding_timeout',
         userId,
-        supported: rc.supported,
-        configured: rc.configured,
-        loading: rc.loading,
-        initError: rc.initError,
+        supported: rcSupported,
+        configured: rcConfigured,
+        loading: rcLoading,
+        initError: rcInitError,
       });
       handlePaywallDone();
     }, 5000);
 
-    if (!rc.configured || rc.loading) {
+    if (!rcConfigured || rcLoading) {
       return () => {
         if (paywallInitTimeoutRef.current !== null) {
           window.clearTimeout(paywallInitTimeoutRef.current);
@@ -119,18 +126,18 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
       try {
         captureRevenueCatInteraction('Onboarding requested RevenueCat paywall', {
           stage: 'paywall',
-          supported: rc.supported,
-          configured: rc.configured,
-          loading: rc.loading,
-          initError: rc.initError,
+          supported: rcSupported,
+          configured: rcConfigured,
+          loading: rcLoading,
+          initError: rcInitError,
         });
-        await rc.presentPaywall();
+        await presentPaywall();
         captureRevenueCatInteraction('Onboarding RevenueCat paywall finished', {
           stage: 'paywall',
-          supported: rc.supported,
-          configured: rc.configured,
-          loading: rc.loading,
-          initError: rc.initError,
+          supported: rcSupported,
+          configured: rcConfigured,
+          loading: rcLoading,
+          initError: rcInitError,
         });
       } catch (e) {
         console.error('[RevenueCat] Failed to present paywall during onboarding', e);
@@ -150,7 +157,7 @@ export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
         paywallInitTimeoutRef.current = null;
       }
     };
-  }, [currentStep, handlePaywallDone, rc.isPro, rc.supported, rc.configured, rc.loading, rc.initError, rc.presentPaywall, userId]);
+  }, [currentStep, handlePaywallDone, rcIsPro, rcSupported, rcConfigured, rcLoading, rcInitError, presentPaywall, userId]);
 
   const handleProfileSubmit = (userProfile: UserProfile) => {
     setProfile(userProfile);

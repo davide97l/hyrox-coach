@@ -5,7 +5,7 @@
  * Uses config for all values - no magic numbers here.
  */
 
-import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
+import { WorkoutBlock, WorkoutStep, HyroxCategory, HyroxEquipment } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { applyHyroxWeights, getHyroxStationWeight, getHyroxWeights } from '../../workoutCommon';
 import { shuffleArray } from '../../utils/random';
@@ -15,6 +15,7 @@ import { formatTime } from '../../../formatters';
 import { HYROX_FUNCTIONAL_CONFIG } from './functional.config';
 import { HYROX_FUNCTIONAL_EXERCISES } from '../../steps';
 import { buildStep } from '../../steps';
+import { filterExercisesByEquipment, getEquipmentSubstitution } from '../../utils/equipmentFilter';
 
 export interface HyroxFunctionalResult {
   blocks: WorkoutBlock[];
@@ -24,7 +25,8 @@ export interface HyroxFunctionalResult {
 export function generateHyroxFunctional(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
-  category: HyroxCategory
+  category: HyroxCategory,
+  availableEquipment?: HyroxEquipment[]
 ): HyroxFunctionalResult {
   const config = HYROX_FUNCTIONAL_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -34,8 +36,10 @@ export function generateHyroxFunctional(
   const rest = formatTime(config.restByIntensity[intensity]);
   const sledRest = formatTime(config.sledRestByIntensity[intensity]);
   
-  // Pick random exercises from pool
-  const selectedExercises = shuffleArray(HYROX_FUNCTIONAL_EXERCISES).slice(0, config.exerciseCount);
+  // Pick random exercises from pool (filtered by equipment)
+  const allowedExercises = filterExercisesByEquipment(HYROX_FUNCTIONAL_EXERCISES, availableEquipment);
+  const exerciseCount = Math.min(config.exerciseCount, allowedExercises.length);
+  const selectedExercises = shuffleArray(allowedExercises).slice(0, exerciseCount);
   
   // Build exercise steps with rest between them
   const exerciseSteps: WorkoutStep[] = [];
@@ -48,17 +52,19 @@ export function generateHyroxFunctional(
     // Determine rest period
     const exerciseRest = exercise.id === 'sled-push' ? sledRest : rest;
     const stepId = exercise.id;
+    const sub = getEquipmentSubstitution(stepId, availableEquipment);
 
     // Add exercise step
     exerciseSteps.push(
       buildStep(stepId, {
         sets: exerciseSets,
-        reps: exercise.reps,
+        reps: sub?.reps ?? exercise.reps,
         distanceLabel: exercise.distance,
         intensity: 'hard',
         restLabel: exerciseRest,
-        description: applyHyroxWeights(exercise.descriptionTemplate, weights),
-        weight: getHyroxStationWeight(stepId, weights),
+        name: sub?.name,
+        description: sub?.description ?? applyHyroxWeights(exercise.descriptionTemplate, weights),
+        weight: sub ? undefined : getHyroxStationWeight(stepId, weights),
       })
     );
     

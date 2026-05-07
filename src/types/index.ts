@@ -1,6 +1,9 @@
 export type WeeklyAvailability = 3 | 4 | 5 | 6 | 7;
 export type Gender = 'male' | 'female';
 export type HyroxCategory = 'open' | 'pro';
+export type HyroxEquipment = 'med-ball' | 'kettlebell' | 'ski-erg' | 'rowing-machine' | 'sled' | 'sandbag';
+
+export const ALL_HYROX_EQUIPMENT: HyroxEquipment[] = ['med-ball', 'kettlebell', 'ski-erg', 'rowing-machine', 'sled', 'sandbag'];
 
 export interface RunningPBs {
   oneKm?: number; // in seconds
@@ -143,6 +146,7 @@ export interface UserProfile {
   hyroxProPB?: number; // in seconds (total race time for Pro)
   runningPBs?: RunningPBs;
   stationTimes?: HyroxStationTimes;
+  availableEquipment?: HyroxEquipment[]; // If undefined, all equipment is assumed available
   hyresultProfile?: HyresultAthleteProfile;
 }
 

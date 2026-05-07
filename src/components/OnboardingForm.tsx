@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { UserProfile, Gender, RunningPBs, HyroxStationTimes, HyresultAthleteProfile } from '@/types';
-import { User, Timer, ChevronDown, Calendar as CalendarIcon, Ruler, Weight } from 'lucide-react';
+import { UserProfile, Gender, RunningPBs, HyroxStationTimes, HyresultAthleteProfile, HyroxEquipment, ALL_HYROX_EQUIPMENT } from '@/types';
+import { User, Timer, ChevronDown, Calendar as CalendarIcon, Ruler, Weight, Dumbbell } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { TimePicker } from './TimePicker';
 import { NumberPicker } from './NumberPicker';
@@ -100,6 +100,17 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
   const [lunges, setLunges] = useState(formatTimeValue(initialProfile?.stationTimes?.lunges));
   const [wallBalls, setWallBalls] = useState(formatTimeValue(initialProfile?.stationTimes?.wallBalls));
   
+  // Available equipment (default: all equipment available)
+  const [availableEquipment, setAvailableEquipment] = useState<HyroxEquipment[]>(
+    initialProfile?.availableEquipment ?? ALL_HYROX_EQUIPMENT
+  );
+
+  const toggleEquipment = (item: HyroxEquipment) => {
+    setAvailableEquipment((prev) =>
+      prev.includes(item) ? prev.filter((e) => e !== item) : [...prev, item]
+    );
+  };
+
   const [showRunningPBs, setShowRunningPBs] = useState(false);
   const [showStationTimes, setShowStationTimes] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -158,9 +169,10 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       hyroxProPB: parseTimeInput(hyroxProPB),
       runningPBs: Object.keys(runningPBs).length > 0 ? runningPBs : undefined,
       stationTimes: Object.keys(stationTimes).length > 0 ? stationTimes : undefined,
+      availableEquipment,
       hyresultProfile,
     };
-  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, hyresultProfile]);
+  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, availableEquipment, hyresultProfile]);
 
   const handleImportHyresultProfile = (profile: HyresultAthleteProfile) => {
     if (profile.bestOpenPbSeconds) {
@@ -233,7 +245,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, initialProfile, onSubmit, buildProfile, validateAll]);
+  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, availableEquipment, initialProfile, onSubmit, buildProfile, validateAll]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -560,6 +572,52 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
             </div>
           </CollapsibleContent>
         </Collapsible>
+      </motion.div>
+
+      {/* Equipment Availability */}
+      <motion.div variants={itemVariants}>
+        <div className="space-y-2">
+          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Dumbbell className="w-3.5 h-3.5 text-primary" />
+            {t('form.equipment')}
+          </Label>
+          <p className="text-xs text-muted-foreground">{t('form.equipment.help')}</p>
+          <div className="grid grid-cols-1 gap-2 pt-1">
+            {(
+              [
+                { key: 'ski-erg' as HyroxEquipment, label: t('form.equipment.skiErg') },
+                { key: 'sled' as HyroxEquipment, label: t('form.equipment.sled') },
+                { key: 'rowing-machine' as HyroxEquipment, label: t('form.equipment.rowingMachine') },
+                { key: 'med-ball' as HyroxEquipment, label: t('form.equipment.medBall') },
+                { key: 'kettlebell' as HyroxEquipment, label: t('form.equipment.kettlebell') },
+                { key: 'sandbag' as HyroxEquipment, label: t('form.equipment.sandbag') },
+              ] as { key: HyroxEquipment; label: string }[]
+            ).map(({ key, label }) => {
+              const has = availableEquipment.includes(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => toggleEquipment(key)}
+                  className={`flex items-center justify-between w-full px-4 py-3 rounded-lg border text-sm font-medium transition-colors ${
+                    has
+                      ? 'bg-primary/10 border-primary text-primary'
+                      : 'bg-secondary/30 border-border/50 text-muted-foreground'
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${has ? 'border-primary bg-primary' : 'border-muted-foreground'}`}>
+                    {has && (
+                      <svg className="w-3 h-3 text-primary-foreground" viewBox="0 0 12 12" fill="none">
+                        <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </motion.div>
 
       {!initialProfile && (

@@ -5,7 +5,7 @@
  * Emphasizes technique and race pacing rather than general conditioning.
  */
 
-import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
+import { WorkoutBlock, WorkoutStep, HyroxCategory, HyroxEquipment } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { applyHyroxWeights, getErgPaceForStep, getHyroxStationWeight, getHyroxWeights, ErgPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
@@ -17,6 +17,7 @@ import {
 } from './stations.config';
 import { buildStep } from '../../steps';
 import { StepId } from '../../steps';
+import { filterStationsByEquipment, getEquipmentSubstitution } from '../../utils/equipmentFilter';
 
 export interface HyroxStationsResult {
   blocks: WorkoutBlock[];
@@ -39,7 +40,8 @@ export function generateHyroxStations(
   intensity: WorkoutIntensity,
   gender: 'male' | 'female',
   category: HyroxCategory,
-  ergPaces?: ErgPaces | null
+  ergPaces?: ErgPaces | null,
+  availableEquipment?: HyroxEquipment[]
 ): HyroxStationsResult {
   const config = HYROX_STATIONS_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -49,12 +51,16 @@ export function generateHyroxStations(
   const rest = formatTime(config.restByIntensity[intensity]);
   const stationRest = formatTime(config.stationRestByIntensity[intensity]);
   
+  // Filter stations by available equipment
+  const allowedStations = filterStationsByEquipment(HYROX_STATIONS, STATION_STEP_IDS, availableEquipment);
+
   // Build station steps with rest between them
   const stationSteps: WorkoutStep[] = [];
-  
-  HYROX_STATIONS.forEach((station, index) => {
+
+  allowedStations.forEach((station, index) => {
     // Add station work
     const stepId = STATION_STEP_IDS[station.name] || 'farmers-carry';
+    const sub = getEquipmentSubstitution(stepId, availableEquipment);
 
     stationSteps.push(
       buildStep(stepId, {
@@ -64,13 +70,14 @@ export function generateHyroxStations(
         intensity: 'hard',
         restLabel: rest,
         pace: getErgPaceForStep(stepId, ergPaces ?? null, intensity),
-        description: applyHyroxWeights(station.description, weights),
-        weight: getHyroxStationWeight(stepId, weights),
+        name: sub?.name,
+        description: sub?.description ?? applyHyroxWeights(station.description, weights),
+        weight: sub ? undefined : getHyroxStationWeight(stepId, weights),
       })
     );
     
     // Add rest between stations (except after last)
-    if (index < HYROX_STATIONS.length - 1) {
+    if (index < allowedStations.length - 1) {
       stationSteps.push(
         buildStep('active-recovery', {
           durationLabel: stationRest,

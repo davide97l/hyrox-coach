@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import type { Session, User } from '@supabase/supabase-js';
+import { isAdminAccount } from '@/config/adminAccounts';
 
 export type AuthUser = {
   id?: string;
@@ -21,6 +22,8 @@ type AuthContextValue = {
   userId: string | null;
   phone: string | null;
   email: string | null;
+  authReady: boolean;
+  isAdmin: boolean;
 
   /**
    * Increments only on an explicit user login action (not on app launch).
@@ -73,10 +76,52 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // Digits-only versions loaded at module init so they never change at runtime.
 const DEMO_PHONE_DIGITS = ((import.meta.env.VITE_DEMO_PHONE as string | undefined) ?? '').replace(/\D+/g, '');
 const DEMO_OTP = ((import.meta.env.VITE_DEMO_OTP as string | undefined) ?? '').trim();
+const DEMO_AUTH_STORAGE_KEY = 'hyrox-demo-auth-user';
 
 function isDemoPhone(e164OrDigits: string): boolean {
   if (!DEMO_PHONE_DIGITS) return false;
   return e164OrDigits.replace(/\D+/g, '') === DEMO_PHONE_DIGITS;
+}
+
+function buildDemoUser(): AuthUser | null {
+  if (!DEMO_PHONE_DIGITS) return null;
+  return { id: 'demo-user', phone: `+${DEMO_PHONE_DIGITS}` };
+}
+
+function loadStoredDemoUser(): AuthUser | null {
+  if (!DEMO_PHONE_DIGITS) return null;
+
+  try {
+    const raw = localStorage.getItem(DEMO_AUTH_STORAGE_KEY);
+    if (!raw) {
+      if (localStorage.getItem('hyrox-last-user-id') === 'demo-user' && localStorage.getItem('hyrox-profile')) {
+        const demoUser = buildDemoUser();
+        if (demoUser) storeDemoUser(demoUser);
+        return demoUser;
+      }
+
+      return null;
+    }
+
+    const stored = JSON.parse(raw) as { phone?: unknown } | null;
+    if (typeof stored?.phone !== 'string' || !isDemoPhone(stored.phone)) {
+      localStorage.removeItem(DEMO_AUTH_STORAGE_KEY);
+      return null;
+    }
+
+    return buildDemoUser();
+  } catch {
+    localStorage.removeItem(DEMO_AUTH_STORAGE_KEY);
+    return null;
+  }
+}
+
+function storeDemoUser(user: AuthUser) {
+  localStorage.setItem(DEMO_AUTH_STORAGE_KEY, JSON.stringify({ phone: user.phone }));
+}
+
+function clearStoredDemoUser() {
+  localStorage.removeItem(DEMO_AUTH_STORAGE_KEY);
 }
 
 // ---------- helpers ----------
@@ -103,10 +148,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // If the user has cached local data they were previously logged in.
   // Skip the loading gate so the app renders instantly; session resolves in background.
   const [isLoading, setIsLoading] = useState(() => !localStorage.getItem('hyrox-profile'));
+  // Synthetic user set when demo credentials are used (no real Supabase session).
+  const [demoUser, setDemoUser] = useState<AuthUser | null>(() => loadStoredDemoUser());
+  const [authReady, setAuthReady] = useState(() => Boolean(demoUser));
   const [session, setSession] = useState<Session | null>(null);
   const [loginSeq, setLoginSeq] = useState(0);
-  // Synthetic user set when demo credentials are used (no real Supabase session).
-  const [demoUser, setDemoUser] = useState<AuthUser | null>(null);
 
   // Set to true immediately before the user calls verifyPhoneOTP / verifyEmailOTP.
   // Lets us distinguish a real user sign-in from a background TOKEN_REFRESHED
@@ -120,6 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const userId = demoUser?.id ?? session?.user?.id ?? null;
   const phone = demoUser?.phone ?? session?.user?.phone ?? null;
   const email = demoUser?.email ?? session?.user?.email ?? null;
+  const isAdmin = isAdminAccount({ email, phone });
 
   // Bootstrap: restore persisted session & listen for auth changes.
   // Uses onAuthStateChange exclusively (Supabase recommended pattern):
@@ -132,6 +179,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       (_event, s) => {
         if (!mounted) return;
         setSession(s);
+        if (s) {
+          clearStoredDemoUser();
+          setDemoUser(null);
+        }
+        setAuthReady(true);
         // Always clear the loading gate on any auth event.
         setIsLoading(false);
         // Only bump loginSeq when the user explicitly completed OTP verification,
@@ -195,8 +247,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Demo bypass: accept the magic OTP without hitting Supabase.
     if (DEMO_PHONE_DIGITS && DEMO_OTP && isDemoPhone(e164) && otp.trim() === DEMO_OTP) {
-      const demoPhone = `+${DEMO_PHONE_DIGITS}`;
-      setDemoUser({ id: 'demo-user', phone: demoPhone });
+      const nextDemoUser = buildDemoUser();
+      if (!nextDemoUser) throw new Error('Demo user is not configured.');
+
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      setSession(null);
+      setDemoUser(nextDemoUser);
+      storeDemoUser(nextDemoUser);
+      setAuthReady(true);
       setIsLoading(false);
       setLoginSeq((n) => n + 1);
       return;
@@ -247,6 +305,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    clearStoredDemoUser();
     setDemoUser(null);
     await supabase.auth.signOut();
     // Session cleared automatically via onAuthStateChange → SIGNED_OUT
@@ -279,6 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Clear all local auth state immediately — server-side user is already gone.
+    clearStoredDemoUser();
     setDemoUser(null);
     setSession(null);
     await supabase.auth.signOut({ scope: 'local' });
@@ -292,6 +352,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userId,
       phone,
       email,
+      authReady,
+      isAdmin,
       loginSeq,
       sendPhoneOTP,
       sendEmailOTP,
@@ -303,7 +365,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       deleteAccount,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isLoading, session, loginSeq, demoUser],
+    [isLoading, session, loginSeq, demoUser, authReady, isAdmin],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

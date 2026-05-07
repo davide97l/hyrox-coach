@@ -16,6 +16,7 @@ import { WorkoutsView } from '@/components/WorkoutsView';
 import { ProfileView } from '@/components/ProfileView';
 import { PlansView } from '@/components/PlansView';
 import { loadStoredProfile, PROFILE_UPDATED_EVENT } from '@/lib/profileStorage';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
@@ -134,8 +135,9 @@ const Index = () => {
     try { return !localStorage.getItem('hyrox-profile'); }
     catch { return true; }
   });
+  const { hasFullAccessOverride } = useRevenueCat();
   const { activePlans } = classifyTrainingPlans(savedPlans);
-  const activePlanLimitReached = activePlans.length >= MAX_ACTIVE_PLANS;
+  const activePlanLimitReached = !hasFullAccessOverride && activePlans.length >= MAX_ACTIVE_PLANS;
 
   // True during the brief window between handleResetOnboarding() and the Supabase
   // signOut completing — ensures we jump straight to HeroLanding, not OnboardingFlow.

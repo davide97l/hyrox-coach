@@ -5,7 +5,7 @@
  * Builds race-specific endurance capacity.
  */
 
-import { WorkoutBlock, WorkoutStep, HyroxCategory } from '@/types';
+import { WorkoutBlock, WorkoutStep, HyroxCategory, HyroxEquipment } from '@/types';
 import { WorkoutIntensity } from '@/types';
 import { applyHyroxWeights, getErgPaceForStep, getHyroxStationWeight, getHyroxWeights, TrainingPaces, ErgPaces } from '../../workoutCommon';
 import { hyroxWarmup } from '../../builders/warmup';
@@ -16,6 +16,7 @@ import {
   ENDURANCE_STATIONS 
 } from './enduranceMix.config';
 import { buildStep, StepId } from '../../steps';
+import { filterStationsByEquipment, getEquipmentSubstitution } from '../../utils/equipmentFilter';
 
 export interface HyroxEnduranceMixResult {
   blocks: WorkoutBlock[];
@@ -36,7 +37,8 @@ export function generateHyroxEnduranceMix(
   gender: 'male' | 'female',
   category: HyroxCategory,
   paces: TrainingPaces | null,
-  ergPaces?: ErgPaces | null
+  ergPaces?: ErgPaces | null,
+  availableEquipment?: HyroxEquipment[]
 ): HyroxEnduranceMixResult {
   const config = HYROX_ENDURANCE_CONFIG;
   const weights = getHyroxWeights(gender, category);
@@ -46,6 +48,10 @@ export function generateHyroxEnduranceMix(
   const runDistance = config.runDistanceByIntensity[intensity];
   const rest = formatTime(config.restByIntensity[intensity]);
   
+  // Filter stations by available equipment
+  const allowedStations = filterStationsByEquipment(ENDURANCE_STATIONS, ENDURANCE_STEP_IDS, availableEquipment);
+  const stationCount = Math.max(1, allowedStations.length);
+
   // Build rounds
   const roundSteps: WorkoutStep[] = [];
   
@@ -60,18 +66,20 @@ export function generateHyroxEnduranceMix(
       })
     );
     
-    // Add station (rotate through stations)
-    const station = ENDURANCE_STATIONS[(round - 1) % ENDURANCE_STATIONS.length];
+    // Add station (rotate through allowed stations)
+    const station = allowedStations[(round - 1) % stationCount];
     const stationId = ENDURANCE_STEP_IDS[station.name] || 'farmers-carry';
+    const sub = getEquipmentSubstitution(stationId, availableEquipment);
 
     roundSteps.push(
       buildStep(stationId, {
-        reps: station.reps,
+        reps: sub?.reps ?? station.reps,
         distanceLabel: station.distance,
         intensity: 'hard',
         pace: getErgPaceForStep(stationId, ergPaces ?? null, intensity),
-        description: applyHyroxWeights(station.description, weights),
-        weight: getHyroxStationWeight(stationId, weights),
+        name: sub?.name,
+        description: sub?.description ?? applyHyroxWeights(station.description, weights),
+        weight: sub ? undefined : getHyroxStationWeight(stationId, weights),
       })
     );
     

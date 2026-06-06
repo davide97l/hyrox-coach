@@ -219,7 +219,7 @@ export function HyresultAthleteLookup({
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     <Trophy className="h-3.5 w-3.5 text-primary" />
-                    Personal Bests
+                    PB
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {value.personalBests.map((pb) => (

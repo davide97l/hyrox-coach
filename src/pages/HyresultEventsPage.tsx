@@ -408,7 +408,7 @@ function writeStarterPrCache(divisionKey: string, athleteUrl: string, value: Sta
       value,
     }));
   } catch {
-    // PR is nice-to-have; table rendering should not depend on storage.
+    // PB is nice-to-have; table rendering should not depend on storage.
   }
 }
 

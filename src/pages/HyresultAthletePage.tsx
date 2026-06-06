@@ -1260,33 +1260,33 @@ const HyresultAthletePage = ({
               </Button>
             </>
           ) : (
-            <nav className="grid w-full grid-cols-3 gap-1.5 rounded-3xl border border-border/50 bg-background/70 p-1.5 shadow-card">
+            <nav className="grid w-full grid-cols-3 gap-1 rounded-3xl border border-border/50 bg-background/70 p-1.5 shadow-card">
               <Button
                 type="button"
                 variant="ghost"
-                className="h-12 rounded-[22px] bg-primary px-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                className="h-12 gap-1.5 rounded-[22px] bg-primary px-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground sm:px-2 sm:text-sm"
                 onClick={() => navigate('/profile/hyresult')}
               >
                 <UserRoundSearch className="h-4 w-4" />
-                <span className="truncate">{t('results.menu.personal')}</span>
+                <span className="min-w-0 whitespace-normal text-center leading-tight sm:whitespace-nowrap">{t('results.menu.personal')}</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-12 rounded-[22px] px-2 text-sm font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                className="h-12 gap-1.5 rounded-[22px] px-1.5 text-[12px] font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground sm:px-2 sm:text-sm"
                 onClick={() => navigate('/profile/hyresult/events')}
               >
                 <CalendarDays className="h-4 w-4" />
-                <span className="truncate">{t('results.menu.races')}</span>
+                <span className="min-w-0 whitespace-normal text-center leading-tight sm:whitespace-nowrap">{t('results.menu.races')}</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-12 rounded-[22px] px-2 text-sm font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                className="h-12 gap-1.5 rounded-[22px] px-1.5 text-[12px] font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground sm:px-2 sm:text-sm"
                 onClick={() => navigate('/profile/hyresult/rankings')}
               >
                 <Trophy className="h-4 w-4" />
-                <span className="truncate">{t('results.menu.rankings')}</span>
+                <span className="min-w-0 whitespace-normal text-center leading-tight sm:whitespace-nowrap">{t('results.menu.rankings')}</span>
               </Button>
             </nav>
           )}

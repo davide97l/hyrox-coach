@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { BottomNav, TabType } from '@/components/BottomNav';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { fetchHyresultRankingOptions, fetchHyresultRankingTable } from '@/lib/hyresult';
-import { HyresultRankingDivisionOption, HyresultRankingGender, HyresultRankingTable } from '@/types';
+import { getHyresultFlagUrl } from '@/lib/hyresultFlags';
+import { HyresultRankingDivisionOption, HyresultRankingEntry, HyresultRankingGender, HyresultRankingTable } from '@/types';
 
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -86,28 +87,38 @@ function sortGender(left: HyresultRankingGender, right: HyresultRankingGender): 
   return order.indexOf(left) - order.indexOf(right);
 }
 
-function getFlagUrl(countryCode?: string): string | null {
-  const code = `${countryCode ?? ''}`.trim().toLowerCase();
-  if (!code) return null;
-  return `https://cdn.hyresult.com/flags/${code}.svg`;
-}
-
 function isTeamRanking(slug?: string | null): boolean {
   const value = `${slug ?? ''}`.toLowerCase();
   return value.includes('doubles') || value.includes('relay');
 }
 
+function getAthleteSlugFromUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.split('/').filter(Boolean).pop() ?? '';
+  } catch {
+    return url.split('/').filter(Boolean).pop() ?? '';
+  }
+}
+
 const HyresultRankingsPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { rankingSlug } = useParams<{ rankingSlug?: string }>();
   const { t, language } = useLanguage();
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const [error, setError] = useState<string | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [rankingOptions, setRankingOptions] = useState<HyresultRankingDivisionOption[]>([]);
-  const [rankingOptionsUpdatedAt, setRankingOptionsUpdatedAt] = useState<string | null>(null);
-  const [rankingTable, setRankingTable] = useState<HyresultRankingTable | null>(null);
+  const [rankingOptions, setRankingOptions] = useState<HyresultRankingDivisionOption[]>(() => (
+    readLocalStorage<RankingOptionsCache>(RANKING_OPTIONS_STORAGE_KEY)?.data ?? []
+  ));
+  const [rankingOptionsUpdatedAt, setRankingOptionsUpdatedAt] = useState<string | null>(() => (
+    readLocalStorage<RankingOptionsCache>(RANKING_OPTIONS_STORAGE_KEY)?.updatedAt ?? null
+  ));
+  const [rankingTable, setRankingTable] = useState<HyresultRankingTable | null>(() => (
+    rankingSlug ? readLocalStorage<HyresultRankingTable>(`${RANKING_TABLE_STORAGE_PREFIX}${rankingSlug}`) : null
+  ));
 
   useEffect(() => {
     const goOnline = () => setIsOffline(false);
@@ -120,7 +131,7 @@ const HyresultRankingsPage = () => {
     };
   }, []);
 
-  const loadOverview = async (forceRefresh = false) => {
+  const loadOverview = useCallback(async (forceRefresh = false) => {
     if (isOffline && forceRefresh) {
       setError(t('results.rankings.offline'));
       return;
@@ -140,9 +151,9 @@ const HyresultRankingsPage = () => {
     } finally {
       setOverviewLoading(false);
     }
-  };
+  }, [isOffline, t]);
 
-  const loadDetail = async (slug: string, forceRefresh = false) => {
+  const loadDetail = useCallback(async (slug: string, forceRefresh = false) => {
     if (isOffline && forceRefresh) {
       setError(t('results.rankings.offline'));
       return;
@@ -160,7 +171,7 @@ const HyresultRankingsPage = () => {
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, [isOffline, t]);
 
   useEffect(() => {
     const cachedOptions = readLocalStorage<RankingOptionsCache>(RANKING_OPTIONS_STORAGE_KEY);
@@ -172,7 +183,7 @@ const HyresultRankingsPage = () => {
     if (!cachedOptions && !isOffline) {
       void loadOverview(false);
     }
-  }, [isOffline]);
+  }, [isOffline, loadOverview]);
 
   useEffect(() => {
     if (!rankingSlug) {
@@ -188,7 +199,7 @@ const HyresultRankingsPage = () => {
     if (!cachedTable && !isOffline) {
       void loadDetail(rankingSlug, false);
     }
-  }, [rankingSlug, isOffline]);
+  }, [rankingSlug, isOffline, loadDetail]);
 
   const groupedOptions = useMemo(() => {
     const grouped = new Map<string, HyresultRankingDivisionOption[]>();
@@ -233,6 +244,20 @@ const HyresultRankingsPage = () => {
     }
 
     navigate('/', { state: { tab } });
+  };
+
+  const openAthlete = (entry: HyresultRankingEntry) => {
+    const athleteSlug = getAthleteSlugFromUrl(entry.athleteUrl);
+    if (!athleteSlug) return;
+
+    navigate(`/profile/hyresult/athlete/${encodeURIComponent(athleteSlug)}`, {
+      state: {
+        athleteName: entry.athleteName,
+        athleteUrl: entry.athleteUrl,
+        nationality: entry.countryName,
+        returnTo: `${location.pathname}${location.search}${location.hash}`,
+      },
+    });
   };
 
   return (
@@ -298,18 +323,24 @@ const HyresultRankingsPage = () => {
                   <div key={`${entry.rank}-${entry.athleteUrl}`} className="grid grid-cols-[42px_minmax(0,1fr)_76px] items-center gap-3 border-b border-border/40 px-4 py-4 last:border-b-0 sm:grid-cols-[52px_minmax(0,1fr)_96px] sm:px-5">
                     <div className="text-xl font-medium text-foreground sm:text-2xl">{entry.rank}</div>
                     <div className={`min-w-0 ${showTeamNames ? 'flex' : 'flex items-center'} gap-3`}>
-                      {!showTeamNames && getFlagUrl(entry.countryCode) ? (
+                      {!showTeamNames && getHyresultFlagUrl(entry.countryCode, entry.countryName) ? (
                         <img
-                          src={getFlagUrl(entry.countryCode) ?? undefined}
+                          src={getHyresultFlagUrl(entry.countryCode, entry.countryName) ?? undefined}
                           alt={entry.countryName || entry.countryCode || ''}
                           className="h-5 w-7 rounded-[2px] object-cover sm:h-6 sm:w-8"
                         />
                       ) : !showTeamNames ? (
                         <div className="h-5 w-7 rounded-[2px] bg-secondary sm:h-6 sm:w-8" />
                       ) : null}
-                      <div className={showTeamNames ? 'text-base font-semibold leading-snug text-foreground whitespace-normal break-words sm:text-[1.05rem]' : 'truncate text-base font-semibold text-foreground sm:text-[1.05rem]'}>
+                      <button
+                        type="button"
+                        className={showTeamNames
+                          ? 'text-left text-base font-semibold leading-snug text-foreground transition-colors hover:text-primary whitespace-normal break-words sm:text-[1.05rem]'
+                          : 'truncate text-left text-base font-semibold text-foreground transition-colors hover:text-primary sm:text-[1.05rem]'}
+                        onClick={() => openAthlete(entry)}
+                      >
                         {entry.athleteName}
-                      </div>
+                      </button>
                     </div>
                     <div className="text-right font-mono text-lg font-semibold text-foreground sm:text-[1.15rem]">{entry.formattedTime || '—'}</div>
                   </div>

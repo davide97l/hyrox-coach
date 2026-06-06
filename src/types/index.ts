@@ -135,6 +135,77 @@ export interface HyresultRankingTable {
   updatedAt: string;
 }
 
+export type HyresultRaceTableKind = 'starters' | 'results';
+export type HyresultRaceSortMode = 'actual' | 'pb';
+
+export interface HyresultEventSummary {
+  slug: string;
+  name: string;
+  url: string;
+  dateLabel: string;
+  country?: string;
+  region?: string;
+  location?: string;
+  imageUrl?: string;
+  flagCode?: string;
+  status?: string;
+  isLive?: boolean;
+}
+
+export interface HyresultEventDivision {
+  key: string;
+  label: string;
+  starterUrl?: string;
+  rankingUrl?: string;
+  starterCount?: number;
+  resultCount?: number;
+}
+
+export interface HyresultEventDetail extends HyresultEventSummary {
+  address?: string;
+  registerUrl?: string;
+  startWavesUrl?: string;
+  directionsUrl?: string;
+  divisions: HyresultEventDivision[];
+  message?: string;
+}
+
+export interface HyresultRaceTableEntry {
+  rank?: number;
+  rankAgeGroup?: number;
+  athleteName: string;
+  athleteUrl: string;
+  athletes?: Array<{
+    name: string;
+    url: string;
+    formattedPb?: string;
+    pbSeconds?: number;
+  }>;
+  countryCode?: string;
+  countryName?: string;
+  division?: string;
+  ageGroup?: string;
+  wave?: string;
+  formattedTime?: string;
+  timeSeconds?: number;
+  formattedPb?: string;
+  pbSeconds?: number;
+  resultUrl?: string;
+}
+
+export interface HyresultRaceTable {
+  kind: HyresultRaceTableKind;
+  url: string;
+  label?: string;
+  entries: HyresultRaceTableEntry[];
+  updatedAt: string;
+  sortMode: HyresultRaceSortMode;
+  page?: number;
+  hasMore?: boolean;
+  nextPage?: number;
+  sourceHasPb?: boolean;
+}
+
 // User profile data (collected during onboarding)
 export interface UserProfile {
   name?: string;

@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  CalendarDays,
   CloudOff,
   Loader2,
+  RefreshCw,
   Search,
   Sparkles,
   Trophy,
@@ -32,7 +35,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { HyresultAthleteCandidate, HyresultAthleteProfile, HyresultRaceResult, UserProfile } from '@/types';
-import { fetchHyresultAthleteProfile, fetchHyresultRaceResultStats, HyresultMetricStat, HyresultRaceResultStats, searchHyresultAthletes } from '@/lib/hyresult';
+import {
+  fetchHyresultAthleteProfile,
+  fetchHyresultRaceResultStats,
+  HyresultMetricStat,
+  HyresultRaceResultStats,
+  readCachedHyresultAthleteProfile,
+  searchHyresultAthletes,
+} from '@/lib/hyresult';
+import { formatHyresultNationality } from '@/lib/hyresultFlags';
+import { translateHyresultLocationText } from '@/lib/hyresultLocations';
 import { getPrioritizedHyresultStationTimes } from '@/lib/hyresultStationImport';
 import {
   loadStoredHyresultLookupProfile,
@@ -48,6 +60,13 @@ type SuccessMessage = {
   kind: 'results' | 'import';
   title: string;
   description: string;
+};
+
+type HyresultAthletePageProps = {
+  standaloneAthleteUrl?: string;
+  standaloneAthleteName?: string;
+  standaloneAthleteNationality?: string;
+  standaloneReturnTo?: string;
 };
 
 type DivisionFilterOption = {
@@ -732,6 +751,29 @@ function mergeAthleteProfiles(profiles: HyresultAthleteProfile[], preferredCandi
   };
 }
 
+function buildStandaloneFallbackProfile(
+  url: string,
+  name?: string,
+  nationality?: string,
+): HyresultAthleteProfile | null {
+  const profileName = `${name ?? ''}`.trim();
+  if (!profileName) return null;
+
+  return {
+    name: profileName,
+    slug: '',
+    url,
+    nationality: formatHyresultNationality(nationality),
+    races: 0,
+    divisions: 0,
+    seasons: 0,
+    partners: 0,
+    personalBests: [],
+    splitStats: [],
+    recentRaces: [],
+  };
+}
+
 async function retryHyresultRequest<T>(request: () => Promise<T>, attempts = 3): Promise<T> {
   let lastError: unknown;
 
@@ -755,11 +797,19 @@ function getResultsErrorMessage(error: unknown, fallbackKey: string, t: Translat
   return t(fallbackKey);
 }
 
-const HyresultAthletePage = () => {
+const HyresultAthletePage = ({
+  standaloneAthleteUrl,
+  standaloneAthleteName,
+  standaloneAthleteNationality,
+  standaloneReturnTo,
+}: HyresultAthletePageProps = {}) => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
+  const isStandaloneAthlete = Boolean(standaloneAthleteUrl);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [checkedProfile, setCheckedProfile] = useState<HyresultAthleteProfile | null>(null);
+  const [checkedProfile, setCheckedProfile] = useState<HyresultAthleteProfile | null>(() => (
+    standaloneAthleteUrl ? readCachedHyresultAthleteProfile(standaloneAthleteUrl) : loadStoredHyresultLookupProfile()
+  ));
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [candidates, setCandidates] = useState<HyresultAthleteCandidate[]>([]);
@@ -781,13 +831,24 @@ const HyresultAthletePage = () => {
 
   useEffect(() => {
     const storedProfile = loadStoredProfile();
-    const storedLookupProfile = loadStoredHyresultLookupProfile();
     setProfile(storedProfile);
+
+    if (standaloneAthleteUrl) {
+      const cachedProfile = readCachedHyresultAthleteProfile(standaloneAthleteUrl);
+      const fallbackProfile = cachedProfile ?? buildStandaloneFallbackProfile(standaloneAthleteUrl, standaloneAthleteName, standaloneAthleteNationality);
+      setCheckedProfile(fallbackProfile);
+      const storedName = splitStoredName(cachedProfile?.name ?? fallbackProfile?.name ?? standaloneAthleteName ?? storedProfile?.name);
+      setFirstName(storedName.firstName);
+      setLastName(storedName.lastName);
+      return;
+    }
+
+    const storedLookupProfile = loadStoredHyresultLookupProfile();
     setCheckedProfile(storedLookupProfile);
     const storedName = splitStoredName(storedLookupProfile?.name ?? storedProfile?.hyresultProfile?.name ?? storedProfile?.name);
     setFirstName(storedName.firstName);
     setLastName(storedName.lastName);
-  }, []);
+  }, [standaloneAthleteName, standaloneAthleteNationality, standaloneAthleteUrl]);
 
   useEffect(() => {
     const goOnline = () => setIsOffline(false);
@@ -799,6 +860,65 @@ const HyresultAthletePage = () => {
       window.removeEventListener('offline', goOffline);
     };
   }, []);
+
+  useEffect(() => {
+    if (!standaloneAthleteUrl) return;
+
+    let cancelled = false;
+    const cachedProfile = readCachedHyresultAthleteProfile(standaloneAthleteUrl);
+
+    if (cachedProfile) {
+      const normalizedProfile = normalizeHyresultProfile(cachedProfile) ?? cachedProfile;
+      const storedName = splitStoredName(normalizedProfile.name);
+      setCheckedProfile(normalizedProfile);
+      setFirstName(storedName.firstName);
+      setLastName(storedName.lastName);
+      setLoadingProfile(false);
+      setError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (isOffline) {
+      setError(t('results.error.offlineLoad'));
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoadingProfile(true);
+    setSuccessMessage(null);
+    setError(null);
+    setCandidates([]);
+
+    fetchHyresultAthleteProfile(standaloneAthleteUrl)
+      .then((nextProfile) => {
+        if (cancelled) return;
+        const normalizedProfile = normalizeHyresultProfile(nextProfile) ?? nextProfile;
+        const storedName = splitStoredName(normalizedProfile.name);
+        setCheckedProfile(normalizedProfile);
+        setFirstName(storedName.firstName);
+        setLastName(storedName.lastName);
+      })
+      .catch((loadError) => {
+        if (cancelled) return;
+        const fallbackProfile = buildStandaloneFallbackProfile(standaloneAthleteUrl, standaloneAthleteName, standaloneAthleteNationality);
+        if (fallbackProfile) {
+          setCheckedProfile(fallbackProfile);
+        }
+        setError(getResultsErrorMessage(loadError, 'results.error.loadFailed', t));
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingProfile(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOffline, standaloneAthleteName, standaloneAthleteNationality, standaloneAthleteUrl, t]);
 
   // Fetch field-wide result stats when a race modal opens
   useEffect(() => {
@@ -883,7 +1003,7 @@ const HyresultAthletePage = () => {
       const rows = races
         .filter((race) => normalizeRaceCategory(race) === key)
         .map((race, index) => ({
-          event: `${race.location} ${race.date_start?.slice(2, 4) ?? ''}`.trim() || t('results.raceLabel', { n: index + 1 }),
+          event: `${translateHyresultLocationText(race.location, language)} ${race.date_start?.slice(2, 4) ?? ''}`.trim() || t('results.raceLabel', { n: index + 1 }),
           total: race.t_total ?? 0,
         }));
 
@@ -901,7 +1021,7 @@ const HyresultAthletePage = () => {
     return {
       categoryCharts,
     };
-  }, [filteredRecentRaces, t]);
+  }, [filteredRecentRaces, language, t]);
 
   const bestTotalRankCards = useMemo(() => buildRankCards(filteredRecentRaces, 'rank'), [filteredRecentRaces]);
   const bestAgeGroupRankCards = useMemo(() => buildRankCards(filteredRecentRaces, 'rank_ag'), [filteredRecentRaces]);
@@ -1072,7 +1192,7 @@ const HyresultAthletePage = () => {
     setError(null);
     try {
       const sourceUrls = Array.from(new Set(selectedProfile.sourceUrls ?? [selectedProfile.url]));
-      const refreshedProfiles = await retryHyresultRequest(() => Promise.all(sourceUrls.map((url) => fetchHyresultAthleteProfile(url))));
+      const refreshedProfiles = await retryHyresultRequest(() => Promise.all(sourceUrls.map((url) => fetchHyresultAthleteProfile(url, { forceRefresh: true }))));
       const refreshedProfile = mergeAthleteProfiles(refreshedProfiles, selectedProfile);
       persistHyresultProfile(refreshedProfile);
       setSuccessMessage({
@@ -1128,87 +1248,139 @@ const HyresultAthletePage = () => {
     <div className="min-h-[100dvh] px-4 pb-24 pt-6">
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <h1 className="font-heading text-3xl text-foreground">{t('nav.results')}</h1>
-          </div>
-          <Button type="button" variant="outline" className="h-10 rounded-full px-4" onClick={() => navigate('/profile/hyresult/rankings')}>
-            <Trophy className="h-4 w-4" />
-            {t('results.rankings.button')}
-          </Button>
+          {isStandaloneAthlete ? (
+            <>
+              <Button type="button" variant="ghost" className="h-10 rounded-full px-3" onClick={() => navigate(standaloneReturnTo || '/profile/hyresult/events')}>
+                <ArrowLeft className="h-4 w-4" />
+                {t('common.back')}
+              </Button>
+              <Button type="button" variant="outline" className="h-10 rounded-full gap-2 px-4" disabled={loadingProfile || isOffline} onClick={() => void handleRefresh()}>
+                <RefreshCw className={loadingProfile ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+                {t('results.rankings.refresh')}
+              </Button>
+            </>
+          ) : (
+            <nav className="grid w-full grid-cols-3 gap-1.5 rounded-3xl border border-border/50 bg-background/70 p-1.5 shadow-card">
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-12 rounded-[22px] bg-primary px-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                onClick={() => navigate('/profile/hyresult')}
+              >
+                <UserRoundSearch className="h-4 w-4" />
+                <span className="truncate">{t('results.menu.personal')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-12 rounded-[22px] px-2 text-sm font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                onClick={() => navigate('/profile/hyresult/events')}
+              >
+                <CalendarDays className="h-4 w-4" />
+                <span className="truncate">{t('results.menu.races')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-12 rounded-[22px] px-2 text-sm font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                onClick={() => navigate('/profile/hyresult/rankings')}
+              >
+                <Trophy className="h-4 w-4" />
+                <span className="truncate">{t('results.menu.rankings')}</span>
+              </Button>
+            </nav>
+          )}
         </div>
 
-        <section className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="gradient-card rounded-3xl border border-border/50 p-5 shadow-card">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              <UserRoundSearch className="h-3.5 w-3.5 text-primary" />
-              {t('results.findAthlete')}
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
-              <Input
-                value={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-                placeholder={t('results.name')}
-                autoComplete="given-name"
-                className="h-12 border-border/50 bg-background/60"
-              />
-              <Input
-                value={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-                placeholder={t('results.surname')}
-                autoComplete="family-name"
-                className="h-12 border-border/50 bg-background/60"
-              />
-              <Button type="button" variant="hero" className="h-12 min-w-44" disabled={searching || loadingProfile || isOffline} onClick={handleCheckResults}>
-                {searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
-                {searching || loadingProfile ? t('results.checking') : t('results.checkResults')}
-              </Button>
-            </div>
+        {isStandaloneAthlete && error && (
+          <Alert variant="destructive" className="border-destructive/40 bg-destructive/5">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>{t('results.error.title')}</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-            {resultsSuccessMessage && (
-              <Alert className="mt-4 border-primary/30 bg-primary/5 text-foreground shadow-card">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <AlertTitle>{resultsSuccessMessage.title}</AlertTitle>
-                <AlertDescription>{resultsSuccessMessage.description}</AlertDescription>
-              </Alert>
-            )}
-
-            {error && (
-              <Alert variant="destructive" className="mt-4 border-destructive/40 bg-destructive/5">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>{t('results.error.title')}</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            {candidates.length > 1 && (
-              <div className="mt-5 space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t('results.chooseAthlete')}</div>
-                <div className="grid gap-3">
-                  {candidates.map((candidate) => (
-                    <button
-                      key={candidate.url}
-                      type="button"
-                      onClick={() => handleSelectCandidate(candidate)}
-                      disabled={loadingProfile || isOffline}
-                      className="rounded-2xl border border-border/50 bg-background/70 p-4 text-left transition-colors hover:border-primary/40 hover:bg-background"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-base font-semibold text-foreground">{candidate.name}</div>
-                          <div className="mt-1 text-xs text-muted-foreground">{[candidate.nationality, candidate.summary].filter(Boolean).join(' • ')}</div>
-                          <div className="mt-2 text-xs text-muted-foreground">{buildRaceSubtitle(candidate, t)}</div>
-                        </div>
-                        <div className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                          {t('results.open')}
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+        {isStandaloneAthlete && loadingProfile && !selectedProfile && (
+          <div className="flex items-center gap-2 rounded-2xl bg-secondary/30 p-4 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t('common.loading')}
           </div>
+        )}
+
+        <section className={isStandaloneAthlete ? 'grid gap-4' : 'grid gap-4 lg:grid-cols-[1.15fr_0.85fr]'}>
+          {!isStandaloneAthlete && (
+            <div className="gradient-card rounded-3xl border border-border/50 p-5 shadow-card">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <UserRoundSearch className="h-3.5 w-3.5 text-primary" />
+                {t('results.findAthlete')}
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+                <Input
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  placeholder={t('results.name')}
+                  autoComplete="given-name"
+                  className="h-12 border-border/50 bg-background/60"
+                />
+                <Input
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  placeholder={t('results.surname')}
+                  autoComplete="family-name"
+                  className="h-12 border-border/50 bg-background/60"
+                />
+                <Button type="button" variant="hero" className="h-12 min-w-44" disabled={searching || loadingProfile || isOffline} onClick={handleCheckResults}>
+                  {searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
+                  {searching || loadingProfile ? t('results.checking') : t('results.checkResults')}
+                </Button>
+              </div>
+
+              {resultsSuccessMessage && (
+                <Alert className="mt-4 border-primary/30 bg-primary/5 text-foreground shadow-card">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <AlertTitle>{resultsSuccessMessage.title}</AlertTitle>
+                  <AlertDescription>{resultsSuccessMessage.description}</AlertDescription>
+                </Alert>
+              )}
+
+              {error && (
+                <Alert variant="destructive" className="mt-4 border-destructive/40 bg-destructive/5">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>{t('results.error.title')}</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {candidates.length > 1 && (
+                <div className="mt-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t('results.chooseAthlete')}</div>
+                  <div className="grid gap-3">
+                    {candidates.map((candidate) => (
+                      <button
+                        key={candidate.url}
+                        type="button"
+                        onClick={() => handleSelectCandidate(candidate)}
+                        disabled={loadingProfile || isOffline}
+                        className="rounded-2xl border border-border/50 bg-background/70 p-4 text-left transition-colors hover:border-primary/40 hover:bg-background"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-base font-semibold text-foreground">{candidate.name}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">{[formatHyresultNationality(candidate.nationality), candidate.summary].filter(Boolean).join(' • ')}</div>
+                            <div className="mt-2 text-xs text-muted-foreground">{buildRaceSubtitle(candidate, t)}</div>
+                          </div>
+                          <div className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                            {t('results.open')}
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="rounded-3xl border border-border/50 bg-[radial-gradient(circle_at_top,_rgba(249,115,22,0.16),_transparent_60%),linear-gradient(180deg,rgba(24,24,27,0.98),rgba(12,10,9,0.98))] p-5 shadow-card">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary/90">
@@ -1220,7 +1392,7 @@ const HyresultAthletePage = () => {
               <div className="mt-4 space-y-5">
                 <div>
                   <div className="text-2xl font-heading text-white">{selectedProfile.name}</div>
-                  <div className="mt-2 text-sm text-white/70">{selectedProfile.nationality || t('results.nationalityUnavailable')}</div>
+                  <div className="mt-2 text-sm text-white/70">{formatHyresultNationality(selectedProfile.nationality) || t('results.nationalityUnavailable')}</div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1298,7 +1470,7 @@ const HyresultAthletePage = () => {
                     >
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:gap-4">
                         <div className="min-w-0 flex-1">
-                          <div className="break-words text-[1.15rem] font-semibold leading-tight text-foreground sm:text-[1.35rem]">{translateResultsSourceText(race.name || race.location, language, t) || race.location}</div>
+                          <div className="break-words text-[1.15rem] font-semibold leading-tight text-foreground sm:text-[1.35rem]">{translateHyresultLocationText(translateResultsSourceText(race.name || race.location, language, t), language) || race.location}</div>
                             <div className="mt-1 break-words text-lg leading-tight text-muted-foreground/95">{buildRaceCategoryLine(race, language, t)}</div>
                           {buildRacePartnerLine(race, selectedProfile.name) && (
                             <div className="mt-2 break-words text-base leading-tight text-foreground/82">{buildRacePartnerLine(race, selectedProfile.name)}</div>
@@ -1311,7 +1483,7 @@ const HyresultAthletePage = () => {
                       </div>
 
                       <div className="mt-3 flex flex-col gap-2 border-t border-border/30 pt-3 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
-                        <div className="min-w-0 truncate">{race.location || t('results.locationUnavailable')}</div>
+                        <div className="min-w-0 truncate">{translateHyresultLocationText(race.location || t('results.locationUnavailable'), language)}</div>
                         <div className="text-left sm:text-right">{formatDate(race.date_start, language, t)}</div>
                       </div>
                     </button>
@@ -1335,7 +1507,7 @@ const HyresultAthletePage = () => {
                         <div key={`${pb.division}-${pb.gender}`} className="flex items-center gap-3 border-b border-border/40 px-4 py-4 last:border-b-0 sm:px-5">
                           <div className="min-w-0 flex-1">
                             <div className="text-xl font-medium text-foreground">{translateResultsSourceText(`${pb.division} ${pb.gender}`.trim(), language, t)}</div>
-                            <div className="mt-1 text-sm text-muted-foreground">{[pb.location, pb.year].filter(Boolean).join(' ')}</div>
+                            <div className="mt-1 text-sm text-muted-foreground">{[translateHyresultLocationText(pb.location, language), pb.year].filter(Boolean).join(' ')}</div>
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="rounded-full bg-secondary px-4 py-1.5 font-mono text-lg font-semibold text-foreground shadow-sm">
@@ -1485,7 +1657,7 @@ const HyresultAthletePage = () => {
                           .join(' / ')}
                       </div>
                       <DialogTitle className="font-heading text-3xl leading-none text-foreground sm:text-4xl">
-                        {selectedRace.location}
+                        {translateHyresultLocationText(selectedRace.location, language)}
                       </DialogTitle>
                       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <span>{formatDate(selectedRace.date_start, language, t)}</span>

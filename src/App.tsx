@@ -10,7 +10,9 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import WorkoutTimerSettings from "./pages/WorkoutTimerSettings";
+import HyresultAthleteDetailPage from "./pages/HyresultAthleteDetailPage";
 import HyresultAthletePage from "./pages/HyresultAthletePage";
+import HyresultEventsPage from "./pages/HyresultEventsPage";
 import HyresultRankingsPage from "./pages/HyresultRankingsPage";
 
 const queryClient = new QueryClient();
@@ -101,6 +103,38 @@ const App = () => (
                   element={(
                     <HyresultRouteErrorBoundary>
                       <HyresultRankingsPage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/events"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultEventsPage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/events/:eventSlug"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultEventsPage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/events/:eventSlug/:tableKind/:divisionKey"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultEventsPage />
+                    </HyresultRouteErrorBoundary>
+                  )}
+                />
+                <Route
+                  path="/profile/hyresult/athlete/:athleteSlug"
+                  element={(
+                    <HyresultRouteErrorBoundary>
+                      <HyresultAthleteDetailPage />
                     </HyresultRouteErrorBoundary>
                   )}
                 />

@@ -5,6 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { HyresultAthleteCandidate, HyresultAthleteProfile } from '@/types';
 import { fetchHyresultAthleteProfile, searchHyresultAthletes } from '@/lib/hyresult';
+import { formatHyresultNationality } from '@/lib/hyresultFlags';
 
 interface HyresultAthleteLookupProps {
   name: string;
@@ -150,7 +151,7 @@ export function HyresultAthleteLookup({
                   <div>
                     <div className="text-sm font-semibold text-foreground">{candidate.name}</div>
                     <div className="text-xs text-muted-foreground">
-                      {[candidate.nationality, candidate.summary].filter(Boolean).join(' • ')}
+                      {[formatHyresultNationality(candidate.nationality), candidate.summary].filter(Boolean).join(' • ')}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">{buildRaceSubtitle(candidate)}</div>
                   </div>
@@ -167,7 +168,7 @@ export function HyresultAthleteLookup({
               <div>
                 <div className="text-lg font-semibold text-foreground">{value.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {[value.nationality, value.summary].filter(Boolean).join(' • ')}
+                  {[formatHyresultNationality(value.nationality), value.summary].filter(Boolean).join(' • ')}
                 </div>
                 <a
                   href={value.url}

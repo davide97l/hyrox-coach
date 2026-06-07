@@ -6,17 +6,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   getPhoneCountryByIso2,
   normalizeNationalNumber,
   PHONE_COUNTRIES,
-  SMS_LOGIN_COUNTRY_ISO2,
   validateNationalNumber,
 } from '@/lib/phone/countries';
 import { HIDE_EMAIL_LOGIN } from '@/config/appConfig';
@@ -43,7 +35,7 @@ const formatCountdown = (s: number): string => {
 };
 
 const LOGIN_PHONE_COUNTRIES = PHONE_COUNTRIES
-  .filter((country) => SMS_LOGIN_COUNTRY_ISO2.includes(country.iso2))
+  .filter((country) => country.iso2 === 'CN')
   .sort((left, right) => left.nameEn.localeCompare(right.nameEn));
 
 const resolveAuthErrorMessage = (
@@ -119,7 +111,7 @@ export function AuthView({ onBack }: AuthViewProps) {
 
   const [loginMode, setLoginMode] = useState<LoginMode>('phone');
   const [step, setStep] = useState<AuthStep>('phone');
-  const [countryIso2, setCountryIso2] = useState<string>('CN');
+  const countryIso2 = 'CN';
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [otp, setOtp] = useState<string>('');
@@ -244,6 +236,7 @@ export function AuthView({ onBack }: AuthViewProps) {
       setEmailSendError(null);
       const result = await sendEmailOTP({
         email: email.trim(),
+        locale: language,
       });
 
       if (result.success) {
@@ -327,6 +320,16 @@ export function AuthView({ onBack }: AuthViewProps) {
     }
   };
 
+  const onSelectLoginMode = (mode: LoginMode) => {
+    setLoginMode(mode);
+    setStep(mode);
+    setPhoneSendError(null);
+    setEmailSendError(null);
+    setOtp('');
+    setOtpError(null);
+    setOtpCountdown(0);
+  };
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden overscroll-none touch-none">
       <div className="absolute inset-0 pointer-events-none">
@@ -353,60 +356,42 @@ export function AuthView({ onBack }: AuthViewProps) {
                 <h1 className="font-heading text-3xl tracking-tight uppercase">
                   <span className="text-foreground">{t('auth.title')}</span>
                 </h1>
-                <p className="text-sm text-muted-foreground">{t('auth.subtitle')}</p>
               </div>
 
-              {/* Login Mode Toggle — hidden when email login is disabled */}
-              {!HIDE_EMAIL_LOGIN && (
-              <div className="flex gap-2 p-1 bg-secondary/40 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMode('phone');
-                    setStep('phone');
-                  }}
-                  className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-                    loginMode === 'phone'
-                      ? 'bg-background shadow-sm text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {t('auth.phone')}
-                </button>
+              {!HIDE_EMAIL_LOGIN ? (
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary/40 p-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setLoginMode('email');
-                      setStep('email');
-                    }}
-                    className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                    onClick={() => onSelectLoginMode('phone')}
+                    className={`h-10 rounded-md text-sm font-medium transition-colors ${
+                      loginMode === 'phone'
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {t('auth.phone')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectLoginMode('email')}
+                    className={`h-10 rounded-md text-sm font-medium transition-colors ${
                       loginMode === 'email'
-                        ? 'bg-background shadow-sm text-foreground'
+                        ? 'bg-background text-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {t('auth.email')}
                   </button>
-              </div>
-              )}
+                </div>
+              ) : null}
 
               {loginMode === 'phone' ? (
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex gap-2">
-                      {/* Country selector for SMS-enabled countries */}
-                      <Select value={countryIso2} onValueChange={setCountryIso2}>
-                        <SelectTrigger className="w-auto shrink-0 px-3 gap-1">
-                          <span className="text-sm font-semibold">{selectedCountry?.dialCode}</span>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {LOGIN_PHONE_COUNTRIES.map((c) => (
-                            <SelectItem key={c.iso2} value={c.iso2}>
-                              {countryLabel(c.iso2, language)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex h-10 items-center rounded-md border border-input bg-background px-3 text-sm font-semibold">
+                        {selectedCountry?.dialCode}
+                      </div>
                       <Input
                         id="phone"
                         aria-label={t('auth.phone')}
@@ -436,23 +421,23 @@ export function AuthView({ onBack }: AuthViewProps) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Input
-                        id="email"
-                        aria-label={t('auth.email')}
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          setEmailSendError(null);
-                        }}
-                        onKeyDown={(e) => { if (e.key === 'Enter' && email.includes('@') && !submitting) onSendEmailOTP(); }}
-                        placeholder={t('auth.emailPlaceholder')}
-                      />
-                    </div>
-                    {emailSendError ? <div className="text-sm text-destructive">{emailSendError}</div> : null}
+                  <div className="space-y-2">
+                    <Input
+                      id="email"
+                      aria-label={t('auth.email')}
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setEmailSendError(null);
+                      }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && email.includes('@') && !submitting) onSendEmailOTP(); }}
+                      placeholder={t('auth.emailPlaceholder')}
+                    />
+                  </div>
+                  {emailSendError ? <div className="text-sm text-destructive">{emailSendError}</div> : null}
 
                   <Button
                     type="button"
@@ -547,10 +532,3 @@ export function AuthView({ onBack }: AuthViewProps) {
     </div>
   );
 }
-
-const countryLabel = (iso2: string, language?: 'en' | 'zh'): string => {
-  const c = getPhoneCountryByIso2(iso2);
-  if (!c) return iso2;
-  const name = language === 'zh' ? c.nameZh : c.nameEn;
-  return `${name} (${c.dialCode})`;
-};

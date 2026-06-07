@@ -39,7 +39,7 @@ type AuthContextValue = {
   /**
    * Send email OTP via Supabase Auth
    */
-  sendEmailOTP: (args: { email: string }) => Promise<{ success: boolean; message: string }>;
+  sendEmailOTP: (args: { email: string; locale?: 'en' | 'zh' }) => Promise<{ success: boolean; message: string }>;
 
   /**
    * Verify phone OTP and complete authentication
@@ -59,7 +59,7 @@ type AuthContextValue = {
   /**
    * Legacy method - sends OTP via email
    */
-  loginWithEmail: (args: { email: string }) => Promise<void>;
+  loginWithEmail: (args: { email: string; locale?: 'en' | 'zh' }) => Promise<void>;
 
   logout: () => void;
 
@@ -132,6 +132,12 @@ function toE164(nationalDigits: string, dialCode?: string): string {
   const cc = dialCode?.replace(/\D+/g, '');
   if (!cc) throw new Error('Country code is required.');
   return `+${cc}${digits}`;
+}
+
+function normalizeEmail(rawEmail: string): string {
+  const trimmed = rawEmail.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
+  return trimmed;
 }
 
 function mapSupabaseUser(user: User): AuthUser {
@@ -222,12 +228,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendEmailOTP = async ({
     email: rawEmail,
+    locale = 'en',
   }: {
     email: string;
+    locale?: 'en' | 'zh';
   }): Promise<{ success: boolean; message: string }> => {
-    const trimmed = rawEmail.trim();
-    if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
-    const { error } = await supabase.auth.signInWithOtp({ email: trimmed });
+    const normalizedEmail = normalizeEmail(rawEmail);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalizedEmail,
+      options: {
+        shouldCreateUser: true,
+        data: {
+          locale,
+        },
+      },
+    });
     if (error) throw error;
     return { success: true, message: 'OTP sent successfully' };
   };
@@ -280,13 +295,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email: string;
     otp: string;
   }): Promise<void> => {
-    const trimmed = rawEmail.trim();
-    if (!trimmed || !trimmed.includes('@')) throw new Error('Valid email is required.');
+    const normalizedEmail = normalizeEmail(rawEmail);
     if (!otp || otp.trim().length === 0) throw new Error('OTP is required.');
 
     pendingLoginRef.current = true;
     const { error } = await supabase.auth.verifyOtp({
-      email: trimmed,
+      email: normalizedEmail,
       token: otp.trim(),
       type: 'email',
     });
@@ -300,7 +314,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginWithPhone = async (args: { phone: string; phoneCountryCode?: string }) => {
     await sendPhoneOTP(args);
   };
-  const loginWithEmail = async (args: { email: string }) => {
+  const loginWithEmail = async (args: { email: string; locale?: 'en' | 'zh' }) => {
     await sendEmailOTP(args);
   };
 

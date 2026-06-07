@@ -19,6 +19,8 @@
     "android:upload:fir": "node scripts/upload-fir.mjs",
     "android:upload:fir:dry-run": "node scripts/upload-fir.mjs --dry-run",
     "android:release:fir": "npm run android:assemble:release && npm run android:upload:fir",
+    "supabase:auth-email-templates:update": "node scripts/update-supabase-email-templates.mjs",
+    "supabase:auth-email-templates:dry-run": "node scripts/update-supabase-email-templates.mjs --dry-run",
     "cap:sync": "npm run build && npx cap sync",
     "cap:ios": "npm run build && npx cap sync ios && npx cap open ios",
     "cap:android": "npm run build && npx cap sync android && npx cap open android",

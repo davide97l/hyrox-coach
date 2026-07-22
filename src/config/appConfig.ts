@@ -13,6 +13,12 @@ export const DEFAULT_PHONE_COUNTRY_ISO2 = 'CN';
 // Controlled via VITE_DISABLE_EMAIL_LOGIN env var (set to 'true' to disable).
 export const HIDE_EMAIL_LOGIN = import.meta.env.VITE_DISABLE_EMAIL_LOGIN === 'true';
 
+// Email provider for OTP delivery: 'supabase' (built-in) or 'gmail' (custom SMTP).
+// The actual SMTP toggle is in Supabase Dashboard → Authentication → Providers → Email.
+// This value is for reference; change it to match what's configured in the dashboard.
+export const EMAIL_PROVIDER = (import.meta.env.VITE_EMAIL_PROVIDER as string) || 'supabase';
+export const EMAIL_SENDER = (import.meta.env.VITE_EMAIL_SENDER as string) || '';
+
 // RevenueCat
 // RevenueCat API key must be provided via `VITE_REVENUECAT_API_KEY` in `.env`
 // Do NOT hardcode production keys here. In dev, `VITE_DEBUG_MODE=true` allows

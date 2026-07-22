@@ -111,6 +111,15 @@ Sync behavior (local-first, manual push):
 
 This design keeps the app fully functional offline and puts the user in control of when data is pushed to the server.
 
+### 6. Find Race Partner Auth Behavior
+
+Find Race Partner posts are shared community records in `public.partner_search_posts`, not part of the local app-state blob.
+
+- Real Supabase Auth users can read shared posts and create/edit/delete their own posts through PostgREST.
+- Demo users have `userId='demo-user'` but no `supabaseJwt`, so they cannot publish shared partner posts.
+- The create/edit modal shows an inline error when the user is not signed in with a real account or when the Supabase write fails.
+- The app keeps a local cache for fast rendering, but cached local-only legacy post ids are ignored unless they are Supabase UUID rows.
+
 ---
 
 ## Database
@@ -129,6 +138,25 @@ create table public.app_user (
 ```
 
 Row-level security: users can only read/write their own row (`auth.uid() = user_id`). The Edge Function uses the service role key to bypass RLS for writes.
+
+Find Race Partner uses a separate table:
+
+```sql
+create table public.partner_search_posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_slug text not null,
+  event_name text not null,
+  division_key text not null,
+  division_label text not null,
+  owner_name text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+  -- See supabase/schema.sql for location, contact, PB, and description fields.
+);
+```
+
+RLS: signed-in users can read all partner posts, and only the author can insert/update/delete their own rows.
 
 ---
 

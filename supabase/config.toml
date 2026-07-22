@@ -1,8 +1,6 @@
 # Supabase CLI project configuration (minimal)
 # Leave project linking to the CLI. Provide per-function config so the CLI can locate functions.
-
-[functions."phone-login"]
-verify_jwt = false
+project_id = "qefbfkwsazmrfnbpnqmv"
 
 [functions."user-state"]
 verify_jwt = false
@@ -10,6 +8,8 @@ verify_jwt = false
 [functions."send-sms-hook"]
 verify_jwt = false
 
-[functions."app-api"]
+[functions."delete-account"]
 verify_jwt = false
 
+[functions."hyresult-athlete"]
+verify_jwt = false

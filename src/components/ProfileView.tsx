@@ -5,6 +5,8 @@ import { UserProfile } from '@/types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -14,9 +16,10 @@ import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/revenuecat';
 import { handleSubscription } from '@/config/features';
 import { OfflineAlertDialog } from '@/components/ui/offline-alert-dialog';
-import { Crown, Trash2, Upload } from 'lucide-react';
+import { Crown, Mail, MessageCircle, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
+import { normalizeProfileContact } from '@/lib/socialContacts';
 
 interface ProfileViewProps {
   profile: UserProfile;
@@ -32,15 +35,75 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
   const { logout, supabaseJwt, phone, deleteAccount } = useAuth();
   const [offlineDialogOpen, setOfflineDialogOpen] = React.useState(false);
   const [optionsOpen, setOptionsOpen] = React.useState(false);
+  const [socialOpen, setSocialOpen] = React.useState(false);
   const [faqOpen, setFaqOpen] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [contactEmail, setContactEmail] = React.useState(profile.contactEmail ?? '');
+  const [contactWechat, setContactWechat] = React.useState(profile.contactWechat ?? '');
+  const [contactXiaohongshu, setContactXiaohongshu] = React.useState(profile.contactXiaohongshu ?? '');
+  const [contactDouyin, setContactDouyin] = React.useState(profile.contactDouyin ?? '');
+
+  const handleOpenSocial = () => {
+    setContactEmail(profile.contactEmail ?? '');
+    setContactWechat(profile.contactWechat ?? '');
+    setContactXiaohongshu(profile.contactXiaohongshu ?? '');
+    setContactDouyin(profile.contactDouyin ?? '');
+    setSocialOpen(true);
+  };
 
   // Provide English fallbacks in case a translation key is missing so the FAQ never shows raw keys.
   const tr = (key: string, fallback: string) => {
     const val = t(key);
     return val === key ? fallback : val;
+  };
+
+  const optionalText = (value: string) => {
+    const trimmed = value.trim();
+    return trimmed || undefined;
+  };
+
+  const buildSocialProfile = (): UserProfile => {
+    const nextContactXiaohongshu = contactXiaohongshu.trim()
+      ? normalizeProfileContact('xiaohongshu', contactXiaohongshu) ?? profile.contactXiaohongshu
+      : undefined;
+    const nextContactDouyin = contactDouyin.trim()
+      ? normalizeProfileContact('douyin', contactDouyin) ?? profile.contactDouyin
+      : undefined;
+
+    return {
+      ...profile,
+      contactEmail: optionalText(contactEmail),
+      contactWechat: optionalText(contactWechat),
+      contactXiaohongshu: nextContactXiaohongshu,
+      contactDouyin: nextContactDouyin,
+    };
+  };
+
+  const handleSaveSocial = () => {
+    const nextProfile = buildSocialProfile();
+    onUpdate(nextProfile);
+    localStorage.setItem('hyrox-profile', JSON.stringify(nextProfile));
+
+    if (supabaseJwt) {
+      try {
+        const savedPlansRaw = localStorage.getItem('hyrox-plans');
+        const generatedRaw = localStorage.getItem('generated_workouts');
+        const activePlan = localStorage.getItem('hyrox-active-plan');
+        const blob: UserStateBlob = {
+          profile: nextProfile,
+          savedPlans: savedPlansRaw ? JSON.parse(savedPlansRaw) : [],
+          activePlanId: activePlan,
+          generatedWorkouts: generatedRaw ? JSON.parse(generatedRaw) : null,
+        };
+        saveUserState(phone || '', blob).catch((e) => console.error('[sync] social upload failed:', e));
+      } catch (e) {
+        console.error('[sync] social upload failed:', e);
+      }
+    }
+
+    setSocialOpen(false);
   };
 
   const faqItems = [
@@ -117,6 +180,10 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
       </motion.div>
 
       <div className="flex flex-col gap-3">
+        <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={handleOpenSocial}>
+          {tr('profile.social', 'Social')}
+        </Button>
+
         <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={() => setOptionsOpen(true)}>
           {tr('profile.options', 'Options')}
         </Button>
@@ -254,6 +321,89 @@ export function ProfileView({ profile, onUpdate, onResetOnboarding }: ProfileVie
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        </div>
+      </FullScreenSheet>
+
+      <FullScreenSheet
+        open={socialOpen}
+        onClose={handleSaveSocial}
+        title={tr('profile.social', 'Social')}
+      >
+        <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">
+            {tr('profile.socialDescription', 'Save contact methods here so partner posts can prefill them automatically.')}
+          </p>
+
+          <div className="space-y-4 rounded-2xl border border-border/40 bg-background/55 p-4">
+            <div className="space-y-2">
+              <Label htmlFor="profile-contact-email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {tr('profile.social.email', 'Email')}
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="profile-contact-email"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(event) => setContactEmail(event.target.value)}
+                  placeholder={tr('profile.social.emailPlaceholder', 'your@email.com')}
+                  className="h-11 rounded-xl border-border/50 bg-background/80 pl-9 text-base"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-contact-wechat" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {tr('profile.social.wechat', 'WeChat ID')}
+              </Label>
+              <div className="relative">
+                <MessageCircle className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="profile-contact-wechat"
+                  value={contactWechat}
+                  onChange={(event) => setContactWechat(event.target.value)}
+                  placeholder={tr('profile.social.wechatPlaceholder', 'WeChat ID')}
+                  className="h-11 rounded-xl border-border/50 bg-background/80 pl-9 text-base"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-contact-xiaohongshu" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {tr('profile.social.xiaohongshu', 'Xiaohongshu ID')}
+              </Label>
+              <div className="relative">
+                <MessageCircle className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="profile-contact-xiaohongshu"
+                  value={contactXiaohongshu}
+                  onChange={(event) => setContactXiaohongshu(event.target.value)}
+                  placeholder={tr('profile.social.xiaohongshuPlaceholder', 'Xiaohongshu ID')}
+                  className="h-11 rounded-xl border-border/50 bg-background/80 pl-9 text-base"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-contact-douyin" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {tr('profile.social.douyin', 'Douyin ID')}
+              </Label>
+              <div className="relative">
+                <MessageCircle className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="profile-contact-douyin"
+                  value={contactDouyin}
+                  onChange={(event) => setContactDouyin(event.target.value)}
+                  placeholder={tr('profile.social.douyinPlaceholder', 'Douyin ID')}
+                  className="h-11 rounded-xl border-border/50 bg-background/80 pl-9 text-base"
+                />
+              </div>
+            </div>
+          </div>
+
+          <Button variant="hero" size="lg" className="h-12 w-full font-heading" onClick={handleSaveSocial}>
+            {tr('profile.social.save', 'Save Social')}
+          </Button>
         </div>
       </FullScreenSheet>
 

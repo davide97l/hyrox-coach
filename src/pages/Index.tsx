@@ -8,15 +8,29 @@ import { LoadingPage } from '@/components/LoadingPage';
 import { generateTrainingPlan } from '@/lib/plans';
 import { classifyTrainingPlans } from '@/lib/planStatus';
 import { MAX_ACTIVE_PLANS } from '@/config/appConfig';
-import { UserProfile, TrainingPlanConfig, SavedTrainingPlan } from '@/types';
+import { UserProfile, TrainingPlanConfig, SavedTrainingPlan, PartnerSearchPost } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadUserState, saveUserState, type UserStateBlob } from '@/lib/cloud/userState';
+import {
+  createPartnerSearchPost,
+  deletePartnerSearchPost,
+  loadPartnerSearchPosts,
+  updatePartnerSearchPost,
+} from '@/lib/partnerSearchPosts';
 import { WORKOUT_TIMER_SETTINGS_KEY } from '@/lib/workoutTimerSettings';
 import { WorkoutsView } from '@/components/WorkoutsView';
 import { ProfileView } from '@/components/ProfileView';
 import { PlansView } from '@/components/PlansView';
+import { PartnerSearchView } from '@/components/PartnerSearchView';
 import { loadStoredProfile, PROFILE_UPDATED_EVENT } from '@/lib/profileStorage';
+import { normalizeProfileContact } from '@/lib/socialContacts';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+interface PartnerPostSubmitResult {
+  ok: boolean;
+  error?: string;
+}
 
 const AuthView = lazy(() => import('@/components/AuthView').then((m) => ({ default: m.AuthView })));
 const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })));
@@ -24,7 +38,7 @@ const OnboardingFlow = lazy(() => import('@/components/OnboardingFlow').then((m)
 function getRequestedTab(state: unknown): TabType | null {
   if (!isRecord(state)) return null;
   const tab = state.tab;
-  if (tab === 'profile' || tab === 'plans' || tab === 'workouts') {
+  if (tab === 'profile' || tab === 'plans' || tab === 'workouts' || tab === 'partner') {
     return tab;
   }
   return null;
@@ -32,6 +46,10 @@ function getRequestedTab(state: unknown): TabType | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 function toDate(value: unknown): Date {
@@ -97,6 +115,7 @@ function clearLocalTrainingCache() {
   localStorage.removeItem('hyrox-last-hyresult-lookup');
   localStorage.removeItem('generated_workouts');
   localStorage.removeItem(WORKOUT_TIMER_SETTINGS_KEY);
+  localStorage.removeItem('hyrox-partner-posts');
 
   // Remove any per-plan generated workouts.
   for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -116,6 +135,7 @@ const Index = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoading: authLoading, supabaseJwt, userId, phone, loginSeq } = useAuth();
+  const { t } = useLanguage();
   const [loggedOutScreen, setLoggedOutScreen] = useState<'hero' | 'auth'>('hero');
   // Load from localStorage synchronously for instant first paint (no loading screen).
   const [profile, setProfile] = useState<UserProfile | null>(() => {
@@ -142,6 +162,24 @@ const Index = () => {
   // True during the brief window between handleResetOnboarding() and the Supabase
   // signOut completing — ensures we jump straight to HeroLanding, not OnboardingFlow.
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Partner search posts
+  const [partnerPosts, setPartnerPosts] = useState<PartnerSearchPost[]>(() => {
+    try {
+      const s = localStorage.getItem('hyrox-partner-posts');
+      if (!s) return [];
+      const parsed = JSON.parse(s);
+      if (!Array.isArray(parsed)) return [];
+      // Filter out old-format posts that lack the new required fields
+      return parsed.filter((p: unknown) => {
+        if (!p || typeof p !== 'object') return false;
+        const post = p as Record<string, unknown>;
+        return isUuid(post.id) && typeof post.eventSlug === 'string' && typeof post.eventName === 'string';
+      });
+    } catch {
+      return [];
+    }
+  });
 
   // True while a post-login DB pull is in-flight — prevents flashing OnboardingFlow
   // for returning users whose data lives on the server (e.g. fresh install).
@@ -232,6 +270,27 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem('hyrox-plans', JSON.stringify(savedPlans));
   }, [savedPlans]);
+
+  useEffect(() => {
+    localStorage.setItem('hyrox-partner-posts', JSON.stringify(partnerPosts));
+  }, [partnerPosts]);
+
+  useEffect(() => {
+    if (!supabaseJwt) return;
+
+    let cancelled = false;
+    loadPartnerSearchPosts()
+      .then((posts) => {
+        if (!cancelled) {
+          setPartnerPosts(posts);
+        }
+      })
+      .catch((e) => console.error('[partner-search] load failed:', e));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseJwt]);
 
   useEffect(() => {
     const nextTab = getRequestedTab(location.state);
@@ -392,6 +451,104 @@ const Index = () => {
     });
   };
 
+  const persistProfileState = (nextProfile: UserProfile) => {
+    localStorage.setItem('hyrox-profile', JSON.stringify(nextProfile));
+    if (!supabaseJwt) return;
+
+    try {
+      const generatedRaw = localStorage.getItem('generated_workouts');
+      const blob: UserStateBlob = {
+        profile: nextProfile,
+        savedPlans,
+        activePlanId,
+        generatedWorkouts: generatedRaw ? JSON.parse(generatedRaw) : null,
+      };
+      saveUserState(phone || '', blob).catch((e) => console.error('[sync] profile upload failed:', e));
+    } catch (e) {
+      console.error('[sync] profile upload failed:', e);
+    }
+  };
+
+  const syncProfileContactsFromPartnerPost = (post: Omit<PartnerSearchPost, 'id' | 'createdAt'>) => {
+    if (!profile) return;
+
+    const nextContactEmail = normalizeProfileContact('email', post.contactEmail);
+    const nextContactWechat = normalizeProfileContact('wechat', post.contactWechat);
+    const nextContactXiaohongshu = normalizeProfileContact('xiaohongshu', post.contactXiaohongshu);
+    const nextContactDouyin = normalizeProfileContact('douyin', post.contactDouyin);
+
+    if (!nextContactEmail && !nextContactWechat && !nextContactXiaohongshu && !nextContactDouyin) return;
+
+    const nextProfile: UserProfile = {
+      ...profile,
+      contactEmail: nextContactEmail || profile.contactEmail,
+      contactWechat: nextContactWechat || profile.contactWechat,
+      contactXiaohongshu: nextContactXiaohongshu || profile.contactXiaohongshu,
+      contactDouyin: nextContactDouyin || profile.contactDouyin,
+    };
+
+    if (
+      nextProfile.contactEmail === profile.contactEmail &&
+      nextProfile.contactWechat === profile.contactWechat &&
+      nextProfile.contactXiaohongshu === profile.contactXiaohongshu &&
+      nextProfile.contactDouyin === profile.contactDouyin
+    ) {
+      return;
+    }
+
+    setProfile(nextProfile);
+    persistProfileState(nextProfile);
+  };
+
+  const handleCreatePartnerPost = async (post: Omit<PartnerSearchPost, 'id' | 'createdAt'>): Promise<PartnerPostSubmitResult> => {
+    if (!supabaseJwt) {
+      return { ok: false, error: t('partner.signInRequired') };
+    }
+
+    try {
+      const savedPost = await createPartnerSearchPost(post);
+      setPartnerPosts((prev) => [savedPost, ...prev.filter((p) => p.id !== savedPost.id)]);
+      syncProfileContactsFromPartnerPost(post);
+      return { ok: true };
+    } catch (e) {
+      console.error('[partner-search] create failed:', e);
+      return { ok: false, error: t('partner.createFailed') };
+    }
+  };
+
+  const handleUpdatePartnerPost = async (postId: string, post: Omit<PartnerSearchPost, 'id' | 'createdAt'>): Promise<PartnerPostSubmitResult> => {
+    if (!supabaseJwt) {
+      return { ok: false, error: t('partner.signInRequired') };
+    }
+
+    try {
+      const savedPost = await updatePartnerSearchPost(postId, post);
+      setPartnerPosts((prev) => prev.map((p) => (p.id === postId ? savedPost : p)));
+      syncProfileContactsFromPartnerPost(post);
+      return { ok: true };
+    } catch (e) {
+      console.error('[partner-search] update failed:', e);
+      return { ok: false, error: t('partner.updateFailed') };
+    }
+  };
+
+  const handleDeletePartnerPost = async (postId: string): Promise<boolean> => {
+    if (!supabaseJwt) {
+      toast({ title: t('partner.signInRequired'), variant: 'destructive' });
+      return false;
+    }
+
+    try {
+      await deletePartnerSearchPost(postId);
+      setPartnerPosts((prev) => prev.filter((p) => p.id !== postId));
+      return true;
+    } catch (e) {
+      console.error('[partner-search] delete failed:', e);
+      toast({ title: t('partner.deleteFailed'), variant: 'destructive' });
+      return false;
+    }
+  };
+
   const handleResetOnboarding = () => {
     // Signal to render logic to jump straight to HeroLanding before the async
     // Supabase signOut clears the JWT (avoids flashing OnboardingFlow).
@@ -471,6 +628,18 @@ const Index = () => {
           {activeTab === 'workouts' && (
             <motion.div key="workouts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <WorkoutsView activePlan={activePlan} userProfile={profile} onCreatePlan={() => setActiveTab('plans')} />
+            </motion.div>
+          )}
+          {activeTab === 'partner' && (
+            <motion.div key="partner" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <PartnerSearchView
+                posts={partnerPosts}
+                onCreatePost={handleCreatePartnerPost}
+                onUpdatePost={handleUpdatePartnerPost}
+                onDeletePost={handleDeletePartnerPost}
+                userProfile={profile}
+                userId={userId ?? undefined}
+              />
             </motion.div>
           )}
         </AnimatePresence>

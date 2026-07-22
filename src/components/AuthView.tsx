@@ -175,6 +175,10 @@ export function AuthView({ onBack }: AuthViewProps) {
     return !validationError && !submitting && !isLoading;
   }, [validationError, submitting, isLoading]);
 
+  const canSubmitEmail = useMemo(() => {
+    return email.includes('@') && email.includes('.') && !submitting;
+  }, [email, submitting]);
+
   const canSubmitOtp = useMemo(() => {
     return otp.trim().length === 6 && !submitting;
   }, [otp, submitting]);
@@ -433,7 +437,7 @@ export function AuthView({ onBack }: AuthViewProps) {
                         setEmail(e.target.value);
                         setEmailSendError(null);
                       }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && email.includes('@') && !submitting) onSendEmailOTP(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && canSubmitEmail) onSendEmailOTP(); }}
                       placeholder={t('auth.emailPlaceholder')}
                     />
                   </div>
@@ -444,7 +448,7 @@ export function AuthView({ onBack }: AuthViewProps) {
                     variant="hero"
                     className="w-full h-12 font-heading"
                     onClick={onSendEmailOTP}
-                    disabled={!email.includes('@') || submitting}
+                    disabled={!canSubmitEmail}
                   >
                     {submitting ? t('auth.sending') : t('auth.continue')}
                   </Button>

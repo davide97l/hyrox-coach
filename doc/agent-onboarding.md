@@ -108,19 +108,25 @@ The current `send-sms-hook` code does not read `SEND_SMS_HOOK_SECRET` or `SEND_S
 
 ## Database
 
-Current app data table:
+Current app data tables:
 
 - `public.app_user`
+  - Stores one JSON blob per Supabase Auth user in `data`
+  - Written by `user-state`
+- `public.partner_search_posts`
+  - Stores shared Find Race Partner posts
+  - Read/written directly from the app through Supabase PostgREST
+  - Requires a real Supabase Auth session; demo users do not get a Supabase JWT and cannot publish online partner posts
 - Source schema: `supabase/schema.sql`
-- Stores one JSON blob per Supabase Auth user in `data`
-- Written by `user-state`
 
-Important: `supabase/schema.sql` is a reset-style schema and starts by dropping `public.app_user`. Do not run it against production unless a reset is intended. For an existing production project, review migrations and dashboard state first.
+Important: `supabase/schema.sql` is a reset-style schema and starts by dropping app tables including `public.app_user` and `public.partner_search_posts`. Do not run it against production unless a reset is intended. For an existing production project, review migrations and dashboard state first.
 
 Older migration context:
 
+- `supabase/migrations/20260113_remote_baseline.sql` is a local placeholder for the remote production baseline already recorded in Supabase migration history.
 - `supabase/migrations/20260308_sms_tables.sql` creates older `profiles`, `sms_audit_logs`, and `sms_rate_limits` tables.
 - `supabase/migrations/20260318_drop_unused_tables.sql` drops those tables after the Authing to Supabase Auth migration.
+- `supabase/migrations/20260630_partner_search_posts.sql` creates the shared partner-post table, indexes, updated-at trigger, and RLS policies.
 - Current `send-sms-hook` does not write SMS audit/rate-limit tables.
 
 ## Deploy Commands
@@ -145,7 +151,11 @@ npx supabase functions deploy delete-account --no-verify-jwt
 npx supabase functions deploy hyresult-athlete --no-verify-jwt
 ```
 
-Current stale script note: `npm run supabase:functions:deploy` references `app-api`, but there is no `supabase/functions/app-api/` directory in the repo. It also does not deploy `hyresult-athlete`.
+Or deploy all active functions with:
+
+```bash
+npm run supabase:functions:deploy
+```
 
 After deploying `send-sms-hook`, configure Supabase Auth phone OTP delivery in the Supabase dashboard so the SMS hook endpoint is used:
 
@@ -259,6 +269,9 @@ Open `http://localhost:5173/`, then check:
 - Profile -> Options -> Upload Data to Cloud writes an `app_user` row.
 - Account deletion removes the Supabase Auth user and `app_user` row for a real user.
 - Demo account deletion works only if Supabase function secret `DEMO_PHONE` matches the demo phone.
+- Find Race Partner loads shared posts from `partner_search_posts`.
+- Creating, editing, and deleting Find Race Partner posts works only for real Supabase Auth users, not demo users.
+- Partner post creation shows an inline modal error if the user is not signed in with a real account or if the Supabase write fails.
 - HYRESULT pages load when `hyresult-athlete` is deployed:
   - `/profile/hyresult`
   - `/profile/hyresult/rankings`
@@ -268,8 +281,7 @@ Open `http://localhost:5173/`, then check:
 ## Known Stale or Risky Spots
 
 - `README.md` still has generic Lovable placeholders.
-- `doc/supabase-setup.md` and `doc/authing-*` describe older Authing or simulated phone-login flows. Current code uses Supabase Auth OTP plus `send-sms-hook`.
-- `supabase/config.toml` references `phone-login` and `app-api`, but those function directories are absent.
+- `doc/authing-*` describes older Authing-era flows. Current code uses Supabase Auth OTP plus `send-sms-hook`.
 - `package.json` has `cap:sync`, `cap:ios`, and `cap:android` scripts that call `npm run build`; there is no `build` script. Use `prod:ios` or `prod:android`, or fix the scripts deliberately.
 - `.env.example` omits some current local env vars such as `VITE_REVENUECAT_API_KEY`, `VITE_DISABLE_EMAIL_LOGIN`, `VITE_DEMO_PHONE`, and `VITE_DEMO_OTP`.
 - `send-sms-hook` logs request body and Aliyun responses. Review logging before production if OTP logging is unacceptable.
@@ -283,6 +295,9 @@ Open `http://localhost:5173/`, then check:
 | `src/lib/supabaseClient.ts` | Supabase client setup and required client env. |
 | `src/contexts/AuthContext.tsx` | Supabase Auth OTP, demo auth, delete-account call. |
 | `src/lib/cloud/userState.ts` | Manual cloud load/save calls to `user-state`. |
+| `src/lib/partnerSearchPosts.ts` | Direct Supabase PostgREST adapter for Find Race Partner posts. |
+| `src/components/PartnerSearchView.tsx` | Find Race Partner feed, filters, detail view, edit/delete UI. |
+| `src/components/CreatePartnerPostModal.tsx` | Race selection and partner-post create/edit form. |
 | `src/config/appConfig.ts` | RevenueCat and app-level env behavior. |
 | `src/lib/hyresult.ts` | Client calls to `hyresult-athlete`. |
 | `supabase/functions/` | Edge Function source. |

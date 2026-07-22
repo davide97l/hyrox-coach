@@ -1,0 +1,2 @@
+-- Remote baseline migration already present in the HyXpert Supabase project.
+-- Kept locally so Supabase CLI migration history matches production.

@@ -188,3 +188,108 @@ export async function fetchHyresultRaceTable(
 
   return payload.table;
 }
+
+const UPCOMING_EVENTS_CACHE_KEY = 'hyresult-upcoming-events-v1';
+const UPCOMING_EVENTS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface CachedUpcomingEvents {
+  cachedAt: number;
+  events: HyresultEventSummary[];
+}
+
+function readCachedUpcomingEvents(): HyresultEventSummary[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(UPCOMING_EVENTS_CACHE_KEY);
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as CachedUpcomingEvents;
+    if (!cached.cachedAt || !Array.isArray(cached.events)) return null;
+    if (Date.now() - cached.cachedAt > UPCOMING_EVENTS_CACHE_TTL_MS) return null;
+    return cached.events;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUpcomingEvents(events: HyresultEventSummary[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(UPCOMING_EVENTS_CACHE_KEY, JSON.stringify({ cachedAt: Date.now(), events }));
+  } catch { /* cache write failure is non-critical */ }
+}
+
+/**
+ * Fetches all upcoming Hyrox events for the next 12 months.
+ * Uses a 24-hour localStorage cache to avoid excessive API calls.
+ * Returns events sorted by proximity (nearest first), deduplicated by slug.
+ * Only includes future events (today onwards).
+ */
+export async function fetchUpcomingHyresultEvents(): Promise<HyresultEventSummary[]> {
+  // Return cached if fresh enough
+  const cached = readCachedUpcomingEvents();
+  if (cached) return cached;
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+
+  const monthPairs: { year: number; month: number }[] = [];
+  for (let offset = 0; offset < 12; offset++) {
+    const d = new Date(currentYear, currentMonth - 1 + offset, 1);
+    monthPairs.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+  }
+
+  const results = await Promise.allSettled(
+    monthPairs.map(({ year, month }) => fetchHyresultEvents(year, month))
+  );
+
+  const seen = new Set<string>();
+  const allEvents: HyresultEventSummary[] = [];
+
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    for (const event of result.value) {
+      if (!seen.has(event.slug)) {
+        seen.add(event.slug);
+        allEvents.push(event);
+      }
+    }
+  }
+
+  // Filter to only future events
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const futureEvents = allEvents
+    .filter((event) => {
+      const status = (event.status ?? '').toLowerCase().trim();
+      // Keep live, today, tomorrow, and "in X days" events
+      if (event.isLive) return true;
+      if (status === 'today' || status === 'tomorrow') return true;
+      if (/^in\s+\d+\s+days?$/.test(status)) return true;
+      // Skip events with past indicators
+      if (status.includes('ago') || status.includes('over') || status === 'yesterday') return false;
+      // If no status, try to parse date label
+      if (!status && event.dateLabel) {
+        // If dateLabel looks like a past date (contains "ago" or "over"), skip
+        const lower = event.dateLabel.toLowerCase();
+        if (lower.includes('ago') || lower.includes('over')) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.isLive && !b.isLive) return -1;
+      if (!a.isLive && b.isLive) return 1;
+      // Sort "today" before "tomorrow" before "in X days"
+      const aStatus = (a.status ?? '').toLowerCase().trim();
+      const bStatus = (b.status ?? '').toLowerCase().trim();
+      if (aStatus === 'today' && bStatus !== 'today') return -1;
+      if (aStatus !== 'today' && bStatus === 'today') return 1;
+      if (aStatus === 'tomorrow' && bStatus !== 'tomorrow') return -1;
+      if (aStatus !== 'tomorrow' && bStatus === 'tomorrow') return 1;
+      return (a.dateLabel ?? '').localeCompare(b.dateLabel ?? '');
+    });
+
+  writeCachedUpcomingEvents(futureEvents);
+  return futureEvents;
+}

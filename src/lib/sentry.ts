@@ -6,6 +6,7 @@ type RevenueCatStage =
   | 'refresh'
   | 'paywall'
   | 'paywall_if_needed'
+  | 'paywall_ready_check'
   | 'customer_info_listener'
   | 'onboarding_init_error'
   | 'onboarding_timeout';

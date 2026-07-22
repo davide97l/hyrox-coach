@@ -219,6 +219,10 @@ export interface UserProfile {
   stationTimes?: HyroxStationTimes;
   availableEquipment?: HyroxEquipment[]; // If undefined, all equipment is assumed available
   hyresultProfile?: HyresultAthleteProfile;
+  contactEmail?: string;
+  contactWechat?: string;
+  contactXiaohongshu?: string;
+  contactDouyin?: string;
 }
 
 // Training plan configuration (collected when creating a plan)
@@ -328,4 +332,31 @@ export interface GeneratedWorkout extends Workout {
 
 export interface StoredGeneratedWorkouts {
   [planId: string]: GeneratedWorkout[];
+}
+
+// Partner search for Hyrox races
+export interface PartnerSearchPost {
+  id: string;
+  eventSlug: string;
+  eventName: string;
+  eventDateLabel: string;
+  eventLocation: string;
+  eventRegion?: string;
+  eventCountry?: string;
+  eventFlagCode?: string;
+  divisionKey: string; // e.g. "doubles-men-open"
+  divisionLabel: string; // e.g. "DOUBLES MEN OPEN"
+  ownerName?: string;
+  contactEmail?: string;
+  contactWechat?: string;
+  contactXiaohongshu?: string;
+  contactDouyin?: string;
+  ownerPbOpenSeconds?: number;
+  ownerPbOpenFormatted?: string;
+  ownerPbProSeconds?: number;
+  ownerPbProFormatted?: string;
+  showPb?: boolean;
+  isCompleted?: boolean;
+  createdAt: string; // ISO datetime
+  userId?: string;
 }

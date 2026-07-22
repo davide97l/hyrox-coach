@@ -19,8 +19,7 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
   const { t } = useLanguage();
-  const auth = useAuth();
-  const { userId } = auth;
+  const { userId } = useAuth();
   const rc = useRevenueCat();
   const {
     supported: rcSupported,

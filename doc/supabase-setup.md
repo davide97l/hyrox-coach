@@ -1,10 +1,11 @@
 # Supabase Setup (HyXpert)
 
-This app uses **Supabase Edge Functions** + a single Postgres table (`app_user`) to store the user's entire local state (profile, plans, generated workouts) as one JSON blob, plus provider identity mapping.
+This app uses **Supabase Auth**, **Supabase Edge Functions**, and Postgres tables:
 
-The design is **auth-provider agnostic**: users are identified by a stable `user_id` (UUID), with `provider`/`provider_id` columns for phone/email/Authing/etc. All data lives in one optimized table.
+- `public.app_user` stores each user's local app state (profile, plans, generated workouts) as one JSON blob.
+- `public.partner_search_posts` stores shared Find Race Partner posts.
 
-Important: the current “phone login” is **simulated** (no SMS verification). It mints an **HS256** dev session token that **cannot** be used with PostgREST directly (Supabase Auth tokens are ES256). Therefore **all DB reads/writes must go through the `user-state` Edge Function**.
+Per-user app state is written through the `user-state` Edge Function. Find Race Partner posts are community data and are read/written directly through Supabase PostgREST with Row Level Security.
 
 ## 1) Create a Supabase project
 
@@ -14,7 +15,7 @@ Important: the current “phone login” is **simulated** (no SMS verification).
   - `anon` (publishable) API key
   - `service_role` key (server-side only)
 
-## 2) Create the database table
+## 2) Create the database tables
 
 Run the SQL in [supabase/schema.sql](../supabase/schema.sql) in:
 
@@ -27,41 +28,52 @@ This creates:
   - `phone` (optional, for phone-based auth)
   - `data` (JSONB blob for profile/plans/workouts)
   - `created_at`, `updated_at` timestamps
+- `public.partner_search_posts` - shared race partner posts with:
+  - race, location, country/region, and division fields
+  - owner display name, contact fields, optional PB fields, and description
+  - `user_id` linked to `auth.users.id`
 - Indexes optimized for:
   - Provider lookups (unique constraint + explicit index)
-  - Phone lookups (partial index where phone is not null)
   - JSONB queries (GIN index on data column)
   - Temporal queries (index on updated_at desc)
-- RLS enabled + basic policies (kept for future compatibility if you later switch to real Supabase Auth)
+  - Partner-post filtering by owner, event, country/region, and division
+- RLS enabled:
+  - `app_user`: users can access their own row
+  - `partner_search_posts`: signed-in users can read all posts; only the author can insert/update/delete their own rows
+
+Important: `schema.sql` is reset-style SQL and drops app tables first. Use migrations for production projects instead of running the reset schema against live data.
 
 ## 3) Configure Edge Function secrets
 
-These secrets must be set on Supabase (not in any `VITE_*` env var):
+These secrets must be set on Supabase Edge Functions where applicable (not in any `VITE_*` env var):
 
-- `JWT_SECRET`: used to sign/verify the simulated session token
-- `SUPABASE_SECRET_KEY`: your Supabase `service_role` key (server-side only) used by `user-state` to access the DB
+- `SUPABASE_SERVICE_ROLE_KEY`: auto-injected by Supabase and used by `user-state`
+- Aliyun SMS and hook verification secrets for `send-sms-hook`
 
 Using the Supabase CLI:
 
 ```bash
-npx supabase secrets set JWT_SECRET="<random-long-secret>"
-npx supabase secrets set SUPABASE_SECRET_KEY="<your-supabase-service-role-key>"
+npx supabase secrets set ALIYUN_ACCESS_KEY_ID="..."
+npx supabase secrets set ALIYUN_ACCESS_KEY_SECRET="..."
+npx supabase secrets set ALIYUN_SMS_SIGN_NAME="..."
+npx supabase secrets set ALIYUN_SMS_TEMPLATE_CODE="..."
+npx supabase secrets set SEND_SMS_HOOK_SECRET="..."
 ```
 
 Notes:
-- Never expose `SUPABASE_SECRET_KEY` or `JWT_SECRET` to the client.
-- If your CLI rejects `SUPABASE_SECRET_KEY` as a name, set it in the Supabase Dashboard secrets UI, or set `SERVICE_ROLE_KEY` instead (the function accepts it as a fallback).
+- Never expose service-role or secret keys to the client.
+- Client `.env` must contain only publishable `VITE_*` values.
 
 ## 4) Deploy Edge Functions
 
-This repo contains two Edge Functions:
+This repo contains these active Edge Functions:
 
-- `phone-login`: accepts `{ phone: "+<country><digits>" }` and returns `{ supabaseJwt, userId, phone }`
-- `user-state`: verifies `supabaseJwt` using `JWT_SECRET` and then reads/writes `app_user` using `SUPABASE_SECRET_KEY`
+- `send-sms-hook`: Supabase Auth SMS hook that sends OTPs through Aliyun.
+- `user-state`: verifies the Supabase Auth Bearer token and reads/writes `app_user`.
+- `delete-account`: deletes the current Supabase Auth user and associated app data.
+- `hyresult-athlete`: server-side HYRESULT scraper/API helper.
 
-How future non-phone auth still works:
-- Any future login mechanism just needs to mint the same kind of session token with `sub=<user_id>`, `provider=<type>`, `provider_id=<identity>`.
-- The `user-state` function automatically maintains the user record in the single `app_user` table.
+Demo auth is client-side only and does not produce a real Supabase Auth session. Demo users can use local training features, but cannot publish Find Race Partner posts.
 
 Deploy them:
 
@@ -69,7 +81,7 @@ Deploy them:
 npm run supabase:functions:deploy
 ```
 
-Config is in [supabase/config.toml](../supabase/config.toml) (both functions set `verify_jwt = false` because we do verification ourselves).
+Config is in [supabase/config.toml](../supabase/config.toml).
 
 ## 5) Configure the app client env
 
@@ -85,30 +97,32 @@ VITE_SUPABASE_ANON_KEY=<anon-key>
 Optional override:
 
 ```dotenv
-# If you want to point at a different phone-login URL
-# VITE_SUPABASE_AUTH_EXCHANGE_URL=
+# Optional demo bypass credentials for local/review builds
+# VITE_DEMO_PHONE=
+# VITE_DEMO_OTP=
 ```
 
 ## 6) How the login + sync flow works
 
-1. UI calls `phone-login` with a phone string.
-2. Function returns:
-   - `userId`: deterministic UUID derived from phone
-   - `supabaseJwt`: dev session token (HS256)
-3. App stores the token in localStorage (`hyrox-supabase-jwt`) and stores `{ userId, phone }` as a simulated session.
-4. On login:
-   - app calls `GET /functions/v1/user-state?userId=...` to hydrate profile/plans/generated workouts
-5. On changes:
-   - app debounces and calls `POST /functions/v1/user-state` to upsert the JSON blob
+1. UI calls Supabase Auth OTP for phone or email login.
+2. Supabase Auth issues a real session (`access_token`, refresh token, and `auth.users.id`).
+3. The app boots from local storage for instant offline-friendly startup.
+4. Profile -> Options -> Upload Data to Cloud calls `user-state` to upsert the app-state blob.
+5. Find Race Partner calls PostgREST directly against `partner_search_posts`.
+6. Demo auth has `userId='demo-user'` and no `supabaseJwt`; it cannot write shared partner posts.
 
 ## 7) Quick verification
 
 - Start the app: `npm run dev`
-- Log in via the phone screen
+- Log in with a real Supabase Auth account, not the demo account
 - In Supabase Dashboard → Table Editor → `app_user`
-  - you should see a row created/updated for your user with provider='phone'
+  - after Profile -> Options -> Upload Data to Cloud, you should see a row created/updated for your user with `provider='supabase'`
+- Create a Find Race Partner post
+- In Supabase Dashboard → Table Editor → `partner_search_posts`
+  - you should see a row with `user_id` equal to the authenticated Supabase user id
 
-If the table stays empty:
-- confirm `SUPABASE_SECRET_KEY` (or `SERVICE_ROLE_KEY`) and `JWT_SECRET` are set in Supabase secrets
-- confirm functions are deployed
-- check browser network tab for `user-state` errors
+If `partner_search_posts` stays empty:
+- confirm the app is running a build that includes the partner-post Supabase adapter
+- confirm the user is a real Supabase Auth user, not `demo-user`
+- check the inline modal error and browser/native logs for `[partner-search] create failed`
+- confirm RLS policies from `20260630_partner_search_posts.sql` are applied

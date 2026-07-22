@@ -160,6 +160,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
     if (wallBalls) stationTimes.wallBalls = parseTimeInput(wallBalls);
     
     return {
+      ...initialProfile,
       name: name.trim() || undefined,
       gender,
       height,
@@ -172,7 +173,7 @@ export function OnboardingForm({ onSubmit, initialProfile }: OnboardingFormProps
       availableEquipment,
       hyresultProfile,
     };
-  }, [name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, availableEquipment, hyresultProfile]);
+  }, [initialProfile, name, gender, height, weight, birthDate, hyroxOpenPB, hyroxProPB, oneKmPB, fiveKmPB, tenKmPB, skiErg, sledPush, sledPull, burpeeBroadJump, rowing, farmersCarry, lunges, wallBalls, availableEquipment, hyresultProfile]);
 
   const handleImportHyresultProfile = (profile: HyresultAthleteProfile) => {
     if (profile.bestOpenPbSeconds) {

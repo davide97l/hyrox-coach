@@ -237,7 +237,7 @@ type RaceTable = {
 };
 
 const HYRESULT_BASE_URL = 'https://www.hyresult.com';
-const DDG_HTML_URL = 'https://html.duckduckgo.com/html/';
+const HYRESULT_SEARCH_URL = 'https://www.hyresult.com/search';
 const PB_ENRICH_LIMIT = 30;
 
 const NATION_TO_COUNTRY_CODE: Record<string, { code: string; name: string }> = {
@@ -425,19 +425,87 @@ function getYear(date?: string | null): number | undefined {
 }
 
 function extractLdJson(html: string): Record<string, unknown> | null {
-  const match = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s);
-  if (!match) return null;
+  // HYRESULT pages have two LD+JSON scripts: first is Organization, second is Person.
+  // We need the one containing a Person in its @graph.
+  const matches = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g);
+  if (!matches || matches.length === 0) return null;
 
-  try {
-    return JSON.parse(match[1]) as Record<string, unknown>;
-  } catch {
-    return null;
+  for (const scriptTag of matches) {
+    const innerMatch = scriptTag.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
+    if (!innerMatch) continue;
+
+    try {
+      const parsed = JSON.parse(innerMatch[1]) as Record<string, unknown>;
+      // Check if this LD+JSON contains a Person (athlete profile)
+      const graph = parsed['@graph'] as Array<Record<string, unknown>> | undefined;
+      if (Array.isArray(graph) && graph.some((item) => item['@type'] === 'Person')) {
+        return parsed;
+      }
+      // Also accept if it has a top-level name (legacy format)
+      if (typeof parsed.name === 'string' && parsed.name.length > 0) {
+        return parsed;
+      }
+    } catch {
+      continue;
+    }
   }
+
+  return null;
+}
+
+function extractPersonFromLdJson(ldJson: Record<string, unknown>): { name?: string; nationality?: string } {
+  // Try top-level first (legacy format)
+  if (typeof ldJson.name === 'string') {
+    return {
+      name: ldJson.name,
+      nationality: typeof ldJson.nationality === 'string' ? ldJson.nationality : undefined,
+    };
+  }
+
+  // Look for Person in @graph
+  const graph = ldJson['@graph'] as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(graph)) {
+    const person = graph.find((item) => item['@type'] === 'Person');
+    if (person && typeof person.name === 'string') {
+      const nationality = person.nationality as Record<string, unknown> | undefined;
+      return {
+        name: person.name,
+        nationality: typeof nationality?.name === 'string' ? nationality.name : undefined,
+      };
+    }
+  }
+
+  return {};
 }
 
 function extractSummary(html: string): string | undefined {
+  // Try the plain HTML div pattern first
   const match = html.match(/<div class="text-xs md:text-sm lg:text-base text-muted-foreground">([^<]+)<\/div>/);
-  return match ? decodeHtmlEntities(match[1]).replace(/\s+/g, ' ').trim() : undefined;
+  if (match) {
+    return decodeHtmlEntities(match[1]).replace(/\s+/g, ' ').trim();
+  }
+
+  // Fallback: extract from RSC content (Next.js streaming format)
+  // The summary appears as a React element with children array of strings and numbers
+  const rscContent = extractRSCContent(html);
+  const summaryMatch = rscContent.match(/"className":"text-xs md:text-sm lg:text-base text-muted-foreground","children":\[([^\]]+)\]/);
+  if (summaryMatch) {
+    const childrenStr = summaryMatch[1];
+    // Children are alternating strings and numbers: "HYROX PRO athlete",", ",8," race","s",...
+    const parts: string[] = [];
+    const tokenRegex = /"([^"]*)"|(-?\d+)/g;
+    let tokenMatch;
+    while ((tokenMatch = tokenRegex.exec(childrenStr)) !== null) {
+      if (tokenMatch[1] !== undefined) {
+        parts.push(tokenMatch[1]);
+      } else if (tokenMatch[2] !== undefined) {
+        parts.push(tokenMatch[2]);
+      }
+    }
+    return parts.join('').replace(/\s+/g, ' ').trim() || undefined;
+  }
+
+  return undefined;
 }
 
 function stripHtml(value: string): string {
@@ -1667,21 +1735,22 @@ async function fetchHtml(url: string): Promise<string> {
 async function fetchAthleteProfile(url: string): Promise<AthleteProfile> {
   const html = await fetchHtml(url);
   const ldJson = extractLdJson(html);
+  const person = ldJson ? extractPersonFromLdJson(ldJson) : {};
   const summary = extractSummary(html);
   const slug = url.split('/').filter(Boolean).at(-1) ?? '';
   const races = parseAthleteDataArrayMatching(html, 'races', isRaceRecord);
   const partners = parseAthleteDataArrayMatching(html, 'partners', isPartnerRecord);
   const counts = parseCountsFromSummary(summary);
 
-  if (!ldJson?.name || races.length === 0) {
+  if (!person.name || races.length === 0) {
     throw new Error('Could not parse athlete page');
   }
 
   return {
-    name: String(ldJson.name),
+    name: person.name,
     slug,
     url,
-    nationality: normalizeNationality(typeof ldJson.nationality === 'string' ? ldJson.nationality : undefined),
+    nationality: normalizeNationality(person.nationality),
     summary,
     races: counts.races || races.length,
     divisions: counts.divisions || new Set(races.map((race) => `${race.division}:${race.gender}`)).size,
@@ -1835,43 +1904,31 @@ async function fetchRaceResultStats(idp: string): Promise<RaceResultStats> {
   };
 }
 
-function extractCandidateUrls(html: string): string[] {
+function extractCandidateUrlsFromHyresultSearch(html: string): string[] {
+  // HYRESULT search page embeds athlete URLs in escaped JSON strings like \"\/athlete\/slug\"
+  // and in RSC payloads. Extract unique /athlete/ slugs.
   const matches = Array.from(
-    html.matchAll(/uddg=([^&"]+)/g),
-    (match) => decodeURIComponent(match[1]),
+    html.matchAll(/\\?\/athlete\\?\/([a-z0-9-]+)/g),
+    (match) => `${HYRESULT_BASE_URL}/athlete/${match[1]}`,
   );
 
-  const filtered = matches.filter((url) => url.startsWith(`${HYRESULT_BASE_URL}/athlete/`));
-  return Array.from(new Set(filtered));
+  return Array.from(new Set(matches));
 }
 
 async function searchCandidateUrls(name: string): Promise<string[]> {
-  const queries = buildNameVariants(name).flatMap((variant) => [
-    `site:${HYRESULT_BASE_URL}/athlete "${variant}"`,
-    `site:${HYRESULT_BASE_URL}/athlete ${variant}`,
-    `site:${HYRESULT_BASE_URL} ${variant}`,
-  ]);
+  // Use HYRESULT's own search page to discover athlete URLs.
+  // The search page at /search?q=... returns athlete links in the HTML/RSC stream.
+  const searchUrl = `${HYRESULT_SEARCH_URL}?q=${encodeURIComponent(name)}`;
 
-  const urls = new Set<string>();
-
-  for (const query of queries) {
-    const searchUrl = `${DDG_HTML_URL}?q=${encodeURIComponent(query)}`;
-
-    try {
-      const searchHtml = await fetchHtml(searchUrl);
-      for (const url of extractCandidateUrls(searchHtml)) {
-        urls.add(url);
-      }
-    } catch {
-      // Fall through to the next search variant.
-    }
-
-    if (urls.size >= 6) {
-      break;
-    }
+  try {
+    const searchHtml = await fetchHtml(searchUrl);
+    const urls = extractCandidateUrlsFromHyresultSearch(searchHtml);
+    return urls.slice(0, 10);
+  } catch {
+    // Fall through — direct slug guessing will be attempted in searchCandidates.
   }
 
-  return Array.from(urls).slice(0, 6);
+  return [];
 }
 
 async function searchCandidates(name: string): Promise<SearchCandidate[]> {
